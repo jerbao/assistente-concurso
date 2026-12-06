@@ -2,3 +2,4 @@
 .venv/
 dados/
 __pycache__/
+docs/
