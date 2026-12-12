@@ -1,0 +1,57 @@
+.tela-plano { max-width: 920px; }
+
+/* ---------- resumo ---------- */
+.resumo-plano { display: flex; flex-direction: column; gap: .9rem; }
+.numeros-plano { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: 0; }
+.numeros-plano div { display: flex; flex-direction: column; gap: .15rem; }
+.numeros-plano dt { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); }
+.numeros-plano dd { margin: 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.numeros-plano dd small { font-weight: 500; color: var(--suave); font-size: .82rem; }
+.progresso-plano { display: flex; align-items: center; gap: .75rem; }
+.progresso-plano .barra-progresso { flex: 1; margin: 0; }
+.progresso-plano .barra-progresso div { background: var(--acerto); }
+.progresso-plano small { color: var(--suave); font-size: .82rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- revisões ---------- */
+.revisoes-plano { margin-top: 1rem; border-left: 3px solid #F59E0B; }
+.revisoes-plano .titulo-etapa { display: flex; align-items: center; gap: .45rem; }
+.lista-revisoes { margin: .5rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .2rem; font-size: .92rem; }
+.lista-revisoes small { color: var(--suave); }
+
+/* ---------- semanas ---------- */
+.semanas-plano { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-direction: column; gap: 1rem; }
+.semana-plano > header { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.semana-plano h2 { margin: 0; font-size: 1.1rem; }
+.semana-plano h2 small { font-weight: 500; color: var(--suave); font-size: .85rem; margin-left: .35rem; }
+.carga-semana { font-weight: 700; font-size: .85rem; color: var(--primaria); background: var(--primaria-clara); border-radius: 999px; padding: .15rem .6rem; font-variant-numeric: tabular-nums; }
+.foco-semana { margin: .35rem 0 0; color: var(--suave); font-size: .9rem; }
+.dias-plano { list-style: none; padding: 0; margin: .85rem 0 0; display: flex; flex-direction: column; }
+.dia-plano { display: grid; grid-template-columns: 88px 1fr; gap: .75rem; padding: .65rem 0; border-top: 1px solid var(--borda); }
+.dia-plano.hoje { background: var(--primaria-clara); border-radius: var(--raio-p); border-top-color: transparent; padding-inline: .6rem; margin-inline: -.6rem; }
+.dia-rotulo { display: flex; flex-direction: column; padding-top: .35rem; }
+.dia-rotulo strong { font-size: .88rem; text-transform: capitalize; }
+.dia-plano.hoje .dia-rotulo strong { color: var(--primaria); }
+.dia-rotulo small { color: var(--suave); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.itens-dia { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .15rem; }
+.itens-dia label { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem; min-height: 40px; cursor: pointer; border-radius: var(--raio-p); padding: 0 .35rem; }
+.itens-dia label:hover { background: var(--suave-fundo); }
+.itens-dia label:focus-within { outline: 2px solid var(--primaria); outline-offset: 1px; }
+.itens-dia input { width: 18px; height: 18px; accent-color: var(--acerto); }
+.topico-item { font-size: .92rem; line-height: 1.35; }
+.feito .topico-item { text-decoration: line-through; color: var(--suave); }
+.atividade { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
+.atividade.estudo { background: var(--primaria-clara); color: var(--primaria); }
+.atividade.revisao { background: var(--aviso-claro); color: var(--aviso); }
+.atividade.questoes { background: var(--acerto-claro); color: var(--acerto); }
+.minutos-item { font-size: .8rem; color: var(--suave); font-variant-numeric: tabular-nums; min-width: 3.2rem; text-align: right; }
+
+.dicas-plano { margin-top: 1rem; }
+.dicas-plano ul { margin: .4rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; font-size: .92rem; }
+
+@media (max-width: 760px) {
+  .numeros-plano { grid-template-columns: 1fr 1fr; }
+  .dia-plano { grid-template-columns: 1fr; gap: .25rem; }
+  .dia-rotulo { flex-direction: row; gap: .4rem; align-items: baseline; padding-top: 0; }
+  .itens-dia label { grid-template-columns: auto 1fr auto; }
+  .minutos-item { grid-column: 2 / -1; text-align: left; margin-top: -.35rem; }
+}

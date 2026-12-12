@@ -29,8 +29,8 @@ export function App() {
               <Route path="/materiais" element={<TelaMateriais />} />
               <Route path="/duvidas" element={<TelaDuvidas />} />
               <Route path="/plano" element={<TelaPlano />} />
-              <Route path="/resumos" element={<TelaResumos />} />
-              <Route path="/questoes" element={<TelaQuestoes />} />
+              <Route path="/resumos/*" element={<TelaResumos />} />
+              <Route path="/questoes/*" element={<TelaQuestoes />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Layout>
