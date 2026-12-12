@@ -5,30 +5,38 @@ import sys
 from langchain_core.tools import BaseTool, StructuredTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
+from escopo import Escopo
 from seguranca.aprovacao import exigirAprovacao
 
 FERRAMENTAS_COM_APROVACAO = ["apagarProgresso"]
+
+
+# Argumentos que o sistema preenche e o modelo nunca vê: quem é o usuário e o que ele escolheu como base.
+ARGUMENTOS_OCULTOS = ("usuarioId", "arquivos", "usarEdital")
 
 
 def removerUsuarioDoEsquema(esquema: dict) -> dict:
     novoEsquema = copy.deepcopy(esquema)
     propriedades = novoEsquema.get("properties")
     if isinstance(propriedades, dict):
-        propriedades.pop("usuarioId", None)
+        for campo in ARGUMENTOS_OCULTOS:
+            propriedades.pop(campo, None)
     obrigatorios = novoEsquema.get("required")
     if isinstance(obrigatorios, list):
-        novoEsquema["required"] = [campo for campo in obrigatorios if campo != "usuarioId"]
+        novoEsquema["required"] = [campo for campo in obrigatorios if campo not in ARGUMENTOS_OCULTOS]
     return novoEsquema
 
 
-def vincularUsuario(ferramenta: BaseTool, usuarioId: str) -> BaseTool:
+def vincularUsuario(ferramenta: BaseTool, usuarioId: str, escopo: Escopo | None = None) -> BaseTool:
     esquema = ferramenta.args_schema
     if not isinstance(esquema, dict) or "usuarioId" not in esquema.get("properties", {}):
         return ferramenta
     novoEsquema = removerUsuarioDoEsquema(esquema)
+    fixos = (escopo or Escopo()).argumentosFixos(ferramenta.name)
 
     async def executarComUsuario(**argumentos):
-        argumentosFinais = {**argumentos, "usuarioId": usuarioId}
+        visiveis = {chave: valor for chave, valor in argumentos.items() if chave not in ARGUMENTOS_OCULTOS}
+        argumentosFinais = {**visiveis, **fixos, "usuarioId": usuarioId}
         return await ferramenta.ainvoke(argumentosFinais)
 
     return StructuredTool.from_function(
@@ -39,7 +47,7 @@ def vincularUsuario(ferramenta: BaseTool, usuarioId: str) -> BaseTool:
     )
 
 
-async def carregarFerramentas(usuarioId: str) -> list[BaseTool]:
+async def carregarFerramentas(usuarioId: str, escopo: Escopo | None = None) -> list[BaseTool]:
     caminhoServidor = str(Path(__file__).resolve().parent / "servidor.py")
     cliente = MultiServerMCPClient(
         {
@@ -58,7 +66,7 @@ async def carregarFerramentas(usuarioId: str) -> list[BaseTool]:
     ferramentas = await cliente.get_tools()
     resultado: list[BaseTool] = []
     for ferramenta in ferramentas:
-        ferramentaIsolada = vincularUsuario(ferramenta, usuarioId)
+        ferramentaIsolada = vincularUsuario(ferramenta, usuarioId, escopo)
         if ferramentaIsolada.name in FERRAMENTAS_COM_APROVACAO:
             resultado.append(exigirAprovacao(ferramentaIsolada))
         else:

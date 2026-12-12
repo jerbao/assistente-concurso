@@ -11,6 +11,7 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import Command
 
 import config
+from escopo import Escopo
 import ferramentas
 import memoria
 import observabilidade
@@ -166,7 +167,9 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
     )
 
 
-async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
+async def responder(
+    usuarioId: str, conversaId: str, mensagem: str, escopo: Escopo | None = None
+) -> Resposta:
     checkpointer = await obterMemoria()
     historico = await memoria.lerHistorico(checkpointer, conversaId)
     statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
@@ -180,7 +183,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
-    todasFerramentas = await ferramentas.carregarFerramentas(usuarioId)
+    todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
     modelo = config.criarModelo()
     grafo = construirGrafo(modelo, todasFerramentas, checkpointer)
     estadoAnterior = await grafo.aget_state(configuracao)
@@ -202,13 +205,15 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
     return await montarResposta(grafo, configuracao, resultado)
 
 
-async def aprovar(usuarioId: str, conversaId: str, aprovado: bool) -> Resposta:
+async def aprovar(
+    usuarioId: str, conversaId: str, aprovado: bool, escopo: Escopo | None = None
+) -> Resposta:
     configuracao = {
         "configurable": {"thread_id": conversaId},
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
-    todasFerramentas = await ferramentas.carregarFerramentas(usuarioId)
+    todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
     modelo = config.criarModelo()
     checkpointer = await obterMemoria()
     grafo = construirGrafo(modelo, todasFerramentas, checkpointer)
