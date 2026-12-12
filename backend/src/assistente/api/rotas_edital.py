@@ -1,4 +1,5 @@
 import asyncio
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 from assistente.api.schemas import RespostaConfirmacaoEdital, RespostaUploadEdital, UsuarioId
-from assistente.conhecimento.edital import extracao, leitura, manual, repositorio
+from assistente.conhecimento.edital import download, extracao, leitura, manual, repositorio
 from assistente.conhecimento.edital.modelos import Edital, ErroExtracao, Nome, NomeCargo, ResultadoExtracao
 
 roteador = APIRouter(prefix="/edital", tags=["edital"])
@@ -14,6 +15,10 @@ roteador = APIRouter(prefix="/edital", tags=["edital"])
 
 class PedidoExtracao(BaseModel):
     cargo: NomeCargo
+
+
+class PedidoUrl(BaseModel):
+    url: str = Field(min_length=1, max_length=download.TAMANHO_MAXIMO_URL)
 
 
 class PedidoManual(BaseModel):
@@ -38,6 +43,24 @@ async def processarEnvioEdital(usuarioId: str, caminho: Path) -> RespostaUploadE
         raise erroParaHttp(erro) from erro
     await asyncio.to_thread(repositorio.salvarRascunho, usuarioId, paginas)
     return RespostaUploadEdital(tipo="edital", resumo=resumo)
+
+
+@roteador.post("/url", response_model=RespostaUploadEdital)
+async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> RespostaUploadEdital:
+    """Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload."""
+    try:
+        conteudo = await download.baixarPdf(pedido.url)
+    except download.ErroDownload as erro:
+        raise HTTPException(status_code=erro.status, detail=str(erro)) from erro
+    caminho = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temporario:
+            temporario.write(conteudo)
+            caminho = Path(temporario.name)
+        return await processarEnvioEdital(usuarioId, caminho)
+    finally:
+        if caminho and caminho.exists():
+            caminho.unlink()
 
 
 @roteador.get("", response_model=Edital)

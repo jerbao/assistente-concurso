@@ -161,3 +161,61 @@ def test_listar_topicos_envelopa_dados_do_edital(bancoTemporario):
     saida = servidor.listarTopicos("ana")
 
     assert "<<<EDITAL" in saida and "Crase" in saida
+
+
+# -- POST /edital/url (o download em si é testado em test_edital_download.py) --
+
+
+def pdfDoExemplo() -> bytes:
+    return CAMINHO_EDITAL_EXEMPLO.read_bytes()
+
+
+def test_edital_por_link_segue_o_mesmo_fluxo_do_upload(cliente, extracaoFalsa, monkeypatch):
+    from assistente.conhecimento.edital import download
+
+    pedidas = []
+
+    async def baixarFalso(url, **_):
+        pedidas.append(url)
+        return pdfDoExemplo()
+
+    monkeypatch.setattr(download, "baixarPdf", baixarFalso)
+
+    resposta = cliente.post("/edital/url", json={"url": "https://exemplo.gov.br/edital.pdf"}, headers=CABECALHO)
+
+    assert resposta.status_code == 200
+    assert resposta.json()["tipo"] == "edital"
+    assert resposta.json()["resumo"]["cargos"]
+    assert pedidas == ["https://exemplo.gov.br/edital.pdf"]
+    assert cliente.get("/edital", headers=CABECALHO).status_code == 404  # só vira edital depois de confirmar
+
+
+@pytest.mark.parametrize("status", [413, 422, 502])
+def test_erro_de_download_vira_o_status_do_erro(cliente, monkeypatch, status):
+    from assistente.conhecimento.edital import download
+
+    async def falhar(url, **_):
+        raise download.ErroDownload("não deu", status)
+
+    monkeypatch.setattr(download, "baixarPdf", falhar)
+
+    resposta = cliente.post("/edital/url", json={"url": "https://exemplo.gov.br/a.pdf"}, headers=CABECALHO)
+
+    assert resposta.status_code == status
+    assert resposta.json()["detail"] == "não deu"
+
+
+def test_edital_por_link_valida_o_pedido(cliente):
+    assert cliente.post("/edital/url", json={"url": ""}, headers=CABECALHO).status_code == 422
+    assert (
+        cliente.post("/edital/url", json={"url": "https://a.gov.br/" + "a" * 3000}, headers=CABECALHO).status_code
+        == 422
+    )
+    assert cliente.post("/edital/url", json={"url": "https://a.gov.br/a.pdf"}).status_code == 422  # sem X-Usuario
+
+
+def test_edital_por_link_recusa_endereco_interno_de_ponta_a_ponta(cliente):
+    resposta = cliente.post("/edital/url", json={"url": "https://169.254.169.254/latest/"}, headers=CABECALHO)
+
+    assert resposta.status_code == 422
+    assert "não é permitido" in resposta.json()["detail"]
