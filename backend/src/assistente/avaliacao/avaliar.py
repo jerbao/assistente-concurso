@@ -11,6 +11,7 @@ from langchain_core.callbacks import get_usage_metadata_callback
 
 from assistente.agentes import agente, multiagente, workflow
 from assistente.avaliacao import estado, juiz, registro
+from assistente.estudo.escopo import Escopo
 from assistente.infra import config
 
 _ = config
@@ -217,6 +218,7 @@ async def executarCaso(
                     USUARIO_AVALIACAO,
                     conversaId,
                     mensagem,
+                    Escopo(arquivos=(), usarLeis=True),
                 )
                 acumularUnicos(ferramentasChamadas, resposta.ferramentas)
                 acumularUnicos(agentesChamados, resposta.agentes)
@@ -229,6 +231,7 @@ async def executarCaso(
                         USUARIO_AVALIACAO,
                         conversaId,
                         True,
+                        Escopo(arquivos=(), usarLeis=True),
                     )
                     acumularUnicos(ferramentasChamadas, resposta.ferramentas)
                     acumularUnicos(agentesChamados, resposta.agentes)

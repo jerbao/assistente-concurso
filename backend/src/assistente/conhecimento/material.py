@@ -7,6 +7,10 @@ from pypdf import PdfReader
 
 from assistente.conhecimento import leis as material_leis
 from assistente.infra import config
+from assistente.seguranca.pii import mascararPII
+
+USUARIO_BASE = "__base__"
+PASTA_LEIS = Path(__file__).with_name("leis_base")
 
 TAMANHO_TRECHO = 1200
 SOBREPOSICAO = 200
@@ -80,11 +84,25 @@ def trechosDoPdf(paginas: list[str]) -> list[dict]:
     ]
 
 
-def listarArquivos(usuarioId: str) -> list[dict]:
+def listarArquivos(usuarioId: str, usarLeis: bool = False) -> list[dict]:
     """Arquivos de material do usuário, com quantos trechos cada um tem no índice."""
-    metadados = obterColecao().get(where={"usuarioId": usuarioId}, include=["metadatas"])["metadatas"]
+    filtro = filtroBusca(usuarioId, None, usarLeis)
+    metadados = obterColecao().get(where=filtro, include=["metadatas"])["metadatas"]
     contagem = Counter(metadado["arquivo"] for metadado in metadados)
     return [{"arquivo": arquivo, "trechos": total} for arquivo, total in sorted(contagem.items())]
+
+
+def prepararLeisBase() -> int:
+    colecao = obterColecao()
+    total = 0
+    for caminho in sorted(PASTA_LEIS.glob("*.pdf")):
+        if not colecao.get(where={"$and": [filtroLeis(), {"arquivo": caminho.name}]}, limit=1, include=[])["ids"]:
+            total += indexarPdf(USUARIO_BASE, caminho)
+    return total
+
+
+def filtroLeis() -> dict:
+    return {"$and": [{"usuarioId": USUARIO_BASE}, {"leiBase": True}]}
 
 
 def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
@@ -94,12 +112,14 @@ def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
     ids: list[str] = []
     documentos: list[str] = []
     metadados: list[dict] = []
-    for indice, trecho in enumerate(trechosDoPdf(lerPaginasPdf(caminhoArquivo))):
-        ids.append(f"{usuarioId}-{arquivo}-{indice}")
+    paginas = [mascararPII(pagina) for pagina in lerPaginasPdf(caminhoArquivo)]
+    for indice, trecho in enumerate(trechosDoPdf(paginas)):
+        ids.append(f"base:{arquivo}:{indice}" if usuarioId == USUARIO_BASE else f"{usuarioId}-{arquivo}-{indice}")
         documentos.append(trecho["texto"])
         metadados.append(
             {
                 "usuarioId": usuarioId,
+                "leiBase": usuarioId == USUARIO_BASE,
                 "arquivo": arquivo,
                 "pagina": trecho["pagina"],
                 "artigo": trecho["artigo"],
@@ -107,7 +127,8 @@ def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
             }
         )
     colecao = obterColecao()
-    colecao.delete(where={"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]})
+    if usuarioId != USUARIO_BASE:
+        colecao.delete(where={"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]})
     if not ids:
         return 0
     vetores = config.criarEmbeddings().embed_documents(documentos)
@@ -116,24 +137,34 @@ def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
 
 
 def paraTrecho(texto: str, metadado: dict) -> Trecho:
-    return {"arquivo": str(metadado["arquivo"]), "pagina": int(metadado["pagina"]), "texto": texto}
+    return {
+        "arquivo": mascararPII(str(metadado["arquivo"])),
+        "pagina": int(metadado["pagina"]),
+        "texto": mascararPII(texto),
+    }
 
 
-def filtroUsuario(usuarioId: str, arquivos: list[str] | None, *extras: dict) -> dict:
-    condicoes = [{"usuarioId": usuarioId}]
-    if arquivos is not None:
-        condicoes.append({"arquivo": {"$in": list(arquivos)}})
-    condicoes.extend(extras)
-    return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
+def filtroUsuario(usuarioId: str, arquivos: list[str] | None) -> dict:
+    usuario = {"usuarioId": usuarioId}
+    if arquivos is None:
+        return usuario
+    return {"$and": [usuario, {"arquivo": {"$in": arquivos}}]}
 
 
-def buscarArtigosCitados(colecao, usuarioId: str, consulta: str, arquivos: list[str] | None = None) -> list[Trecho]:
+def filtroBusca(usuarioId: str, arquivos: list[str] | None, usarLeis: bool) -> dict:
+    if usarLeis and arquivos == []:
+        return filtroLeis()
+    pessoal = filtroUsuario(usuarioId, arquivos)
+    return {"$or": [pessoal, filtroLeis()]} if usarLeis else pessoal
+
+
+def buscarArtigosCitados(colecao, filtro: dict, consulta: str) -> list[Trecho]:
     """Busca exata pelos artigos citados na pergunta (ex.: 'art. 5º da CF'), antes da busca semântica."""
     referencia = material_leis.extrairReferencias(consulta)
     encontrados: list[Trecho] = []
     for artigo in referencia.artigos[:LIMITE_ARTIGOS_EXATOS]:
         resultado = colecao.get(
-            where=filtroUsuario(usuarioId, arquivos, {"artigo": artigo}, {"parte": 0}),
+            where={"$and": [filtro, {"artigo": artigo}, {"parte": 0}]},
             include=["documents", "metadatas"],
         )
         for texto, metadado in zip(resultado["documents"], resultado["metadatas"]):
@@ -142,15 +173,18 @@ def buscarArtigosCitados(colecao, usuarioId: str, consulta: str, arquivos: list[
     return encontrados[:LIMITE_ARTIGOS_EXATOS]
 
 
-def buscarTrechos(usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None) -> list[Trecho]:
+def buscarTrechos(
+    usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None, usarLeis: bool = False
+) -> list[Trecho]:
     """Sem `arquivos`, busca em todo o material do usuário; com lista, só nesses arquivos."""
-    if k <= 0 or (arquivos is not None and not arquivos):
+    if k <= 0 or (arquivos == [] and not usarLeis):
         return []
     colecao = obterColecao()
-    filtro = filtroUsuario(usuarioId, arquivos)
+    filtro = filtroBusca(usuarioId, arquivos, usarLeis)
     if not colecao.get(where=filtro, limit=1, include=[])["ids"]:
         return []
-    exatos = buscarArtigosCitados(colecao, usuarioId, consulta, arquivos)
+    consulta = mascararPII(consulta)
+    exatos = buscarArtigosCitados(colecao, filtro, consulta)
     vetor = config.criarEmbeddings().embed_query(consulta)
     resultado = colecao.query(
         query_embeddings=[vetor],

@@ -5,6 +5,7 @@ export type ModoId = 'duvidas' | 'plano' | 'resumos' | 'questoes';
 export interface BaseConversa {
   materiais: string[];
   usarEdital: boolean;
+  usarLeis?: boolean;
 }
 
 export interface MensagemChat {
@@ -58,6 +59,7 @@ export function gravarFio(usuario: string, modo: ModoId, fio: FioConversa): bool
 
 export function resumoBase(base: BaseConversa): string {
   const partes: string[] = [];
+  if (base.usarLeis) partes.push('leis base');
   if (base.usarEdital) partes.push('edital');
   const total = base.materiais.length;
   if (total === 1) partes.push(base.materiais[0]);

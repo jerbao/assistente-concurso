@@ -78,6 +78,7 @@ export const PainelChat = forwardRef<
           mensagem: texto,
           materiais: base.materiais,
           usarEdital: base.usarEdital,
+          usarLeis: base.usarLeis ?? false,
         },
         signal: AbortSignal.timeout(TIMEOUT_CHAT_MS),
       });
@@ -134,6 +135,7 @@ export const PainelChat = forwardRef<
           aprovado,
           materiais: fio.base.materiais,
           usarEdital: fio.base.usarEdital,
+          usarLeis: fio.base.usarLeis ?? false,
         },
         signal: AbortSignal.timeout(TIMEOUT_CHAT_MS),
       });

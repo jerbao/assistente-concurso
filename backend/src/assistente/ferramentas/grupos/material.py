@@ -4,8 +4,10 @@ from assistente.conhecimento import material
 from assistente.seguranca.material import envelopar
 
 
-def buscarNoMaterial(usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None) -> str:
-    trechos = material.buscarTrechos(usuarioId, consulta, k, arquivos)
+def buscarNoMaterial(
+    usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None, usarLeis: bool = False
+) -> str:
+    trechos = material.buscarTrechos(usuarioId, consulta, k, arquivos, usarLeis)
     return envelopar(trechos)
 
 

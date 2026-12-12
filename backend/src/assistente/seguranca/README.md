@@ -30,7 +30,9 @@ Implementa a defesa em profundidade exigida pelo projeto: **guardrail de entrada
 
 ---
 
+O CPF é mascarado na mensagem do estudante, na saída e no material antes da indexação. O edital conserva o texto original.
+
 ## Pendências conhecidas neste módulo
 
-1. **Mascaramento de PII (CPF, RG, e-mail)** na entrada/upload (citado na seção 8 do `PLANO_PROJETO.md`).
-2. **Validação de `X-Usuario` e assinatura de PDF (`%PDF`)** na camada de API + rate limit (`limit_req`) no nginx do frontend.
+1. Mascaramento de RG e e-mail.
+2. Rate limit no nginx do frontend.
