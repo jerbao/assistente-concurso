@@ -1,5 +1,4 @@
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef, type FormEvent } from 'react';
-import Markdown from 'react-markdown';
 import {
   cabecalhoUsuario,
   clienteApi,
@@ -20,6 +19,8 @@ import {
   type ModoId,
 } from '../../shared/lib/conversas';
 import { DialogoBase } from './DialogoBase';
+import { BoasVindas, Digitando, MensagemChat, RespostasRapidas } from './MensagemChat';
+import './chat.css';
 
 export interface PainelChatHandle {
   pedir: (texto: string) => void;
@@ -29,14 +30,24 @@ export interface PainelChatHandle {
 
 export const PainelChat = forwardRef<
   PainelChatHandle,
-  { modo: ModoId; placeholder: string; aoMudarMensagens?: (tem: boolean) => void }
->(function PainelChat({ modo, placeholder, aoMudarMensagens }, ref) {
+  {
+    modo: ModoId;
+    placeholder: string;
+    /** Primeira fala do assistente, mostrada com a conversa vazia. */
+    boasVindas: string;
+    /** Pílulas de resposta rápida abaixo da última fala do assistente. */
+    respostasRapidas?: string[];
+    aoMudarMensagens?: (tem: boolean) => void;
+    /** Texto já escrito na caixa (ex.: pergunta sugerida pelo plano); o estudante revisa e envia. */
+    textoInicial?: string;
+  }
+>(function PainelChat({ modo, placeholder, boasVindas, respostasRapidas = [], aoMudarMensagens, textoInicial = '' }, ref) {
   const { usuario, avisar } = useApp();
   const { data: edital = null } = useEdital(usuario);
   const { data: materiais = [] } = useMateriais(usuario);
 
   const [fio, setFio] = useState<FioConversa>(() => lerFio(usuario, modo));
-  const [textoEntrada, setTextoEntrada] = useState('');
+  const [textoEntrada, setTextoEntrada] = useState(textoInicial);
   const [enviando, setEnviando] = useState(false);
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
@@ -113,15 +124,15 @@ export const PainelChat = forwardRef<
     }
   }
 
-  function iniciarPedido(texto: string) {
-    const limpo = texto.trim();
-    if (!limpo || enviando) return;
+  function iniciarPedido(pedido: string) {
+    const texto = pedido.trim();
+    if (enviando || !texto) return;
     if (!fio.base) {
-      setPedidoPendente(limpo);
+      setPedidoPendente(texto);
       setDialogoAberto(true);
       return;
     }
-    void enviarComBase(limpo, fio.base, fio);
+    void enviarComBase(texto, fio.base, fio);
   }
 
   async function responderAprovacao(aprovado: boolean) {
@@ -191,6 +202,9 @@ export const PainelChat = forwardRef<
     }
   }
 
+  const ultima = fio.mensagens[fio.mensagens.length - 1];
+  const ultimaEhDoAssistente = ultima?.papel === 'assistente';
+
   return (
     <section className="conversa" aria-label="Conversa">
       <div className="barra-base">
@@ -210,50 +224,18 @@ export const PainelChat = forwardRef<
         </Botao>
       </div>
 
-      <div ref={listaRef} className="mensagens" aria-live="polite">
+      <div ref={listaRef} className="mensagens" role="log" aria-label="Mensagens">
+        {fio.mensagens.length === 0 && <BoasVindas texto={boasVindas} />}
         {fio.mensagens.map((msg, indice) => (
-          <article key={indice} className={`mensagem ${msg.papel}`}>
-            <div className="cabecalho-msg">
-              <Icone nome={msg.papel === 'usuario' ? 'pessoa' : 'brilho'} />
-              <span>{msg.papel === 'usuario' ? 'Você' : 'Assistente'}</span>
-            </div>
-            <div className="corpo-msg">
-              {msg.papel === 'assistente' ? <Markdown>{msg.texto}</Markdown> : <p>{msg.texto}</p>}
-            </div>
-            {msg.papel === 'assistente' &&
-              ((msg.ferramentas?.length ?? 0) > 0 ||
-                (msg.agentes?.length ?? 0) > 0 ||
-                Boolean(msg.bloqueio)) && (
-                <div className="etiquetas">
-                  {(msg.ferramentas ?? []).map((nome) => (
-                    <span key={`f-${nome}`} className="etiqueta">
-                      Ferramenta · {nome}
-                    </span>
-                  ))}
-                  {(msg.agentes ?? []).map((nome) => (
-                    <span key={`a-${nome}`} className="etiqueta">
-                      Agente · {nome}
-                    </span>
-                  ))}
-                  {msg.bloqueio && (
-                    <span className="etiqueta bloqueio">Bloqueado · {msg.bloqueio}</span>
-                  )}
-                </div>
-              )}
-            {msg.papel === 'assistente' && (
-              <div className="acoes-msg">
-                <Botao variante="discreto" icone="copiar" onClick={() => copiar(msg.texto)}>
-                  Copiar
-                </Botao>
-              </div>
-            )}
-          </article>
+          <MensagemChat key={indice} msg={msg} aoCopiar={(texto) => void copiar(texto)} />
         ))}
-
-        {enviando && (
-          <div className="mensagem assistente pensando">
-            <Icone nome="brilho" /> Pensando...
-          </div>
+        {enviando ? (
+          <Digitando />
+        ) : (
+          !fio.aprovacao &&
+          ultimaEhDoAssistente && (
+            <RespostasRapidas opcoes={respostasRapidas} desativado={enviando} aoEscolher={iniciarPedido} />
+          )
         )}
       </div>
 
@@ -279,9 +261,12 @@ export const PainelChat = forwardRef<
       )}
 
       <form className="entrada-chat" onSubmit={aoEnviarFormulario}>
+        <label className="sr-only" htmlFor={`entrada-${modo}`}>
+          Mensagem
+        </label>
         <textarea
-          className="campo"
-          rows={2}
+          id={`entrada-${modo}`}
+          rows={1}
           placeholder={placeholder}
           value={textoEntrada}
           disabled={enviando || Boolean(fio.aprovacao)}
@@ -293,16 +278,19 @@ export const PainelChat = forwardRef<
             }
           }}
         />
-        <Botao
+        <button
           type="submit"
-          variante="primario"
-          icone="subir"
-          ocupado={enviando}
-          disabled={Boolean(fio.aprovacao)}
+          className="enviar-chat"
+          aria-label="Enviar mensagem"
+          disabled={enviando || Boolean(fio.aprovacao) || !textoEntrada.trim()}
         >
-          Enviar
-        </Botao>
+          {/* Avião de papel: o ícone "enviar" do app é o de upload. */}
+          <svg viewBox="0 0 24 24" className="ic" aria-hidden="true">
+            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
+          </svg>
+        </button>
       </form>
+      <p className="dica-entrada">Enter envia · Shift+Enter quebra a linha</p>
 
       <DialogoBase
         aberto={dialogoAberto}
@@ -317,9 +305,9 @@ export const PainelChat = forwardRef<
         aoConfirmar={(base) => {
           setDialogoAberto(false);
           if (pedidoPendente) {
-            const p = pedidoPendente;
+            const texto = pedidoPendente;
             setPedidoPendente(null);
-            void enviarComBase(p, base, fio);
+            void enviarComBase(texto, base, fio);
           } else {
             atualizarFio({ ...fio, base });
           }

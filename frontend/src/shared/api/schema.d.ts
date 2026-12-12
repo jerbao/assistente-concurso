@@ -92,6 +92,221 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cadernos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listarcadernos */
+        get: operations["listarCadernos_cadernos_get"];
+        put?: never;
+        /**
+         * Criarcaderno
+         * @description Gera as primeiras questões e só então salva o caderno: falha na geração não deixa caderno vazio.
+         */
+        post: operations["criarCaderno_cadernos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Abrircaderno */
+        get: operations["abrirCaderno_cadernos__cadernoId__get"];
+        put?: never;
+        post?: never;
+        /** Apagarcaderno */
+        delete: operations["apagarCaderno_cadernos__cadernoId__delete"];
+        options?: never;
+        head?: never;
+        /** Renomearcaderno */
+        patch: operations["renomearCaderno_cadernos__cadernoId__patch"];
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}/questoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gerarmaisquestoes */
+        post: operations["gerarMaisQuestoes_cadernos__cadernoId__questoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}/questoes/{questaoId}/resposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responderquestao
+         * @description Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno).
+         */
+        post: operations["responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resumos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gerarresumo */
+        post: operations["gerarResumo_resumos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lerperfil */
+        get: operations["lerPerfil_perfil_get"];
+        /** Salvarperfil */
+        put: operations["salvarPerfil_perfil_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lerplano */
+        get: operations["lerPlano_plano_get"];
+        put?: never;
+        /** Gerarplano */
+        post: operations["gerarPlano_plano_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/hoje": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirtempohoje */
+        put: operations["definirTempoHoje_plano_hoje_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/assuntos/{assuntoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Fixarassunto */
+        put: operations["fixarAssunto_plano_assuntos__assuntoId__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/blocos/{blocoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marcarbloco */
+        put: operations["marcarBloco_plano_blocos__blocoId__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/folgas/{data}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirfolga */
+        put: operations["definirFolga_plano_folgas__data__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirpreferencias */
+        put: operations["definirPreferencias_plano_preferencias_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -121,7 +336,11 @@ export interface paths {
         put?: never;
         /** Enviarmaterial */
         post: operations["enviarMaterial_material_post"];
-        delete?: never;
+        /**
+         * Removermaterial
+         * @description Tira um PDF do índice do usuário; as respostas deixam de citar esse arquivo.
+         */
+        delete: operations["removerMaterial_material_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -165,6 +384,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Acao */
+        Acao: {
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "questoes" | "resumo" | "duvida" | "simulado";
+            /** Assunto */
+            assunto: string;
+            /**
+             * Quantidade
+             * @default 0
+             */
+            quantidade: number;
+            /** Dificuldade */
+            dificuldade?: ("facil" | "medio" | "dificil") | null;
+        };
         /** AprovacaoPendente */
         AprovacaoPendente: {
             /** Ferramenta */
@@ -173,6 +409,95 @@ export interface components {
             argumentos?: {
                 [key: string]: unknown;
             };
+        };
+        /** AssuntoPriorizado */
+        AssuntoPriorizado: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Meta
+             * @default
+             */
+            meta: string;
+            /**
+             * Dificil
+             * @default false
+             */
+            dificil: boolean;
+            /**
+             * Foco
+             * @default false
+             */
+            foco: boolean;
+            /**
+             * Adiar
+             * @default false
+             */
+            adiar: boolean;
+            /**
+             * Pesoedital
+             * @default 0
+             */
+            pesoEdital: number;
+            /** Fontes */
+            fontes?: components["schemas"]["FonteAssunto"][];
+            /**
+             * Prioridade
+             * @enum {string}
+             */
+            prioridade: "alta" | "media" | "baixa";
+            /** Pontuacao */
+            pontuacao: number;
+            /** Motivos */
+            motivos: string[];
+            /**
+             * Fixado
+             * @default false
+             */
+            fixado: boolean;
+        };
+        /** Bloco */
+        Bloco: {
+            /** Id */
+            id: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "teoria" | "questoes" | "revisao" | "resumo" | "simulado" | "flashcards" | "pausa";
+            /** Assuntoid */
+            assuntoId?: string | null;
+            /**
+             * Assunto
+             * @default
+             */
+            assunto: string;
+            /** Minutos */
+            minutos: number;
+            /** Duracao */
+            duracao?: ("curto" | "medio" | "longo") | null;
+            /** Prioridade */
+            prioridade?: ("alta" | "media" | "baixa") | null;
+            /**
+             * Objetivo
+             * @default
+             */
+            objetivo: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
+            acao?: components["schemas"]["Acao"] | null;
+            /**
+             * Feito
+             * @default false
+             */
+            feito: boolean;
+            /** Avaliacao */
+            avaliacao?: ("facil" | "ok" | "dificil") | null;
         };
         /** Body_enviarMaterial_material_post */
         Body_enviarMaterial_material_post: {
@@ -187,6 +512,97 @@ export interface components {
              */
             tipo: "edital" | "material";
         };
+        /** Caderno */
+        Caderno: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            configuracao: components["schemas"]["ConfiguracaoCaderno"];
+            /** Banca */
+            banca?: string | null;
+            /** Criadoem */
+            criadoEm: string;
+            /** Atualizadoem */
+            atualizadoEm: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Respondidas
+             * @default 0
+             */
+            respondidas: number;
+            /**
+             * Acertos
+             * @default 0
+             */
+            acertos: number;
+            /** Questoes */
+            questoes?: components["schemas"]["QuestaoCaderno"][];
+        };
+        /** ConfiguracaoCaderno */
+        ConfiguracaoCaderno: {
+            /** Assunto */
+            assunto: string;
+            /**
+             * Dificuldade
+             * @default medio
+             * @enum {string}
+             */
+            dificuldade: "facil" | "medio" | "dificil";
+            /**
+             * Tipo
+             * @default multiplaEscolha
+             * @enum {string}
+             */
+            tipo: "multiplaEscolha" | "certoErrado";
+            /** Materiais */
+            materiais?: string[] | null;
+            /**
+             * Usaredital
+             * @default true
+             */
+            usarEdital: boolean;
+        };
+        /** Correcao */
+        Correcao: {
+            /** Questaoid */
+            questaoId: string;
+            /** Resposta */
+            resposta: number;
+            /** Gabarito */
+            gabarito: number;
+            /** Acertou */
+            acertou: boolean;
+        };
+        /** DiaPlano */
+        DiaPlano: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Foco
+             * @default
+             */
+            foco: string;
+            /**
+             * Totalminutos
+             * @default 0
+             */
+            totalMinutos: number;
+            /**
+             * Folga
+             * @default false
+             */
+            folga: boolean;
+            /** Blocos */
+            blocos?: components["schemas"]["Bloco"][];
+        };
         /** Disciplina */
         Disciplina: {
             /** Nome */
@@ -197,6 +613,29 @@ export interface components {
             questoes?: number | null;
             /** Modulo */
             modulo?: string | null;
+        };
+        /** Duracoes */
+        Duracoes: {
+            /**
+             * Curto
+             * @default 15
+             */
+            curto: number;
+            /**
+             * Medio
+             * @default 25
+             */
+            medio: number;
+            /**
+             * Longo
+             * @default 50
+             */
+            longo: number;
+            /**
+             * Pausa
+             * @default 10
+             */
+            pausa: number;
         };
         /** Edital */
         Edital: {
@@ -216,6 +655,22 @@ export interface components {
             totalQuestoes?: number | null;
             /** Modulos */
             modulos?: components["schemas"]["Modulo"][];
+        };
+        /** Fonte */
+        Fonte: {
+            /** Arquivo */
+            arquivo: string;
+            /** Pagina */
+            pagina: number;
+        };
+        /** FonteAssunto */
+        FonteAssunto: {
+            /** Arquivo */
+            arquivo: string;
+            /** Paginainicio */
+            paginaInicio: number;
+            /** Paginafim */
+            paginaFim: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -255,6 +710,13 @@ export interface components {
             /** Aprovado */
             aprovado: boolean;
         };
+        /** PedidoBloco */
+        PedidoBloco: {
+            /** Feito */
+            feito: boolean;
+            /** Avaliacao */
+            avaliacao?: ("facil" | "ok" | "dificil") | null;
+        };
         /** PedidoChat */
         PedidoChat: {
             /** Materiais */
@@ -274,10 +736,56 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /** PedidoCriarCaderno */
+        PedidoCriarCaderno: {
+            /** Assunto */
+            assunto: string;
+            /**
+             * Dificuldade
+             * @default medio
+             * @enum {string}
+             */
+            dificuldade: "facil" | "medio" | "dificil";
+            /**
+             * Tipo
+             * @default multiplaEscolha
+             * @enum {string}
+             */
+            tipo: "multiplaEscolha" | "certoErrado";
+            /** Materiais */
+            materiais?: string[] | null;
+            /**
+             * Usaredital
+             * @default true
+             */
+            usarEdital: boolean;
+            /**
+             * Nome
+             * @default
+             */
+            nome: string;
+            /** Quantidade */
+            quantidade: number;
+        };
         /** PedidoExtracao */
         PedidoExtracao: {
             /** Cargo */
             cargo: string;
+        };
+        /** PedidoFixar */
+        PedidoFixar: {
+            /** Fixado */
+            fixado: boolean;
+        };
+        /** PedidoFolga */
+        PedidoFolga: {
+            /** Folga */
+            folga: boolean;
+        };
+        /** PedidoMaisQuestoes */
+        PedidoMaisQuestoes: {
+            /** Quantidade */
+            quantidade: number;
         };
         /** PedidoManual */
         PedidoManual: {
@@ -292,10 +800,206 @@ export interface components {
             /** Disciplinas */
             disciplinas: string;
         };
+        /** PedidoPlano */
+        PedidoPlano: {
+            /**
+             * Horassemana
+             * @default 10
+             */
+            horasSemana: number;
+            /**
+             * Objetivo
+             * @default prova
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
+            duracoes?: components["schemas"]["Duracoes"];
+            /** Dataprova */
+            dataProva?: string | null;
+            /**
+             * Dificuldades
+             * @default
+             */
+            dificuldades: string;
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            /** Diasestudo */
+            diasEstudo?: number[];
+            /** Materiais */
+            materiais?: string[] | null;
+            /**
+             * Usaredital
+             * @default false
+             */
+            usarEdital: boolean;
+        };
+        /** PedidoRenomear */
+        PedidoRenomear: {
+            /** Nome */
+            nome: string;
+        };
+        /** PedidoResposta */
+        PedidoResposta: {
+            /** Alternativa */
+            alternativa: number;
+        };
+        /** PedidoResumo */
+        PedidoResumo: {
+            /** Assunto */
+            assunto: string;
+            /**
+             * Estilo
+             * @default topicos
+             * @enum {string}
+             */
+            estilo: "esquematico" | "topicos" | "detalhado";
+            /** Materiais */
+            materiais?: string[] | null;
+        };
+        /** PedidoTempoHoje */
+        PedidoTempoHoje: {
+            /** Minutos */
+            minutos?: number | null;
+        };
         /** PedidoUrl */
         PedidoUrl: {
             /** Url */
             url: string;
+        };
+        /** Perfil */
+        Perfil: {
+            /**
+             * Horassemana
+             * @default 10
+             */
+            horasSemana: number;
+            /**
+             * Objetivo
+             * @default prova
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
+            duracoes?: components["schemas"]["Duracoes"];
+            /** Dataprova */
+            dataProva?: string | null;
+            /**
+             * Dificuldades
+             * @default
+             */
+            dificuldades: string;
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            /** Diasestudo */
+            diasEstudo?: number[];
+        };
+        /** Plano */
+        Plano: {
+            /** Id */
+            id: string;
+            /** Criadoem */
+            criadoEm: string;
+            /**
+             * Calculadoem
+             * Format: date
+             */
+            calculadoEm: string;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "edital" | "materiais";
+            /**
+             * Objetivo
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
+            /** Horassemana */
+            horasSemana: number;
+            duracoes: components["schemas"]["Duracoes"];
+            /** Dataprova */
+            dataProva: string | null;
+            /** Assuntos */
+            assuntos: components["schemas"]["AssuntoPriorizado"][];
+            /** Dias */
+            dias: components["schemas"]["DiaPlano"][];
+            /** Fixados */
+            fixados?: string[];
+            /** Dicas */
+            dicas?: string[];
+            /** Minutoshoje */
+            minutosHoje?: number | null;
+            /** Diasestudo */
+            diasEstudo?: number[];
+            /** Folgas */
+            folgas?: string[];
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            preferencias?: components["schemas"]["Preferencias"];
+        };
+        /** Preferencias */
+        Preferencias: {
+            /**
+             * Teoria
+             * @default normal
+             * @enum {string}
+             */
+            teoria: "menos" | "normal" | "mais";
+            /**
+             * Questoes
+             * @default normal
+             * @enum {string}
+             */
+            questoes: "menos" | "normal" | "mais";
+            /**
+             * Resumos
+             * @default normal
+             * @enum {string}
+             */
+            resumos: "nunca" | "normal" | "sempre";
+            /**
+             * Revisoes
+             * @default normal
+             * @enum {string}
+             */
+            revisoes: "menos" | "normal" | "mais";
+            /**
+             * Dificuldade
+             * @default auto
+             * @enum {string}
+             */
+            dificuldade: "auto" | "facil" | "medio" | "dificil";
+        };
+        /** QuestaoCaderno */
+        QuestaoCaderno: {
+            /** Id */
+            id: string;
+            /** Enunciado */
+            enunciado: string;
+            /** Alternativas */
+            alternativas: string[];
+            /** Gabarito */
+            gabarito: number;
+            /** Dica */
+            dica: string;
+            /** Resolucao */
+            resolucao: string;
+            /** Fontes */
+            fontes: components["schemas"]["Fonte"][];
+            /** Resposta */
+            resposta?: number | null;
+            /** Acertou */
+            acertou?: boolean | null;
+            /** Respondidaem */
+            respondidaEm?: string | null;
         };
         /** RespostaChat */
         RespostaChat: {
@@ -328,6 +1032,13 @@ export interface components {
             /** Arquitetura */
             arquitetura: string;
         };
+        /** RespostaRemocaoMaterial */
+        RespostaRemocaoMaterial: {
+            /** Arquivo */
+            arquivo: string;
+            /** Trechosremovidos */
+            trechosRemovidos: number;
+        };
         /** RespostaUploadEdital */
         RespostaUploadEdital: {
             /**
@@ -353,6 +1064,53 @@ export interface components {
             /** Avisos */
             avisos?: string[];
         };
+        /** Resumo */
+        Resumo: {
+            /** Id */
+            id: string;
+            /** Assunto */
+            assunto: string;
+            /**
+             * Estilo
+             * @enum {string}
+             */
+            estilo: "esquematico" | "topicos" | "detalhado";
+            /** Titulo */
+            titulo: string;
+            /** Secoes */
+            secoes: components["schemas"]["Secao"][];
+            /** Criadoem */
+            criadoEm: string;
+        };
+        /** ResumoCaderno */
+        ResumoCaderno: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            configuracao: components["schemas"]["ConfiguracaoCaderno"];
+            /** Banca */
+            banca?: string | null;
+            /** Criadoem */
+            criadoEm: string;
+            /** Atualizadoem */
+            atualizadoEm: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Respondidas
+             * @default 0
+             */
+            respondidas: number;
+            /**
+             * Acertos
+             * @default 0
+             */
+            acertos: number;
+        };
         /** ResumoEdital */
         ResumoEdital: {
             /** Banca */
@@ -363,6 +1121,15 @@ export interface components {
             dataProva?: string | null;
             /** Cargos */
             cargos: string[];
+        };
+        /** Secao */
+        Secao: {
+            /** Titulo */
+            titulo: string;
+            /** Conteudo */
+            conteudo: string;
+            /** Fontes */
+            fontes: components["schemas"]["Fonte"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -557,6 +1324,596 @@ export interface operations {
             };
         };
     };
+    listarCadernos_cadernos_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoCaderno"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criarCaderno_cadernos_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoCriarCaderno"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caderno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abrirCaderno_cadernos__cadernoId__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caderno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagarCaderno_cadernos__cadernoId__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renomearCaderno_cadernos__cadernoId__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoRenomear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoCaderno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gerarMaisQuestoes_cadernos__cadernoId__questoes_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoMaisQuestoes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caderno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+                questaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoResposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Correcao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gerarResumo_resumos_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoResumo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resumo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lerPerfil_perfil_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Perfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    salvarPerfil_perfil_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Perfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Perfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lerPlano_plano_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gerarPlano_plano_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoPlano"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirTempoHoje_plano_hoje_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoTempoHoje"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fixarAssunto_plano_assuntos__assuntoId__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                assuntoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoFixar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marcarBloco_plano_blocos__blocoId__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                blocoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoBloco"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirFolga_plano_folgas__data__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                data: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoFolga"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirPreferencias_plano_preferencias_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferencias"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -630,6 +1987,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaUploadEdital"] | components["schemas"]["RespostaUploadMaterial"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removerMaterial_material_delete: {
+        parameters: {
+            query: {
+                arquivo: string;
+            };
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaRemocaoMaterial"];
                 };
             };
             /** @description Validation Error */

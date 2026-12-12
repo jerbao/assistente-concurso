@@ -22,7 +22,7 @@ const FLUXOS: FluxoSlide[] = [
     id: 'edital',
     aba: '1. Edital',
     titulo: 'Extração com confirmação',
-    subtitulo: 'Nenhum concurso vem pré-definido',
+    subtitulo: 'Para concurso: opcional, nada pré-definido',
     usuario: 'Subi o PDF do edital do TJPB e escolhi o cargo Analista Judiciário.',
     resposta:
       'Encontrei banca FGV, prova em 18/08/2026 e 6 disciplinas (Constitucional, Administrativo, Português...). Revise a lista e clique em Confirmar para salvar.',
@@ -36,10 +36,10 @@ const FLUXOS: FluxoSlide[] = [
     aba: '2. Dúvida',
     titulo: 'Resposta baseada no seu material',
     subtitulo: 'Citação verificada de arquivo e página',
-    usuario: 'Quais são os princípios expressos da Administração Pública na Constituição?',
+    usuario: 'Por que o gradiente desaparece em redes recorrentes longas?',
     resposta:
-      'Pelo art. 37, caput, da CF/88, são cinco: Legalidade, Impessoalidade, Moralidade, Publicidade e Eficiência (LIMPE).',
-    destaque: 'constituicao.pdf · p. 12',
+      'No BPTT o gradiente é um produto de muitos Jacobianos; quando eles têm norma menor que 1, o produto encolhe a cada passo e os primeiros tokens quase não aprendem. LSTM e GRU contornam isso com portões.',
+    destaque: 'aula08_redes_recorrentes.pdf · p. 23',
     destaqueTipo: 'verde',
     rota: '/duvidas',
     cta: 'Abrir Dúvidas',
@@ -48,7 +48,7 @@ const FLUXOS: FluxoSlide[] = [
     id: 'plano',
     aba: '3. Plano',
     titulo: 'Cronograma que se adapta à rotina',
-    subtitulo: 'Recalculado por conversa',
+    subtitulo: 'Por semana e por dia',
     usuario: 'Só tenho 8 horas esta semana e estou travado em Direito Constitucional.',
     resposta:
       'Ajustei sua semana: 3h em Constitucional (foco nos tópicos com mais questões), 2h em Administrativo, 2h em Português e 1h para suas revisões pendentes.',
@@ -75,26 +75,26 @@ const FLUXOS: FluxoSlide[] = [
 const PASSOS: { num: number; icone: NomeIcone; titulo: string; texto: string; detalhe: string }[] = [
   {
     num: 1,
-    icone: 'documento',
-    titulo: '1. Cadastre o edital',
+    icone: 'livro',
+    titulo: '1. Suba seus materiais',
     texto:
-      'Envie o PDF do concurso (ou preencha manualmente). O sistema separa cargos, banca, data da prova e disciplinas — e pede sua confirmação antes de salvar.',
-    detalhe: 'Você pode editar ou trocar o edital quando quiser.',
+      'Envie aulas, apostilas, livros, leis e resumos em PDF. Leis são organizadas por artigo para respostas exatas. Em cada estudo você escolhe quais PDFs entram.',
+    detalhe: 'Cada usuário tem sua própria biblioteca isolada.',
   },
   {
     num: 2,
-    icone: 'livro',
-    titulo: '2. Suba seus materiais',
+    icone: 'documento',
+    titulo: '2. Edital, se for concurso',
     texto:
-      'Envie leis, apostilas e resumos em PDF. Leis são organizadas por artigo para respostas exatas. Em cada conversa você escolhe quais PDFs o assistente pode consultar.',
-    detalhe: 'Cada usuário tem sua própria biblioteca isolada.',
+      'Estudando para concurso? Envie o PDF do edital (ou preencha à mão). O sistema separa cargo, banca, data da prova e disciplinas, e pede sua confirmação antes de salvar.',
+    detalhe: 'Opcional: para a faculdade ou estudo livre, os materiais bastam.',
   },
   {
     num: 3,
     icone: 'mensagem',
     titulo: '3. Estude pelos modos',
     texto:
-      'Use Dúvidas, Plano de estudos, Resumos e Questões — cada modo mantém sua própria conversa salva e usa o edital e os materiais que você escolheu.',
+      'Tire dúvidas no chat; monte plano, resumos e cadernos de questões em poucos passos. Tudo fica salvo e usa só os materiais (e o edital, se houver) que você escolheu.',
     detalhe: 'Sempre citando arquivo e página do que você enviou.',
   },
   {
@@ -103,7 +103,7 @@ const PASSOS: { num: number; icone: NomeIcone; titulo: string; texto: string; de
     titulo: '4. Revisão automática',
     texto:
       'Errou uma questão no modo Questões? O sistema registra o tópico e agenda 4 revisões (+1, +3, +7 e +15 dias). Quando você acerta, a revisão é concluída.',
-    detalhe: 'Consulte "Revisões de hoje" no modo Plano.',
+    detalhe: 'As revisões pendentes entram no seu plano de estudos.',
   },
 ];
 
@@ -113,35 +113,35 @@ const AREAS: { icone: NomeIcone; nome: string; rota: string; resumo: string; qua
       icone: 'pasta',
       nome: 'Materiais',
       rota: '/materiais',
-      resumo: 'Ponto de partida: cadastre o edital (PDF ou manual) e envie seus PDFs de estudo.',
+      resumo: 'Ponto de partida: envie seus PDFs de estudo e, se for concurso, o edital.',
       quandoUsar: 'Use primeiro, antes de começar a estudar',
     },
     {
       icone: 'mensagem',
       nome: 'Dúvidas',
       rota: '/duvidas',
-      resumo: 'Converse livremente sobre qualquer assunto do edital ou trecho dos seus PDFs.',
+      resumo: 'Converse livremente sobre qualquer assunto dos seus PDFs ou do edital.',
       quandoUsar: 'Para entender conceitos e artigos com citação de página',
     },
     {
       icone: 'calendario',
       nome: 'Plano de estudos',
       rota: '/plano',
-      resumo: 'Defina horas por semana e dificuldades para gerar ou recalcular seu cronograma.',
-      quandoUsar: 'Quando sua rotina mudar ou para ver revisões do dia',
+      resumo: 'Defina horas por semana, data da prova e dificuldades: sai um cronograma por semana e dia.',
+      quandoUsar: 'No começo dos estudos ou quando a rotina mudar',
     },
     {
       icone: 'documento',
       nome: 'Resumos',
       rota: '/resumos',
-      resumo: 'Escolha disciplina e tópico do edital para gerar resumo corrido ou em tópicos-chave.',
+      resumo: 'Escolha os PDFs, o assunto e o estilo (esquemático, tópicos ou detalhado).',
       quandoUsar: 'Para revisar um assunto rápido usando só o seu material',
     },
     {
       icone: 'questoes',
       nome: 'Questões',
       rota: '/questoes',
-      resumo: 'Gere questões no estilo da banca, responda no chat, receba correção e veja seu desempenho.',
+      resumo: 'Monte cadernos de questões do seu material (no estilo da banca, se usar o edital), resolva com correção e veja seu desempenho.',
       quandoUsar: 'Para treinar e alimentar suas revisões espaçadas',
     },
   ];
@@ -149,11 +149,11 @@ const AREAS: { icone: NomeIcone; nome: string; rota: string; resumo: string; qua
 const COMPARATIVO = [
   {
     tradicional: 'Cronograma fixo e genérico do curso',
-    meuEdital: 'Plano dinâmico recalculado por conversa para a sua rotina',
+    meuEdital: 'Plano montado para as suas horas, prazo e dificuldades'
   },
   {
-    tradicional: 'Apenas concursos grandes com curso pronto',
-    meuEdital: 'Qualquer edital em PDF — nada pré-definido',
+    tradicional: 'Só os concursos e cursos que já têm material pronto',
+    meuEdital: 'Qualquer matéria ou edital em PDF — nada pré-definido',
   },
   {
     tradicional: 'PDFs estáticos sem verificação de fonte',
@@ -206,14 +206,14 @@ export function TelaInicio() {
             </span>
             <h1 className="hero-titulo">O plano de estudos que segue você.</h1>
             <p className="hero-sub">
-              Os cursos tradicionais pedem que você siga o plano deles. Aqui você envia o seu edital
-              e os seus PDFs, estuda por conversa com citações verificadas e revisa automaticamente
-              o que errou.
+              Os cursos tradicionais pedem que você siga o plano deles. Aqui você envia os seus PDFs,
+              da faculdade, de um curso ou o edital do seu concurso, estuda com citações
+              verificadas e revisa automaticamente o que errou.
             </p>
             <div className="hero-acoes">
               <Link to="/materiais" className="botao primario grande">
                 <Icone nome="enviar" />
-                <span>{edital ? 'Gerenciar meu edital' : 'Começar pelos materiais'}</span>
+                <span>{edital ? 'Gerenciar meus materiais' : 'Começar pelos materiais'}</span>
               </Link>
               <a href="#como-funciona" className="botao grande glass-btn">
                 <Icone nome="info" />
@@ -311,7 +311,7 @@ export function TelaInicio() {
           <span className="sobre">Passo a passo</span>
           <h2>Como funciona na prática</h2>
           <p>
-            Do PDF do edital até as revisões espaçadas — tudo conectado sem precisar montar planilhas.
+            Dos seus PDFs até as revisões espaçadas — tudo conectado sem precisar montar planilhas.
           </p>
         </div>
 
@@ -357,7 +357,7 @@ export function TelaInicio() {
         <div className="secao-titulo espaco-secao">
           <span className="sobre">Diferencial</span>
           <h2>Por que o Meu Edital é diferente?</h2>
-          <p>Estudo guiado por conversa no seu ritmo, em vez de cursos prontos e estáticos.</p>
+          <p>Estudo guiado no seu ritmo, em vez de cursos prontos e estáticos.</p>
         </div>
 
         <div className="comparativo-card liquid-glass-suave">
@@ -381,7 +381,7 @@ export function TelaInicio() {
           <span className="sobre">Evolução · Pós-MVP</span>
           <h2>Painel visual de Plano e Revisões</h2>
           <p>
-            Hoje o cronograma e as revisões já funcionam pelo chat em <strong>Plano</strong> e{' '}
+            Hoje o cronograma e as revisões já funcionam em <strong>Plano</strong> e{' '}
             <strong>Questões</strong>. Na próxima versão, eles também aparecem neste painel:
           </p>
         </div>
@@ -393,7 +393,7 @@ export function TelaInicio() {
             </span>
             <Link to="/plano" className="botao">
               <Icone nome="calendario" />
-              <span>Testar Plano no chat</span>
+              <span>Abrir meu plano</span>
             </Link>
           </div>
 

@@ -105,6 +105,77 @@ def filtroLeis() -> dict:
     return {"$and": [{"usuarioId": USUARIO_BASE}, {"leiBase": True}]}
 
 
+def normalizarLinha(linha: str) -> str:
+    """Linha sem números e espaços extras, para achar cabeçalhos que se repetem em toda página."""
+    return " ".join("".join(c for c in linha if not c.isdigit()).split()).casefold()
+
+
+def pareceTitulo(linha: str) -> bool:
+    palavras = linha.split()
+    if not 4 <= len(linha) <= 80 or not palavras or "://" in linha:
+        return False
+    if sum(len(p) == 1 for p in palavras) > len(palavras) / 2:  # "I N T RO D U Ç Ã O" (texto espaçado)
+        return False
+    letras = sum(c.isalpha() for c in linha)
+    return linha[0].isalpha() and letras >= 0.6 * len(linha.replace(" ", "")) and linha[-1] not in ".,;:"
+
+
+def tituloDoTrecho(texto: str, repetidas: frozenset[str] = frozenset()) -> str | None:
+    """Primeira linha com cara de título, pulando cabeçalhos repetidos (slides e apostilas abrem a página com ele)."""
+    for linha in texto.splitlines()[:6]:
+        limpa = " ".join(linha.split()).strip(" •●-–—·:")
+        if not limpa or normalizarLinha(limpa) in repetidas:
+            continue
+        if pareceTitulo(limpa):
+            return limpa
+    return None
+
+
+def titulosDosArquivos(usuarioId: str, arquivos: list[str] | None, limite: int = 80) -> list[dict]:
+    """Títulos de página dos PDFs escolhidos, em ordem e sem repetir: um sumário barato, sem chamar o modelo.
+
+    Só o primeiro trecho de cada página conta (os outros começam no meio do texto), e linhas que aparecem
+    em três ou mais páginas do mesmo arquivo são tratadas como cabeçalho.
+    """
+    resultado = obterColecao().get(
+        where=filtroUsuario(usuarioId, arquivos, {"parte": 0}), include=["documents", "metadatas"]
+    )
+    paginas: dict[str, list[tuple[int, str]]] = {}
+    for metadado, texto in zip(resultado["metadatas"], resultado["documents"], strict=True):
+        if metadado.get("parte", 0) == 0:
+            paginas.setdefault(metadado["arquivo"], []).append((metadado["pagina"], texto))
+    titulos: list[dict] = []
+    for arquivo in sorted(paginas):
+        repetidas = frozenset(linha for linha, vezes in contarLinhas(paginas[arquivo]).items() if vezes >= 3)
+        vistos: set[str] = set()
+        for pagina, texto in sorted(paginas[arquivo]):
+            titulo = tituloDoTrecho(texto, repetidas)
+            if titulo and titulo.casefold() not in vistos:
+                vistos.add(titulo.casefold())
+                titulos.append({"arquivo": arquivo, "pagina": pagina, "titulo": titulo})
+    if len(titulos) <= limite:
+        return titulos
+    passo = len(titulos) / limite
+    return [titulos[int(i * passo)] for i in range(limite)]
+
+
+def contarLinhas(paginas: list[tuple[int, str]]) -> Counter:
+    contagem: Counter = Counter()
+    for _, texto in paginas:
+        contagem.update({normalizarLinha(linha) for linha in texto.splitlines()[:6] if linha.strip()})
+    return contagem
+
+
+def apagarArquivo(usuarioId: str, arquivo: str) -> int:
+    """Remove do índice todos os trechos de um arquivo do usuário. Devolve quantos saíram (0 se não existia)."""
+    colecao = obterColecao()
+    filtro = {"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]}
+    total = len(colecao.get(where=filtro, include=[])["ids"])
+    if total:
+        colecao.delete(where=filtro)
+    return total
+
+
 def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
     caminhoArquivo = Path(caminho)
     # O upload chega num arquivo temporário; o nome original é o que aparece nas citações.
@@ -144,11 +215,12 @@ def paraTrecho(texto: str, metadado: dict) -> Trecho:
     }
 
 
-def filtroUsuario(usuarioId: str, arquivos: list[str] | None) -> dict:
-    usuario = {"usuarioId": usuarioId}
-    if arquivos is None:
-        return usuario
-    return {"$and": [usuario, {"arquivo": {"$in": arquivos}}]}
+def filtroUsuario(usuarioId: str, arquivos: list[str] | None, *extras: dict) -> dict:
+    condicoes = [{"usuarioId": usuarioId}]
+    if arquivos is not None:
+        condicoes.append({"arquivo": {"$in": list(arquivos)}})
+    condicoes.extend(extras)
+    return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
 
 
 def filtroBusca(usuarioId: str, arquivos: list[str] | None, usarLeis: bool) -> dict:
