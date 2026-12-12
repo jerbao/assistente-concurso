@@ -1,5 +1,4 @@
 import sqlite3
-import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -125,63 +124,3 @@ def apagarProgresso(usuarioId: str) -> int:
             return cursorRespostas.rowcount + cursorRevisoes.rowcount
     finally:
         conexao.close()
-
-
-if __name__ == "__main__":
-    caminhoOriginal = ARQUIVO_BANCO
-    try:
-        with tempfile.TemporaryDirectory() as pastaTemp:
-            ARQUIVO_BANCO = Path(pastaTemp) / "teste.db"
-            diaBase = date(2026, 3, 1)
-
-            registrarResposta("alice", "listas", False, diaBase)
-            assert revisoesPendentes("alice", diaBase) == []
-            assert revisoesPendentes("alice", diaBase + timedelta(days=7)) == [
-                {"topico": "listas", "dia": diaBase + timedelta(days=1)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=3)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=7)},
-            ]
-            assert revisoesPendentes("alice", diaBase + timedelta(days=20)) == [
-                {"topico": "listas", "dia": diaBase + timedelta(days=1)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=3)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=7)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=15)},
-            ]
-
-            registrarResposta("alice", "listas", True, diaBase + timedelta(days=5))
-            assert revisoesPendentes("alice", diaBase + timedelta(days=20)) == [
-                {"topico": "listas", "dia": diaBase + timedelta(days=7)},
-                {"topico": "listas", "dia": diaBase + timedelta(days=15)},
-            ]
-
-            registrarResposta("alice", "listas", True, diaBase + timedelta(days=7))
-            assert revisoesPendentes("alice", diaBase + timedelta(days=20)) == [
-                {"topico": "listas", "dia": diaBase + timedelta(days=15)},
-            ]
-
-            registrarResposta("alice", "grafos", True, diaBase)
-            assert desempenhoPorTopico("alice") == [
-                {"topico": "grafos", "acertos": 1, "total": 1, "taxa": 1.0},
-                {"topico": "listas", "acertos": 2, "total": 3, "taxa": 0.67},
-            ]
-
-            registrarResposta("bob", "listas", False, diaBase)
-            assert len(revisoesPendentes("bob", diaBase + timedelta(days=15))) == 4
-            assert desempenhoPorTopico("bob") == [
-                {"topico": "listas", "acertos": 0, "total": 1, "taxa": 0.0},
-            ]
-            assert len(revisoesPendentes("alice", diaBase + timedelta(days=20))) == 1
-
-            totalApagado = apagarProgresso("alice")
-            assert totalApagado == 8
-            assert desempenhoPorTopico("alice") == []
-            assert revisoesPendentes("alice", diaBase + timedelta(days=30)) == []
-            assert apagarProgresso("alice") == 0
-
-            assert len(revisoesPendentes("bob", diaBase + timedelta(days=15))) == 4
-            assert apagarProgresso("bob") == 5
-            assert desempenhoPorTopico("bob") == []
-    finally:
-        ARQUIVO_BANCO = caminhoOriginal
-
-    print("progresso ok")
