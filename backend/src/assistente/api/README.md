@@ -22,6 +22,27 @@ Seleciona a arquitetura ativa por `infra.config.ARQUITETURA` (`workflow`, `agent
 | `POST /chat` | `X-Usuario` | Envia mensagem com `conversaId`, `mensagem`, `materiais` e `usarEdital` (escopo) para a arquitetura ativa. |
 | `POST /aprovar` | `X-Usuario` | Retoma uma execução pausada por HITL (`conversaId`, `aprovado`, escopo). |
 
+### `rotas_cadernos.py` — Cadernos de questões (`/cadernos`)
+Um caderno guarda um assunto com configuração fixa (base, dificuldade, tipo), as questões geradas e as respostas. A correção é feita no servidor. O gabarito e a resolução vão junto com a questão, porque a tela deixa abrir a resolução antes de responder: a trava no servidor protege o desempenho de respostas repetidas, não esconde o gabarito.
+
+| Rota | Cabeçalho | O que faz |
+|---|---|---|
+| `GET /cadernos` | `X-Usuario` | Lista os cadernos do usuário com total, respondidas e acertos. |
+| `POST /cadernos` | `X-Usuario` | Recebe `nome` (opcional), `assunto`, `quantidade` (1 a 10), `dificuldade`, `tipo`, `materiais` e `usarEdital`. Gera as primeiras questões numa chamada ao modelo e só então cria o caderno (falha na geração não deixa caderno vazio). 422 quando não há material ou a geração falha. |
+| `GET /cadernos/{id}` | `X-Usuario` | Caderno com as questões e respostas. 404 se não for do usuário. |
+| `POST /cadernos/{id}/questoes` | `X-Usuario` | Gera mais `quantidade` questões com a configuração salva, mandando ao modelo os enunciados já feitos para não repetir. Recusa antes de chamar o modelo se o caderno estiver cheio (200 questões). |
+| `POST /cadernos/{id}/questoes/{questaoId}/resposta` | `X-Usuario` | Recebe `{alternativa}`, corrige, trava a questão (409 na segunda resposta) e grava no desempenho com o assunto como tópico. Devolve `Correcao`. |
+| `PATCH /cadernos/{id}` | `X-Usuario` | Renomeia. |
+| `DELETE /cadernos/{id}` | `X-Usuario` | Apaga o caderno e as questões; o desempenho já registrado fica. |
+
+### `rotas_estudo.py` — Resumo e plano de estudos (fora do chat)
+Cada rota faz uma geração estruturada e devolve o resultado pronto para a tela; nada fica guardado no servidor (o navegador guarda os resumos e o plano). Falha amigável vira 422 com `detail`.
+
+| Rota | Cabeçalho | O que faz |
+|---|---|---|
+| `POST /resumos` | `X-Usuario` | Recebe `assunto`, `estilo` (`esquematico`, `topicos`, `detalhado`) e `materiais`. Uma busca e uma chamada ao modelo; devolve `Resumo` em seções, cada uma com fontes (arquivo e página) que vieram da busca. |
+| `POST /plano` | `X-Usuario` | Recebe `horasSemana` (1 a 80), `dataProva` (opcional), `dificuldades`, `materiais` e `usarEdital`. Uma chamada ao modelo; devolve `Plano` por semana e dia, com as revisões pendentes. |
+
 ### `rotas_edital.py` — Fluxo de edital (`/edital`)
 | Método e Rota | Header obrigatório | Descrição |
 |---|---|---|
