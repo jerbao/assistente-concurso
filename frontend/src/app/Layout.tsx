@@ -15,17 +15,17 @@ const LINKS_NAV = [
 ] as const;
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { usuario, trocarUsuario } = useApp();
+  const { usuario, nome, trocarNome } = useApp();
   const { data: edital = null } = useEdital(usuario);
   const [menuAberto, setMenuAberto] = useState(false);
   const [editandoUsuario, setEditandoUsuario] = useState(false);
-  const [campoUsuario, setCampoUsuario] = useState(usuario);
+  const [campoUsuario, setCampoUsuario] = useState(nome);
   const location = useLocation();
   const naHome = location.pathname === '/';
 
   useEffect(() => {
-    setCampoUsuario(usuario);
-  }, [usuario]);
+    setCampoUsuario(nome);
+  }, [nome]);
 
   useEffect(() => {
     setMenuAberto(false);
@@ -44,7 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
   }, []);
 
   function confirmarUsuario() {
-    trocarUsuario(campoUsuario);
+    trocarNome(campoUsuario);
     setEditandoUsuario(false);
   }
 
@@ -87,7 +87,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 }}
               >
                 <input
-                  aria-label="Usuário de teste"
+                  aria-label="Seu nome"
                   className="usuario-input"
                   type="text"
                   autoFocus
@@ -101,13 +101,13 @@ export function Layout({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 className="usuario-pill"
-                title="Trocar usuário de teste (isola edital, materiais e conversas)"
+                title="Editar seu nome (só aparece aqui; seus dados ficam ligados a este navegador)"
                 onClick={() => setEditandoUsuario(true)}
               >
                 <span className="usuario-avatar" aria-hidden="true">
                   <Icone nome="pessoa" />
                 </span>
-                <span>{usuario}</span>
+                <span>{nome}</span>
               </button>
             )}
 

@@ -3,7 +3,7 @@ import Markdown from 'react-markdown';
 import { describe, expect, it } from 'vitest';
 import { gravarFio, lerFio, novoFio, resumoBase } from '../src/shared/lib/conversas';
 import { formatarData } from '../src/shared/lib/datas';
-import { lerUsuario, salvarUsuario, USUARIO_PADRAO } from '../src/shared/lib/usuario';
+import { CHAVE_USUARIO, lerNome, lerUsuario, NOME_PADRAO, salvarNome, salvarUsuario } from '../src/shared/lib/usuario';
 
 describe('segurança do markdown (react-markdown)', () => {
   it('não injeta HTML arbitrário vindo do modelo', () => {
@@ -35,11 +35,49 @@ describe('conversas e resumo de base', () => {
 });
 
 describe('usuário e datas', () => {
-  it('usa padrão quando vazio e persiste novo valor', () => {
+  it('gera id aleatório e estável quando não há usuário salvo', () => {
     localStorage.clear();
-    expect(lerUsuario()).toBe(USUARIO_PADRAO);
+    const primeiro = lerUsuario();
+    expect(primeiro).toMatch(/^[A-Za-z0-9._-]{1,64}$/);
+    expect(primeiro).not.toBe('estudante1');
+    expect(lerUsuario()).toBe(primeiro);
+    expect(localStorage.getItem(CHAVE_USUARIO)).toBe(primeiro);
+  });
+
+  it('dois navegadores sem nome escolhido recebem ids diferentes', () => {
+    localStorage.clear();
+    const a = lerUsuario();
+    localStorage.clear();
+    expect(lerUsuario()).not.toBe(a);
+  });
+
+  it('persiste nome escolhido e troca o legado e valores inválidos', () => {
+    localStorage.clear();
     expect(salvarUsuario('  lucas  ')).toBe('lucas');
     expect(lerUsuario()).toBe('lucas');
+    localStorage.setItem(CHAVE_USUARIO, 'estudante1');
+    expect(lerUsuario()).not.toBe('estudante1');
+    expect(salvarUsuario('   ')).not.toBe('');
+    expect(salvarUsuario('nome com espaço')).not.toBe('nome com espaço');
+  });
+
+  it('nome de exibição é só rótulo e não muda o id', () => {
+    localStorage.clear();
+    const id = lerUsuario();
+    expect(lerNome()).toBe(NOME_PADRAO);
+    expect(salvarNome('  Mariana  ')).toBe('Mariana');
+    expect(lerNome()).toBe('Mariana');
+    expect(salvarNome('   ')).toBe(NOME_PADRAO);
+    expect(lerUsuario()).toBe(id);
+  });
+
+  it('?usuario= na URL troca o id (atalho de desenvolvimento)', () => {
+    localStorage.clear();
+    window.history.pushState({}, '', '/?usuario=ana');
+    expect(lerUsuario()).toBe('ana');
+    window.history.pushState({}, '', '/?usuario=in%20valido');
+    expect(lerUsuario()).toBe('ana');
+    window.history.pushState({}, '', '/');
   });
 
   it('formata data ISO em pt-BR', () => {
