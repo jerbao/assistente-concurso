@@ -1,0 +1,1045 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Assistente de Concurso",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/edital": {
+      "get": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Consultaredital",
+        "operationId": "consultarEdital_edital_get",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Edital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edital/extrair": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Extrairedital",
+        "operationId": "extrairEdital_edital_extrair_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoExtracao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoExtracao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edital/confirmar": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Confirmaredital",
+        "operationId": "confirmarEdital_edital_confirmar_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edital"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaConfirmacaoEdital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edital/manual": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Cadastrarmanual",
+        "operationId": "cadastrarManual_edital_manual_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoManual"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaConfirmacaoEdital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaHealth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/material": {
+      "post": {
+        "summary": "Enviarmaterial",
+        "operationId": "enviarMaterial_material_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enviarMaterial_material_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RespostaUploadEdital"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RespostaUploadMaterial"
+                    }
+                  ],
+                  "title": "Response Enviarmaterial Material Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Listarmaterial",
+        "operationId": "listarMaterial_material_get",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemMaterial"
+                  },
+                  "title": "Response Listarmaterial Material Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "post": {
+        "summary": "Chat",
+        "operationId": "chat_chat_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/aprovar": {
+      "post": {
+        "summary": "Aprovar",
+        "operationId": "aprovar_aprovar_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoAprovacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AprovacaoPendente": {
+        "properties": {
+          "ferramenta": {
+            "type": "string",
+            "title": "Ferramenta"
+          },
+          "argumentos": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Argumentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ferramenta"
+        ],
+        "title": "AprovacaoPendente"
+      },
+      "Body_enviarMaterial_material_post": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "edital",
+              "material"
+            ],
+            "title": "Tipo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "tipo"
+        ],
+        "title": "Body_enviarMaterial_material_post"
+      },
+      "Disciplina": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "topicos": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Topicos"
+          },
+          "questoes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questoes"
+          },
+          "modulo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modulo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "Disciplina"
+      },
+      "Edital": {
+        "properties": {
+          "banca": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Banca"
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Cargo"
+          },
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "disciplinas": {
+            "items": {
+              "$ref": "#/components/schemas/Disciplina"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Disciplinas"
+          },
+          "orgao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orgao"
+          },
+          "formatoQuestoes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formatoquestoes"
+          },
+          "totalQuestoes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalquestoes"
+          },
+          "modulos": {
+            "items": {
+              "$ref": "#/components/schemas/Modulo"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Modulos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "banca",
+          "cargo",
+          "disciplinas"
+        ],
+        "title": "Edital"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ItemMaterial": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "title": "Arquivo"
+          },
+          "trechos": {
+            "type": "integer",
+            "title": "Trechos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "trechos"
+        ],
+        "title": "ItemMaterial"
+      },
+      "Modulo": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "questoes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "Modulo"
+      },
+      "PedidoAprovacao": {
+        "properties": {
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          },
+          "usarEdital": {
+            "type": "boolean",
+            "title": "Usaredital",
+            "default": true
+          },
+          "conversaId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Conversaid"
+          },
+          "aprovado": {
+            "type": "boolean",
+            "title": "Aprovado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversaId",
+          "aprovado"
+        ],
+        "title": "PedidoAprovacao"
+      },
+      "PedidoChat": {
+        "properties": {
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          },
+          "usarEdital": {
+            "type": "boolean",
+            "title": "Usaredital",
+            "default": true
+          },
+          "conversaId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Conversaid"
+          },
+          "mensagem": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversaId",
+          "mensagem"
+        ],
+        "title": "PedidoChat"
+      },
+      "PedidoExtracao": {
+        "properties": {
+          "cargo": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Cargo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cargo"
+        ],
+        "title": "PedidoExtracao"
+      },
+      "PedidoManual": {
+        "properties": {
+          "banca": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Banca"
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Cargo"
+          },
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "orgao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orgao"
+          },
+          "disciplinas": {
+            "type": "string",
+            "maxLength": 50000,
+            "title": "Disciplinas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "banca",
+          "cargo",
+          "disciplinas"
+        ],
+        "title": "PedidoManual"
+      },
+      "RespostaChat": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "ferramentas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ferramentas"
+          },
+          "agentes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Agentes"
+          },
+          "aprovacaoPendente": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AprovacaoPendente"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bloqueio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloqueio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "RespostaChat"
+      },
+      "RespostaConfirmacaoEdital": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "salvo",
+            "title": "Status"
+          },
+          "edital": {
+            "$ref": "#/components/schemas/Edital"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "edital"
+        ],
+        "title": "RespostaConfirmacaoEdital"
+      },
+      "RespostaHealth": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "arquitetura": {
+            "type": "string",
+            "title": "Arquitetura"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "arquitetura"
+        ],
+        "title": "RespostaHealth"
+      },
+      "RespostaUploadEdital": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "edital",
+            "title": "Tipo"
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoEdital"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "resumo"
+        ],
+        "title": "RespostaUploadEdital"
+      },
+      "RespostaUploadMaterial": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "material",
+            "title": "Tipo"
+          },
+          "trechosIndexados": {
+            "type": "integer",
+            "title": "Trechosindexados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "trechosIndexados"
+        ],
+        "title": "RespostaUploadMaterial"
+      },
+      "ResultadoExtracao": {
+        "properties": {
+          "edital": {
+            "$ref": "#/components/schemas/Edital"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edital"
+        ],
+        "title": "ResultadoExtracao"
+      },
+      "ResumoEdital": {
+        "properties": {
+          "banca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banca"
+          },
+          "orgao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orgao"
+          },
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "cargos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cargos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cargos"
+        ],
+        "title": "ResumoEdital"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
