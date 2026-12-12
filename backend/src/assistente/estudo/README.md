@@ -27,5 +27,4 @@ Dataclass imutável `Escopo(arquivos: tuple[str, ...] | None = None, usarEdital:
 
 ## Pendências conhecidas neste módulo
 
-1. Remover o bloco `if __name__ == "__main__":` (57 linhas de testes manuais) de `progresso.py`, migrando-o para `backend/tests/test_progresso.py`.
-2. (Opcional do plano) Persistir planos de estudo aprovados e perfil do estudante (horas/semana, dificuldades).
+1. (Opcional do plano) Persistir planos de estudo aprovados e perfil do estudante (horas/semana, dificuldades).
