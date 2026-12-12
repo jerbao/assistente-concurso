@@ -23,6 +23,7 @@ export function DialogoBase({
   aoCancelar: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [usarLeis, setUsarLeis] = useState(false);
   const [usarEdital, setUsarEdital] = useState(true);
   const [selecionados, setSelecionados] = useState<string[]>([]);
 
@@ -30,6 +31,7 @@ export function DialogoBase({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (aberto) {
+      setUsarLeis(atual?.usarLeis ?? false);
       setUsarEdital(edital ? (atual ? atual.usarEdital : true) : false);
       setSelecionados(atual ? atual.materiais : materiais.map((m) => m.arquivo));
       if (!dialog.open) dialog.showModal();
@@ -59,7 +61,7 @@ export function DialogoBase({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          aoConfirmar({ usarEdital: Boolean(edital && usarEdital), materiais: selecionados });
+          aoConfirmar({ usarLeis, usarEdital: Boolean(edital && usarEdital), materiais: selecionados });
         }}
       >
         <header>
@@ -71,9 +73,17 @@ export function DialogoBase({
 
         {semNada && (
           <Alerta tipo="aviso">
-            Você ainda não subiu nada. Envie em Materiais, ou continue sem base para respostas gerais, sem citação.
+            Você pode escolher as leis base, enviar seus PDFs em Materiais ou continuar com respostas gerais.
           </Alerta>
         )}
+
+        <label className="opcao-base">
+          <input type="checkbox" checked={usarLeis} onChange={(e) => setUsarLeis(e.target.checked)} />
+          <span className="opcao-texto">
+            <strong>Leis base</strong>
+            <small>Constituição Federal, Lei 8.112 e Lei 9.784</small>
+          </span>
+        </label>
 
         <h3>Edital</h3>
         <div className="grupo-base">

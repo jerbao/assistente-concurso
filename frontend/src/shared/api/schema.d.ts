@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/edital/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviareditalporlink
+         * @description Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload.
+         */
+        post: operations["enviarEditalPorLink_edital_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/edital": {
         parameters: {
             query?: never;
@@ -221,6 +241,11 @@ export interface components {
             /** Materiais */
             materiais?: string[] | null;
             /**
+             * Usarleis
+             * @default false
+             */
+            usarLeis: boolean;
+            /**
              * Usaredital
              * @default true
              */
@@ -234,6 +259,11 @@ export interface components {
         PedidoChat: {
             /** Materiais */
             materiais?: string[] | null;
+            /**
+             * Usarleis
+             * @default false
+             */
+            usarLeis: boolean;
             /**
              * Usaredital
              * @default true
@@ -261,6 +291,11 @@ export interface components {
             orgao?: string | null;
             /** Disciplinas */
             disciplinas: string;
+        };
+        /** PedidoUrl */
+        PedidoUrl: {
+            /** Url */
+            url: string;
         };
         /** RespostaChat */
         RespostaChat: {
@@ -351,6 +386,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    enviarEditalPorLink_edital_url_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoUrl"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaUploadEdital"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     consultarEdital_edital_get: {
         parameters: {
             query?: never;

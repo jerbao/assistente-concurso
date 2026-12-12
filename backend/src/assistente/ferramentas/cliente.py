@@ -12,7 +12,7 @@ FERRAMENTAS_COM_APROVACAO = ["apagarProgresso"]
 
 
 # Argumentos que o sistema preenche e o modelo nunca vê: quem é o usuário e o que ele escolheu como base.
-ARGUMENTOS_OCULTOS = ("usuarioId", "arquivos", "usarEdital")
+ARGUMENTOS_OCULTOS = ("usuarioId", "arquivos", "usarEdital", "usarLeis")
 
 
 def removerUsuarioDoEsquema(esquema: dict) -> dict:

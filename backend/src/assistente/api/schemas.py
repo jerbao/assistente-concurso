@@ -8,6 +8,7 @@ from fastapi import Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from assistente.conhecimento.edital.modelos import Edital, ResumoEdital
+from assistente.conhecimento.material import USUARIO_BASE
 from assistente.estudo.escopo import Escopo
 
 PADRAO_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -15,6 +16,8 @@ PADRAO_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 def validarUsuario(usuarioId: str = Header(..., alias="X-Usuario")) -> str:
     valor = usuarioId.strip()
+    if valor == USUARIO_BASE:
+        raise HTTPException(status_code=422, detail="Identificador de usuário reservado.")
     if not PADRAO_USUARIO.fullmatch(valor):
         raise HTTPException(
             status_code=422,
@@ -29,11 +32,12 @@ UsuarioId = Annotated[str, Depends(validarUsuario)]
 class PedidoEscopo(BaseModel):
     # Base escolhida pelo estudante. materiais ausente = todo o material; lista vazia = nenhum.
     materiais: list[str] | None = Field(default=None, max_length=200)
+    usarLeis: bool = False
     usarEdital: bool = True
 
     def escopo(self) -> Escopo:
         arquivos = None if self.materiais is None else tuple(Path(nome).name for nome in self.materiais)
-        return Escopo(arquivos=arquivos, usarEdital=self.usarEdital)
+        return Escopo(arquivos=arquivos, usarEdital=self.usarEdital, usarLeis=self.usarLeis)
 
 
 class PedidoChat(PedidoEscopo):

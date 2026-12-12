@@ -104,9 +104,9 @@ def test_chat_repassa_a_escolha(monkeypatch, bancoTemporario):
     cliente.post(
         "/chat",
         headers={"X-Usuario": "ana"},
-        json={"conversaId": "c1", "mensagem": "oi", "materiais": ["a.pdf"], "usarEdital": False},
+        json={"conversaId": "c1", "mensagem": "oi", "materiais": ["a.pdf"], "usarEdital": False, "usarLeis": True},
     )
-    assert recebido["escopo"] == Escopo(arquivos=("a.pdf",), usarEdital=False)
+    assert recebido["escopo"] == Escopo(arquivos=("a.pdf",), usarEdital=False, usarLeis=True)
 
     cliente.post("/chat", headers={"X-Usuario": "ana"}, json={"conversaId": "c1", "mensagem": "oi"})
     assert recebido["escopo"] == Escopo()

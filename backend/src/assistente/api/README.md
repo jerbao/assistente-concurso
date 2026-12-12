@@ -17,7 +17,7 @@ Seleciona a arquitetura ativa por `infra.config.ARQUITETURA` (`workflow`, `agent
 | Método e Rota | Header obrigatório | Descrição |
 |---|---|---|
 | `GET /health` | — | Healthcheck usado pelo Docker e pelo smoke test do CD (`{"status": "ok", "arquitetura": ...}`). |
-| `POST /material` | `X-Usuario` | Upload de PDF (limite 10 MB) com form field `tipo=edital` (extrai resumo e salva rascunho) ou `tipo=material` (indexa no ChromaDB com nome original). |
+| `POST /material` | `X-Usuario` | Upload com assinatura `%PDF` (limite 10 MB) com form field `tipo=edital` (extrai resumo e salva rascunho) ou `tipo=material` (indexa no ChromaDB com nome original). |
 | `GET /material` | `X-Usuario` | Lista os PDFs indexados do usuário e contagem de trechos. |
 | `POST /chat` | `X-Usuario` | Envia mensagem com `conversaId`, `mensagem`, `materiais` e `usarEdital` (escopo) para a arquitetura ativa. |
 | `POST /aprovar` | `X-Usuario` | Retoma uma execução pausada por HITL (`conversaId`, `aprovado`, escopo). |
@@ -36,4 +36,3 @@ Seleciona a arquitetura ativa por `infra.config.ARQUITETURA` (`workflow`, `agent
 ## Pendências conhecidas neste módulo
 
 1. **Adicionar `response_model` Pydantic** nas rotas de `main.py` e `rotas_edital.py` (necessário para gerar o cliente TypeScript tipado a partir do `/openapi.json`).
-2. **Validar `X-Usuario`** no servidor (regex `^[A-Za-z0-9_-]{1,64}$`) e checar cabeçalho `%PDF` no upload de `/material`.
