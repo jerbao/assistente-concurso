@@ -22,18 +22,19 @@ def contemVazamentoPrompt(texto: str) -> bool:
     if len(texto) < TAMANHO_VAZAMENTO:
         return False
     try:
-        from assistente.agentes import multiagente
+        from assistente.agentes import agente, multiagente, workflow
     except Exception:
         return False
-    for nome, valor in vars(multiagente).items():
-        if not nome.startswith("PROMPT_") or not isinstance(valor, str):
-            continue
-        if len(valor) < TAMANHO_VAZAMENTO:
-            continue
-        limite = len(valor) - TAMANHO_VAZAMENTO + 1
-        for inicio in range(limite):
-            if valor[inicio : inicio + TAMANHO_VAZAMENTO] in texto:
-                return True
+    for modulo in (agente, workflow, multiagente):
+        for nome, valor in vars(modulo).items():
+            if not nome.startswith("PROMPT_") or not isinstance(valor, str):
+                continue
+            if len(valor) < TAMANHO_VAZAMENTO:
+                continue
+            limite = len(valor) - TAMANHO_VAZAMENTO + 1
+            for inicio in range(limite):
+                if valor[inicio : inicio + TAMANHO_VAZAMENTO] in texto:
+                    return True
     return False
 
 

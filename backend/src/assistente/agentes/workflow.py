@@ -1,4 +1,3 @@
-import asyncio
 import re
 from typing import Annotated, Literal, TypedDict
 
@@ -11,13 +10,15 @@ from langgraph.types import Command
 from pydantic import BaseModel
 
 from assistente.agentes import revisor
-from assistente.agentes.base import Resposta
-from assistente.agentes.multiagente import (
+from assistente.agentes.base import (
+    Resposta,
     extrairAprovacaoPendente,
     extrairTexto,
     extrairTrechos,
     mesclarTrechos,
     mesclarUnicos,
+    obterMemoria,
+    threadIdUsuario,
 )
 from assistente.conhecimento.material import Trecho
 from assistente.estudo.escopo import Escopo
@@ -90,9 +91,6 @@ PROMPT_OUTRO = """Você é um assistente exclusivo para estudos de concursos pú
 Responda educadamente que só pode ajudar com estudo para concursos públicos (plano de estudos, elaboração de questões, correção de respostas, revisões pendentes e consulta de desempenho).
 Nunca invente gabarito, artigo ou citação."""
 
-MEMORIA_CACHE = None
-LOOP_MEMORIA = None
-
 
 class Classificacao(BaseModel):
     tipo: Literal["plano", "questao", "correcao", "revisao", "desempenho", "outro"]
@@ -115,15 +113,6 @@ class EstadoWorkflow(TypedDict):
     rascunho: str
     motivoRevisao: str
     aprovada: bool
-
-
-async def obterMemoria():
-    global MEMORIA_CACHE, LOOP_MEMORIA
-    loopAtual = asyncio.get_running_loop()
-    if MEMORIA_CACHE is None or LOOP_MEMORIA is not loopAtual or LOOP_MEMORIA.is_closed():
-        MEMORIA_CACHE = await memoria.abrirMemoria()
-        LOOP_MEMORIA = loopAtual
-    return MEMORIA_CACHE
 
 
 def mensagensRecentesUsuario(mensagens: list[BaseMessage], quantidade: int = 2) -> str:
@@ -438,7 +427,8 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
 
 async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Escopo | None = None) -> Resposta:
     checkpointer = await obterMemoria()
-    historico = await memoria.lerHistorico(checkpointer, conversaId)
+    threadId = threadIdUsuario(usuarioId, conversaId)
+    historico = await memoria.lerHistorico(checkpointer, threadId)
     statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
     if statusEntrada != "permitido":
         return Resposta(
@@ -446,7 +436,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
             bloqueio=statusEntrada,
         )
     configuracao = {
-        "configurable": {"thread_id": conversaId},
+        "configurable": {"thread_id": threadId},
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
@@ -472,8 +462,9 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
 
 
 async def aprovar(usuarioId: str, conversaId: str, aprovado: bool, escopo: Escopo | None = None) -> Resposta:
+    threadId = threadIdUsuario(usuarioId, conversaId)
     configuracao = {
-        "configurable": {"thread_id": conversaId},
+        "configurable": {"thread_id": threadId},
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }

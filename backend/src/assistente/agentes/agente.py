@@ -1,4 +1,3 @@
-import asyncio
 import re
 from typing import Annotated, TypedDict
 
@@ -11,8 +10,14 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import Command
 
 from assistente.agentes import revisor
-from assistente.agentes.base import Resposta
-from assistente.agentes.multiagente import extrairAprovacaoPendente, extrairTexto, extrairTrechos
+from assistente.agentes.base import (
+    Resposta,
+    extrairAprovacaoPendente,
+    extrairTexto,
+    extrairTrechos,
+    obterMemoria,
+    threadIdUsuario,
+)
 from assistente.estudo.escopo import Escopo
 from assistente.ferramentas import cliente as ferramentas
 from assistente.infra import config, memoria, observabilidade
@@ -41,24 +46,12 @@ Regras obrigatórias:
 5. Para elaborar ou corrigir uma questão, chame buscarNoMaterial antes, incluindo na consulta o artigo e a lei citados. Se o material não tiver o conteúdo, diga isso em vez de inventar.
 6. Ao corrigir a resposta do estudante, registre o resultado com registrarResposta."""
 
-MEMORIA_CACHE = None
-LOOP_MEMORIA = None
-
 
 class EstadoAgente(TypedDict):
     mensagens: Annotated[list[BaseMessage], add_messages]
     revisoes: int
     aprovada: bool
     inicioTurno: int
-
-
-async def obterMemoria():
-    global MEMORIA_CACHE, LOOP_MEMORIA
-    loopAtual = asyncio.get_running_loop()
-    if MEMORIA_CACHE is None or LOOP_MEMORIA is not loopAtual or LOOP_MEMORIA.is_closed():
-        MEMORIA_CACHE = await memoria.abrirMemoria()
-        LOOP_MEMORIA = loopAtual
-    return MEMORIA_CACHE
 
 
 def ehQuestao(texto: str) -> bool:
@@ -167,7 +160,8 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
 
 async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Escopo | None = None) -> Resposta:
     checkpointer = await obterMemoria()
-    historico = await memoria.lerHistorico(checkpointer, conversaId)
+    threadId = threadIdUsuario(usuarioId, conversaId)
+    historico = await memoria.lerHistorico(checkpointer, threadId)
     statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
     if statusEntrada != "permitido":
         return Resposta(
@@ -175,7 +169,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
             bloqueio=statusEntrada,
         )
     configuracao = {
-        "configurable": {"thread_id": conversaId},
+        "configurable": {"thread_id": threadId},
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
@@ -198,8 +192,9 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
 
 
 async def aprovar(usuarioId: str, conversaId: str, aprovado: bool, escopo: Escopo | None = None) -> Resposta:
+    threadId = threadIdUsuario(usuarioId, conversaId)
     configuracao = {
-        "configurable": {"thread_id": conversaId},
+        "configurable": {"thread_id": threadId},
         "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
