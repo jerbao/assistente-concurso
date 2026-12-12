@@ -1,4 +1,5 @@
 import logging
+
 from assistente.infra import config
 
 log = logging.getLogger(__name__)
