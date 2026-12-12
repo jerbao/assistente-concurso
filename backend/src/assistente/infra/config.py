@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     # -- Observabilidade (Langfuse, opcional) --
     LANGFUSE_PUBLIC_KEY: str | None = Field(default=None)
     LANGFUSE_SECRET_KEY: SecretStr | None = Field(default=None)
+    LANGFUSE_BASE_URL: str | None = Field(
+        default=None,
+        description="URL do Langfuse (ex.: https://us.cloud.langfuse.com); vazio usa a nuvem da UE",
+    )
 
 
 @lru_cache(maxsize=1)

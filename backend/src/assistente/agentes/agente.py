@@ -170,7 +170,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
         )
     configuracao = {
         "configurable": {"thread_id": threadId},
-        "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
+        **observabilidade.rastreio(usuarioId, conversaId, NOME),
         "recursion_limit": LIMITE_PASSOS,
     }
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
@@ -195,7 +195,7 @@ async def aprovar(usuarioId: str, conversaId: str, aprovado: bool, escopo: Escop
     threadId = threadIdUsuario(usuarioId, conversaId)
     configuracao = {
         "configurable": {"thread_id": threadId},
-        "callbacks": observabilidade.callbacks(usuarioId, conversaId, NOME),
+        **observabilidade.rastreio(usuarioId, conversaId, NOME, "aprovacao"),
         "recursion_limit": LIMITE_PASSOS,
     }
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
