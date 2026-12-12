@@ -15,15 +15,17 @@ servidor = FastMCP("assistente-concurso")
 @servidor.tool(
     description="Busca trechos relevantes no material de estudo do usuário e retorna os trechos envelopados com arquivo e página."
 )
-def buscarNoMaterial(usuarioId: str, consulta: str, k: int = 4) -> str:
-    trechos = material.buscarTrechos(usuarioId, consulta, k)
+def buscarNoMaterial(usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None) -> str:
+    trechos = material.buscarTrechos(usuarioId, consulta, k, arquivos)
     return envelopar(trechos)
 
 
 @servidor.tool(
     description="Lista as disciplinas, tópicos, banca, cargo e data da prova do edital cadastrado para o usuário."
 )
-def listarTopicos(usuarioId: str) -> str:
+def listarTopicos(usuarioId: str, usarEdital: bool = True) -> str:
+    if not usarEdital:
+        return "O edital não foi escolhido como base desta conversa."
     editalUsuario = edital.carregarEdital(usuarioId)
     if editalUsuario is None:
         return "Nenhum edital cadastrado."

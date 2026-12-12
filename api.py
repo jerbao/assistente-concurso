@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import asdict
 import os
 from pathlib import Path
@@ -5,10 +6,13 @@ import tempfile
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 import config
 import material
+from escopo import Escopo
 from arquiteturas import agente, multiagente, workflow
 from rotas_edital import processarEnvioEdital, roteador as roteadorEdital
 
@@ -21,17 +25,28 @@ ARQUITETURAS = {
 }
 ARQUITETURA = os.getenv("ARQUITETURA") or "agente"
 LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
+PASTA_WEB = Path(__file__).parent / "web"
 
 app = FastAPI(title="Assistente de Concurso")
 app.include_router(roteadorEdital)
 
 
-class PedidoChat(BaseModel):
+class PedidoEscopo(BaseModel):
+    # Base escolhida pelo estudante. materiais ausente = todo o material; lista vazia = nenhum.
+    materiais: list[str] | None = Field(default=None, max_length=200)
+    usarEdital: bool = True
+
+    def escopo(self) -> Escopo:
+        arquivos = None if self.materiais is None else tuple(Path(nome).name for nome in self.materiais)
+        return Escopo(arquivos=arquivos, usarEdital=self.usarEdital)
+
+
+class PedidoChat(PedidoEscopo):
     conversaId: str
     mensagem: str
 
 
-class PedidoAprovacao(BaseModel):
+class PedidoAprovacao(PedidoEscopo):
     conversaId: str
     aprovado: bool
 
@@ -44,6 +59,11 @@ def obterArquitetura():
             detail=f"Arquitetura inválida: {ARQUITETURA}",
         )
     return arquiteturaSelecionada
+
+
+@app.get("/", include_in_schema=False)
+async def inicio() -> RedirectResponse:
+    return RedirectResponse("/app/")
 
 
 @app.get("/health")
@@ -71,7 +91,8 @@ async def enviarMaterial(
             caminhoTemporario = Path(temporario.name)
         if tipo == "edital":
             return await processarEnvioEdital(usuarioId, caminhoTemporario)
-        trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario)
+        nomeOriginal = Path(arquivo.filename or "material.pdf").name
+        trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario, nomeOriginal)
         return {
             "tipo": "material",
             "trechosIndexados": trechosIndexados,
@@ -79,6 +100,11 @@ async def enviarMaterial(
     finally:
         if caminhoTemporario and caminhoTemporario.exists():
             caminhoTemporario.unlink()
+
+
+@app.get("/material")
+async def listarMaterial(usuarioId: str = Header(..., alias="X-Usuario")) -> list[dict]:
+    return await asyncio.to_thread(material.listarArquivos, usuarioId)
 
 
 @app.post("/chat")
@@ -91,6 +117,7 @@ async def chat(
         usuarioId,
         pedido.conversaId,
         pedido.mensagem,
+        pedido.escopo(),
     )
     return asdict(resposta)
 
@@ -105,5 +132,10 @@ async def aprovar(
         usuarioId,
         pedido.conversaId,
         pedido.aprovado,
+        pedido.escopo(),
     )
     return asdict(resposta)
+
+
+# Interface web (HTML/CSS/JS sem build), servida pela mesma API: mesma origem, sem CORS.
+app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")

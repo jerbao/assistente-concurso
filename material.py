@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 from typing import TypedDict
 
@@ -79,9 +80,17 @@ def trechosDoPdf(paginas: list[str]) -> list[dict]:
     ]
 
 
-def indexarPdf(usuarioId: str, caminho: Path) -> int:
+def listarArquivos(usuarioId: str) -> list[dict]:
+    """Arquivos de material do usuário, com quantos trechos cada um tem no índice."""
+    metadados = obterColecao().get(where={"usuarioId": usuarioId}, include=["metadatas"])["metadatas"]
+    contagem = Counter(metadado["arquivo"] for metadado in metadados)
+    return [{"arquivo": arquivo, "trechos": total} for arquivo, total in sorted(contagem.items())]
+
+
+def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
     caminhoArquivo = Path(caminho)
-    arquivo = caminhoArquivo.name
+    # O upload chega num arquivo temporário; o nome original é o que aparece nas citações.
+    arquivo = nome or caminhoArquivo.name
     ids: list[str] = []
     documentos: list[str] = []
     metadados: list[dict] = []
@@ -110,13 +119,21 @@ def paraTrecho(texto: str, metadado: dict) -> Trecho:
     return {"arquivo": str(metadado["arquivo"]), "pagina": int(metadado["pagina"]), "texto": texto}
 
 
-def buscarArtigosCitados(colecao, usuarioId: str, consulta: str) -> list[Trecho]:
+def filtroUsuario(usuarioId: str, arquivos: list[str] | None, *extras: dict) -> dict:
+    condicoes = [{"usuarioId": usuarioId}]
+    if arquivos is not None:
+        condicoes.append({"arquivo": {"$in": list(arquivos)}})
+    condicoes.extend(extras)
+    return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
+
+
+def buscarArtigosCitados(colecao, usuarioId: str, consulta: str, arquivos: list[str] | None = None) -> list[Trecho]:
     """Busca exata pelos artigos citados na pergunta (ex.: 'art. 5º da CF'), antes da busca semântica."""
     referencia = material_leis.extrairReferencias(consulta)
     encontrados: list[Trecho] = []
     for artigo in referencia.artigos[:LIMITE_ARTIGOS_EXATOS]:
         resultado = colecao.get(
-            where={"$and": [{"usuarioId": usuarioId}, {"artigo": artigo}, {"parte": 0}]},
+            where=filtroUsuario(usuarioId, arquivos, {"artigo": artigo}, {"parte": 0}),
             include=["documents", "metadatas"],
         )
         for texto, metadado in zip(resultado["documents"], resultado["metadatas"]):
@@ -125,18 +142,20 @@ def buscarArtigosCitados(colecao, usuarioId: str, consulta: str) -> list[Trecho]
     return encontrados[:LIMITE_ARTIGOS_EXATOS]
 
 
-def buscarTrechos(usuarioId: str, consulta: str, k: int = 4) -> list[Trecho]:
-    if k <= 0:
+def buscarTrechos(usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None) -> list[Trecho]:
+    """Sem `arquivos`, busca em todo o material do usuário; com lista, só nesses arquivos."""
+    if k <= 0 or (arquivos is not None and not arquivos):
         return []
     colecao = obterColecao()
-    if not colecao.get(where={"usuarioId": usuarioId}, limit=1, include=[])["ids"]:
+    filtro = filtroUsuario(usuarioId, arquivos)
+    if not colecao.get(where=filtro, limit=1, include=[])["ids"]:
         return []
-    exatos = buscarArtigosCitados(colecao, usuarioId, consulta)
+    exatos = buscarArtigosCitados(colecao, usuarioId, consulta, arquivos)
     vetor = config.criarEmbeddings().embed_query(consulta)
     resultado = colecao.query(
         query_embeddings=[vetor],
         n_results=k,
-        where={"usuarioId": usuarioId},
+        where=filtro,
         include=["documents", "metadatas"],
     )
     documentos = (resultado.get("documents") or [[]])[0]

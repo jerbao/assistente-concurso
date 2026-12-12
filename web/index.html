@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Meu Edital</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Ctext x='16' y='21' font-family='sans-serif' font-size='13' font-weight='800' fill='white' text-anchor='middle'%3EME%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="barra-topo">
+    <button class="botao icone-so" id="abrirMenu" type="button" aria-controls="lateral" aria-expanded="false" aria-label="Abrir menu"></button>
+    <span class="marca"><span class="marca-selo" aria-hidden="true">ME</span>Meu Edital</span>
+  </header>
+
+  <aside class="lateral" id="lateral" aria-label="Menu principal">
+    <div class="marca"><span class="marca-selo" aria-hidden="true">ME</span>Meu Edital</div>
+    <div id="statusEdital" class="status-edital" aria-live="polite"></div>
+    <nav aria-label="Telas">
+      <ul class="nav" id="nav"></ul>
+    </nav>
+    <div class="lateral-pe">
+      <label class="rotulo-campo" for="usuarioId">Usuário de teste</label>
+      <input id="usuarioId" class="campo" type="text" autocomplete="off" spellcheck="false" maxlength="64">
+      <p class="dica">Cada usuário tem seu edital, material e conversas.</p>
+    </div>
+  </aside>
+  <div class="veu" id="veu" hidden></div>
+
+  <main id="conteudo" class="conteudo" tabindex="-1"></main>
+
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+</body>
+</html>

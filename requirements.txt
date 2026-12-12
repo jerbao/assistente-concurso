@@ -13,7 +13,5 @@ pydantic
 fastapi
 uvicorn
 python-multipart
-streamlit
-requests
 langfuse
 python-dotenv
