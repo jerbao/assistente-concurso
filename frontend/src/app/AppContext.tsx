@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Icone, type NomeIcone } from '../shared/components/Icone';
-import { lerUsuario, salvarUsuario } from '../shared/lib/usuario';
+import { lerNome, lerUsuario, salvarNome } from '../shared/lib/usuario';
 
 interface Aviso {
   id: number;
@@ -11,7 +10,8 @@ interface Aviso {
 
 interface AppContextValue {
   usuario: string;
-  trocarUsuario: (novo: string) => void;
+  nome: string;
+  trocarNome: (novo: string) => void;
   avisar: (texto: string, icone?: NomeIcone) => void;
   emBreve: (nome: string) => void;
 }
@@ -20,18 +20,13 @@ const AppContext = createContext<AppContextValue | null>(null);
 let contadorAviso = 1;
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
-  const [usuario, setUsuario] = useState<string>(() => lerUsuario());
+  const [usuario] = useState<string>(() => lerUsuario());
+  const [nome, setNome] = useState<string>(() => lerNome());
   const [avisos, setAvisos] = useState<Aviso[]>([]);
 
-  const trocarUsuario = useCallback(
-    (novo: string) => {
-      const limpo = salvarUsuario(novo);
-      setUsuario(limpo);
-      queryClient.invalidateQueries();
-    },
-    [queryClient],
-  );
+  const trocarNome = useCallback((novo: string) => {
+    setNome(salvarNome(novo));
+  }, []);
 
   const avisar = useCallback((texto: string, icone: NomeIcone = 'info') => {
     const id = contadorAviso++;
@@ -49,7 +44,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AppContext.Provider value={{ usuario, trocarUsuario, avisar, emBreve }}>
+    <AppContext.Provider value={{ usuario, nome, trocarNome, avisar, emBreve }}>
       {children}
       <div className="avisos" id="avisos" role="status" aria-live="polite">
         {avisos.map((aviso) => (
