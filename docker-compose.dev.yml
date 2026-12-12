@@ -1,0 +1,29 @@
+# Desenvolvimento: constrói local, recarrega o backend ao salvar e serve o frontend sem cache.
+#   docker compose -f docker-compose.dev.yml up --build
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    command: ["uvicorn", "assistente.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend/src:/app/src
+      - dados-dev:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      start_period: 40s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
+      - ./frontend/css:/usr/share/nginx/html/css:ro
+      - ./frontend/js:/usr/share/nginx/html/js:ro
+
+volumes:
+  dados-dev:

@@ -2,4 +2,7 @@
 .venv/
 dados/
 __pycache__/
-docs/.pytest_cache/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.DS_Store
