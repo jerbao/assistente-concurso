@@ -1,0 +1,2 @@
+# PDFs são binários: nunca converter quebras de linha.
+*.pdf binary
