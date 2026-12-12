@@ -72,3 +72,20 @@ def test_env_example_e_valido_para_settings(monkeypatch):
     assert cfg.PRECO_ENTRADA_POR_MILHAO == 0.0675
     assert cfg.PRECO_SAIDA_POR_MILHAO == 0.2025
     assert cfg.OPENROUTER_API_KEY is None
+
+
+def test_criar_modelo_aceita_outro_modelo(monkeypatch):
+    nomes = []
+    monkeypatch.setattr(config, "init_chat_model", lambda modelo, **kwargs: nomes.append(modelo))
+
+    config.criarModelo()
+    config.criarModelo(modelo="openrouter:openai/gpt-oss-120b")
+
+    assert nomes == [config.MODELO, "openrouter:openai/gpt-oss-120b"]
+
+
+def test_juiz_padrao_e_de_outra_familia(monkeypatch):
+    monkeypatch.setenv("MODELO_JUIZ", "")
+    cfg = config.Settings(_env_file=None)
+    assert cfg.MODELO_JUIZ == "openrouter:openai/gpt-oss-120b"
+    assert cfg.MODELO_JUIZ != cfg.MODELO

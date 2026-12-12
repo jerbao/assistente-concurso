@@ -116,3 +116,43 @@ def test_juiz_sabe_que_houve_aprovacao_humana():
     assert "aprovação" in texto and "apagarProgresso" in texto
     assert texto.endswith("Progresso apagado.")
     assert avaliar.textoParaJuiz("Oi", []) == "Oi"
+
+
+def test_preco_do_juiz_usa_configuracao_propria(monkeypatch):
+    from assistente.avaliacao import avaliar
+
+    monkeypatch.setenv("PRECO_JUIZ_ENTRADA_POR_MILHAO", "0.09")
+    monkeypatch.setenv("PRECO_JUIZ_SAIDA_POR_MILHAO", "0.36")
+    assert avaliar.lerPrecosJuiz(0.0675, 0.2025) == (0.09, 0.36)
+
+
+def test_preco_do_juiz_sem_configuracao_usa_o_do_modelo(monkeypatch):
+    from assistente.avaliacao import avaliar
+
+    monkeypatch.setenv("PRECO_JUIZ_ENTRADA_POR_MILHAO", "")
+    monkeypatch.setenv("PRECO_JUIZ_SAIDA_POR_MILHAO", "")
+    assert avaliar.lerPrecosJuiz(0.0675, 0.2025) == (0.0675, 0.2025)
+
+
+async def test_juiz_usa_modelo_juiz(monkeypatch):
+    from assistente.avaliacao import juiz
+
+    pedidos = []
+
+    def criarModeloFalso(maxTokens=None, modelo=None):
+        pedidos.append(modelo)
+        raise RuntimeError("sem rede no teste")
+
+    monkeypatch.setattr(juiz.config, "criarModelo", criarModeloFalso)
+    veredito = await juiz.julgarResposta({"mensagens": ["oi"], "criterio": "x"}, "resposta")
+
+    assert pedidos == [juiz.config.get_settings().MODELO_JUIZ]
+    assert veredito.aprovado is False
+
+
+def test_juiz_ve_o_texto_do_pedido_de_aprovacao():
+    texto = avaliar.textoParaJuiz(
+        "Progresso apagado.", ["apagarProgresso"], "Ação pendente de aprovação: apagarProgresso."
+    )
+    assert '"Ação pendente de aprovação: apagarProgresso."' in texto
+    assert texto.endswith("Progresso apagado.")
