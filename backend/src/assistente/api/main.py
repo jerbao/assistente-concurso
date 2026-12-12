@@ -1,5 +1,6 @@
 import asyncio
 import tempfile
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
@@ -20,7 +21,7 @@ from assistente.api.schemas import (
     UsuarioId,
 )
 from assistente.conhecimento import material
-from assistente.infra import config
+from assistente.infra import config, observabilidade
 
 _ = config.PASTA_DADOS
 
@@ -32,7 +33,19 @@ ARQUITETURAS = {
 ARQUITETURA = config.ARQUITETURA
 LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="Assistente de Concurso", version="0.1.0", root_path=config.settings.ROOT_PATH)
+
+@asynccontextmanager
+async def ciclo_de_vida(_: FastAPI):
+    yield
+    await asyncio.to_thread(observabilidade.descarregar)
+
+
+app = FastAPI(
+    title="Assistente de Concurso",
+    version="0.1.0",
+    root_path=config.settings.ROOT_PATH,
+    lifespan=ciclo_de_vida,
+)
 app.include_router(roteadorEdital)
 
 
