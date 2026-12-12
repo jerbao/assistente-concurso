@@ -152,7 +152,7 @@ def test_campos_so_com_espacos_sao_recusados(cliente):
 
 def test_listar_topicos_envelopa_dados_do_edital(bancoTemporario):
     from assistente.conhecimento.edital import repositorio
-    from assistente.ferramentas import mcp_servidor as servidor
+    from assistente.ferramentas.grupos import edital as servidor
 
     repositorio.salvarEdital(
         "ana", Edital(banca="FGV", cargo="A", disciplinas=[Disciplina(nome="P", topicos=["Crase"])])
