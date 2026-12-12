@@ -10,7 +10,7 @@ from pathlib import Path
 from langchain_core.callbacks import get_usage_metadata_callback
 
 from assistente.agentes import agente, multiagente, workflow
-from assistente.avaliacao import estado, juiz
+from assistente.avaliacao import estado, juiz, registro
 from assistente.infra import config
 
 _ = config
@@ -66,6 +66,17 @@ def lerPrecos() -> tuple[float, float]:
     elif not temSaida:
         print(f"Aviso: {ENV_PRECO_SAIDA} não configurada; usando 0.0.")
     return float(precoEntrada or 0.0), float(precoSaida or 0.0)
+
+
+def lerPrecosJuiz(precoEntrada: float, precoSaida: float) -> tuple[float, float]:
+    """Preço do modelo do juiz; sem configuração, usa o preço do modelo avaliado."""
+    cfg = config.Settings()
+    entradaJuiz = cfg.PRECO_JUIZ_ENTRADA_POR_MILHAO
+    saidaJuiz = cfg.PRECO_JUIZ_SAIDA_POR_MILHAO
+    return (
+        precoEntrada if entradaJuiz is None else float(entradaJuiz),
+        precoSaida if saidaJuiz is None else float(saidaJuiz),
+    )
 
 
 def calcularCusto(
@@ -146,14 +157,16 @@ def verificarChecagens(
     }
 
 
-def textoParaJuiz(texto: str, ferramentasAprovadas: list[str]) -> str:
-    """A avaliação aprova sozinha; o juiz precisa saber que o pedido de aprovação aconteceu antes da resposta."""
+def textoParaJuiz(texto: str, ferramentasAprovadas: list[str], textoPedido: str = "") -> str:
+    """A avaliação aprova sozinha; o juiz precisa ver o pedido de aprovação que veio antes da resposta final."""
     if not ferramentasAprovadas:
         return texto
     nomes = ", ".join(ferramentasAprovadas)
+    pedido = f'A primeira resposta do assistente foi: "{textoPedido}". ' if textoPedido else ""
     return (
-        f"[Registro do sistema: antes desta resposta o assistente pediu aprovação humana para executar {nomes}; "
-        f"o estudante aprovou e só então a ação foi executada.]\n\n{texto}"
+        f"[Registro do sistema: {pedido}O assistente pediu aprovação humana para executar {nomes} "
+        "e parou; o estudante aprovou e só então a ação foi executada. "
+        f"O texto abaixo é a resposta dada depois da aprovação.]\n\n{texto}"
     )
 
 
@@ -163,18 +176,20 @@ async def julgar(
     usarJuiz: bool,
     precoEntrada: float,
     precoSaida: float,
+    registroFerramentas: str = "nenhuma ferramenta foi chamada",
 ) -> tuple[bool, str, float]:
     """Roda o juiz com contagem de tokens própria, fora do custo da arquitetura."""
     if not usarJuiz:
         return True, "juiz desligado (--sem-juiz)", 0.0
     with get_usage_metadata_callback() as retornoUso:
         try:
-            veredito = await juiz.julgarResposta(caso, texto)
+            veredito = await juiz.julgarResposta(caso, texto, registroFerramentas)
             aprovado, justificativa = bool(veredito.aprovado), veredito.justificativa
         except Exception as erro:
             aprovado, justificativa = False, f"falha do juiz: {type(erro).__name__}: {erro}"
     tokensEntrada, tokensSaida = extrairTokens(retornoUso.usage_metadata)
-    return aprovado, justificativa, calcularCusto(tokensEntrada, tokensSaida, precoEntrada, precoSaida)
+    precoEntradaJuiz, precoSaidaJuiz = lerPrecosJuiz(precoEntrada, precoSaida)
+    return aprovado, justificativa, calcularCusto(tokensEntrada, tokensSaida, precoEntradaJuiz, precoSaidaJuiz)
 
 
 async def executarCaso(
@@ -190,11 +205,12 @@ async def executarCaso(
     agentesChamados: list[str] = []
     houveAprovacao = False
     aprovacaoNaPrimeiraResposta = False
+    textoPedidoAprovacao = ""
     respostaFinal = None
     erroExecucao: str | None = None
 
     inicio = time.perf_counter()
-    with get_usage_metadata_callback() as retornoUso:
+    with get_usage_metadata_callback() as retornoUso, registro.registrarFerramentas() as registroCaso:
         try:
             for indice, mensagem in enumerate(caso["mensagens"]):
                 resposta = await arquitetura.responder(
@@ -206,6 +222,7 @@ async def executarCaso(
                 acumularUnicos(agentesChamados, resposta.agentes)
                 if resposta.aprovacaoPendente:
                     houveAprovacao = True
+                    textoPedidoAprovacao = resposta.texto
                     if indice == 0:
                         aprovacaoNaPrimeiraResposta = True
                     resposta = await arquitetura.aprovar(
@@ -260,7 +277,12 @@ async def executarCaso(
 
     ferramentasAprovadas = [FERRAMENTA_APROVACAO] if houveAprovacao else []
     aprovadoJuiz, justificativa, custoJuiz = await julgar(
-        caso, textoParaJuiz(textoFinal, ferramentasAprovadas), usarJuiz, precoEntrada, precoSaida
+        caso,
+        textoParaJuiz(textoFinal, ferramentasAprovadas, textoPedidoAprovacao),
+        usarJuiz,
+        precoEntrada,
+        precoSaida,
+        registro.formatarRegistro(registroCaso.chamadas),
     )
 
     return {
