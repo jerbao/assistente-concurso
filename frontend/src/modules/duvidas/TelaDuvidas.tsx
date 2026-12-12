@@ -24,6 +24,8 @@ export function TelaDuvidas() {
         ref={chatRef}
         modo="duvidas"
         placeholder="Pergunte sobre o seu material ou o edital..."
+        boasVindas="Oi! Pergunte qualquer ponto do seu material ou do edital. Eu respondo citando arquivo e página."
+        respostasRapidas={['Explique com um exemplo', 'Resuma em tópicos', 'Onde isso cai na prova?']}
         aoMudarMensagens={setTemMensagens}
       />
     </div>
