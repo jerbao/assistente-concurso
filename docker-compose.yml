@@ -1,0 +1,27 @@
+# Produção (EC2): usa as imagens publicadas no GHCR pelo CD. Nada é construído na máquina.
+#   docker compose pull && docker compose up -d
+services:
+  backend:
+    image: ${IMAGEM_BASE:-ghcr.io/jerbao/assistente-concurso}/backend:${TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - dados:/data # SQLite e Chroma
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  frontend:
+    image: ${IMAGEM_BASE:-ghcr.io/jerbao/assistente-concurso}/frontend:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PORTA_HTTP:-8080}:80" # única porta publicada
+
+volumes:
+  dados:

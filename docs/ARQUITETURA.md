@@ -1,0 +1,73 @@
+# Arquitetura e fluxo de dev
+
+Branch: `arquitetura/base-modular` (a partir de `feat/interface-web`).
+Escopo: organizar, empacotar e preparar o deploy. Nenhuma funcionalidade nova.
+
+## 1. Decisões (e o porquê)
+
+| Decisão | Escolha | Motivo |
+|---|---|---|
+| Autenticação | **Nenhuma.** Mantém o `X-Usuario` (id anônimo gerado no navegador) | projeto acadêmico; o isolamento entre usuários continua sendo por id injetado no servidor |
+| Banco | **Manter SQLite + Chroma**, em um volume Docker | sem conhecimento do funcionamento atual não há base para migrar; a migração fica como possível trabalho futuro |
+| Deploy | **EC2 existente com Docker Compose**, 2 containers leves | sem serviços pesados; imagens vêm do GHCR, sem build na máquina |
+| Frontend | **Manter HTML/CSS/JS sem build**, servido por nginx em container próprio | leve, já funciona; ganha lint e teste no CI |
+| MCP | **Manter stdio dentro do backend** | evita um 3º container; o servidor MCP é subprocesso do backend |
+| Observabilidade | Langfuse cloud (opcional, por variável de ambiente) | nada para hospedar |
+
+## 2. Estrutura do repositório
+
+```
+assistente-concurso/
+├── backend/
+│   ├── pyproject.toml          # deps, ruff, pytest
+│   ├── Dockerfile
+│   ├── src/assistente/
+│   │   ├── config.py           # única fonte de configuração (env)
+│   │   ├── api/                # FastAPI: app, rotas
+│   │   ├── arquiteturas/       # workflow, agente, multiagente (contrato comum em base.py)
+│   │   ├── edital/             # leitura, extração, repositório
+│   │   ├── seguranca/          # guardrails de entrada, saída, material, aprovação
+│   │   ├── avaliacao/          # casos, juiz, runner
+│   │   └── (material, progresso, memoria, ferramentas, mcp_servidor, escopo, ...)
+│   └── tests/
+├── frontend/                   # web/ atual + nginx.conf + Dockerfile
+├── exemplos/  resultados/  RESULTADOS.md
+├── docs/
+├── .github/workflows/
+├── docker-compose.yml          # produção (EC2): imagens do GHCR
+├── docker-compose.dev.yml      # dev: build local + bind mount
+├── Makefile
+├── .env.example
+└── README.md
+```
+
+Esta fase é uma **mudança mecânica**: `git mv` + ajuste de imports. Lógica e comportamento permanecem; os testes têm que passar antes e depois.
+
+## 3. Execução
+
+```mermaid
+flowchart LR
+    B[Navegador] --> N["frontend (nginx)"]
+    N -->|"/api"| A["backend (FastAPI)"]
+    A -->|stdio| M[servidor MCP]
+    A --> V[("volume: SQLite + Chroma")]
+    A -.-> L[Langfuse]
+    A --> O[OpenRouter]
+```
+
+Dois containers. O nginx serve os arquivos estáticos e faz proxy de `/api` para o backend (mesma origem, sem CORS). Só o nginx publica porta.
+
+## 4. CI/CD (GitHub Actions)
+
+- **`ci.yml`** (PR e push na `main`): ruff, pytest, teste JS, build das duas imagens, gitleaks.
+- **`cd.yml`** (push na `main`): publica as imagens no GHCR; na EC2, via SSH, `docker compose pull && up -d`; smoke test em `/api/health`.
+- **`avaliacao.yml`** (manual): roda a comparação das 3 arquiteturas com orçamento limitado.
+
+Segredos do deploy (`EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`) ficam nos *secrets* do GitHub, e a chave do LLM fica só no `.env` da EC2.
+
+## 5. Fluxo de dev
+
+- Branches curtas (`feat/*`, `fix/*`, `chore/*`), PR para `main` com CI verde e 1 revisão.
+- Conventional Commits.
+- `make dev | test | lint | up`.
+- Decisões relevantes registradas em `docs/adr/`, que depois alimentam o README-relatório.
