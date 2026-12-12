@@ -1,6 +1,6 @@
 import pytest
 
-from assistente.edital import manual
+from assistente.conhecimento.edital import manual
 
 
 def test_cada_linha_vira_disciplina_com_topicos():

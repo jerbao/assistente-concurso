@@ -1,6 +1,7 @@
 from langchain_core.embeddings import DeterministicFakeEmbedding
 
-from assistente import material, material_leis
+from assistente.conhecimento import leis as material_leis
+from assistente.conhecimento import material
 
 
 def paginasLei():

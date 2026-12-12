@@ -10,9 +10,9 @@ from pathlib import Path
 
 from langchain_core.callbacks import get_usage_metadata_callback
 
-from assistente import config
-from assistente.arquiteturas import agente, multiagente, workflow
+from assistente.agentes import agente, multiagente, workflow
 from assistente.avaliacao import estado, juiz
+from assistente.infra import config
 
 _ = config
 RAIZ_PROJETO = Path(__file__).resolve().parents[4]

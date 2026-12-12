@@ -1,6 +1,6 @@
 import pytest
 
-from assistente.edital import leitura
+from assistente.conhecimento.edital import leitura
 from tests.conftest import CAMINHO_EDITAL_EXEMPLO
 
 

@@ -1,6 +1,6 @@
 import re
 
-from assistente.edital.modelos import MAX_DISCIPLINAS, MAX_TAMANHO_TOPICO, Disciplina
+from assistente.conhecimento.edital.modelos import MAX_DISCIPLINAS, MAX_TAMANHO_TOPICO, Disciplina
 
 PADRAO_QUESTOES = re.compile(r"\((\d{1,3})\)\s*$")
 MAX_QUESTOES = 500

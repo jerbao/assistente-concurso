@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from assistente.edital import extracao, leitura, manual, repositorio
-from assistente.edital.modelos import Edital, ErroExtracao, Nome, NomeCargo
+from assistente.conhecimento.edital import extracao, leitura, manual, repositorio
+from assistente.conhecimento.edital.modelos import Edital, ErroExtracao, Nome, NomeCargo
 
 roteador = APIRouter(prefix="/edital", tags=["edital"])
 

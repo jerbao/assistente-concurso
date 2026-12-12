@@ -5,7 +5,7 @@ from typing import Literal
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from assistente import config
+from assistente.infra import config
 
 ULTIMA_JUSTIFICATIVA = ""
 LIMITE_MENSAGENS_CONTEXTO = 4

@@ -2,7 +2,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
-from assistente import config
+from assistente.infra import config
 
 TAMANHO_MAXIMO_ERRO = 120
 

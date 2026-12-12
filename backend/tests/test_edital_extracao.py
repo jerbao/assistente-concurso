@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from assistente.edital import extracao
-from assistente.edital.modelos import Edital
+from assistente.conhecimento.edital import extracao
+from assistente.conhecimento.edital.modelos import Edital
 from tests.conftest import ModeloFalso
 
 

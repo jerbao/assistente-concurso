@@ -1,4 +1,4 @@
-from assistente import config
+from assistente.infra import config
 
 
 def test_modelo_tem_limite_de_tokens_de_saida(monkeypatch):

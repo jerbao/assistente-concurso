@@ -1,6 +1,6 @@
 from datetime import date
 
-from assistente.edital.modelos import Disciplina, Edital
+from assistente.conhecimento.edital.modelos import Disciplina, Edital
 
 EDITAL_EXEMPLO = Edital(
     banca="Cebraspe",

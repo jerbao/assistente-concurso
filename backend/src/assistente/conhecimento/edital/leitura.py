@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from assistente.edital.modelos import ErroExtracao
+from assistente.conhecimento.edital.modelos import ErroExtracao
 
 MAX_PAGINAS = 400
 LIMITE_CARACTERES = 100_000

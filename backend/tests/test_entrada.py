@@ -66,7 +66,7 @@ async def test_le_historico_do_checkpointer():
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.graph import START, StateGraph, add_messages
 
-    from assistente import memoria
+    from assistente.infra import memoria
 
     class Estado(TypedDict):
         mensagens: Annotated[list[BaseMessage], add_messages]
@@ -99,7 +99,7 @@ async def test_contexto_e_mensagem_vao_delimitados(monkeypatch):
 
 
 def test_workflow_busca_com_as_ultimas_falas_do_estudante():
-    from assistente.arquiteturas import workflow
+    from assistente.agentes import workflow
 
     mensagens = [
         HumanMessage(content="Questão: nos termos do art. 1º da CF..."),

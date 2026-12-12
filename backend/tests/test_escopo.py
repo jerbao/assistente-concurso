@@ -6,10 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.tools import StructuredTool
 
-from assistente import ferramentas, material
-from assistente import mcp_servidor as servidor
 from assistente.api import main as api
-from assistente.escopo import Escopo
+from assistente.conhecimento import material
+from assistente.estudo.escopo import Escopo
+from assistente.ferramentas import cliente as ferramentas
+from assistente.ferramentas import mcp_servidor as servidor
 
 
 class ColecaoFalsa:
@@ -93,7 +94,7 @@ def test_chat_repassa_a_escolha(monkeypatch, bancoTemporario):
     class ArquiteturaFalsa:
         async def responder(self, usuarioId, conversaId, mensagem, escopo=None):
             recebido["escopo"] = escopo
-            from assistente.arquiteturas.base import Resposta
+            from assistente.agentes.base import Resposta
 
             return Resposta(texto="oi")
 

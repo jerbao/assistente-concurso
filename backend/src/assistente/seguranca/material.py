@@ -1,6 +1,6 @@
 import re
 
-from assistente.material import Trecho
+from assistente.conhecimento.material import Trecho
 
 DELIMITADOR_INICIO = "<<<MATERIAL"
 DELIMITADOR_FIM = "MATERIAL>>>"
