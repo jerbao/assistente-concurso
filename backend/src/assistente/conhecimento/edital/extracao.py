@@ -4,9 +4,8 @@ from datetime import date, datetime
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, ValidationError
 
-from assistente import config
-from assistente.edital import leitura
-from assistente.edital.modelos import (
+from assistente.conhecimento.edital import leitura
+from assistente.conhecimento.edital.modelos import (
     MAX_DISCIPLINAS,
     MAX_TAMANHO_TOPICO,
     MAX_TOPICOS,
@@ -17,6 +16,7 @@ from assistente.edital.modelos import (
     ResultadoExtracao,
     ResumoEdital,
 )
+from assistente.infra import config
 from assistente.seguranca.material import contemInjecao
 
 __all__ = ["ErroExtracao", "extrairCargo", "extrairResumo"]

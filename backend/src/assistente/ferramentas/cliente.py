@@ -5,7 +5,7 @@ import sys
 from langchain_core.tools import BaseTool, StructuredTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-from assistente.escopo import Escopo
+from assistente.estudo.escopo import Escopo
 from assistente.seguranca.aprovacao import exigirAprovacao
 
 FERRAMENTAS_COM_APROVACAO = ["apagarProgresso"]
@@ -52,7 +52,7 @@ async def carregarFerramentas(usuarioId: str, escopo: Escopo | None = None) -> l
         {
             "estudo": {
                 "command": sys.executable,
-                "args": ["-m", "assistente.mcp_servidor"],
+                "args": ["-m", "assistente.ferramentas.mcp_servidor"],
                 "transport": "stdio",
                 "env": dict(os.environ),
             },

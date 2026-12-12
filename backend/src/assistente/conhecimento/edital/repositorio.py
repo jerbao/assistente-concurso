@@ -4,8 +4,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from assistente import config
-from assistente.edital.modelos import Edital
+from assistente.conhecimento.edital.modelos import Edital
+from assistente.infra import config
 
 ARQUIVO_BANCO = config.PASTA_DADOS / "estudo.db"
 

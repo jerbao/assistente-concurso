@@ -4,7 +4,8 @@ import uuid
 from datetime import date, timedelta
 from pathlib import Path
 
-from assistente import edital, material, progresso
+from assistente.conhecimento import edital, material
+from assistente.estudo import progresso
 
 PASTA_MATERIAL = Path(__file__).resolve().parents[4] / "exemplos" / "material"
 

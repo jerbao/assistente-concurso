@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from assistente.material import Trecho
+from assistente.conhecimento.material import Trecho
 
 
 class Revisao(BaseModel):

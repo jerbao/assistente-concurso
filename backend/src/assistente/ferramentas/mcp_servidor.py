@@ -3,8 +3,9 @@ from datetime import date
 
 from mcp.server.fastmcp import FastMCP
 
-from assistente import edital, material, progresso
-from assistente.edital.extracao import envelopar as enveloparEdital
+from assistente.conhecimento import edital, material
+from assistente.conhecimento.edital.extracao import envelopar as enveloparEdital
+from assistente.estudo import progresso
 from assistente.seguranca.material import envelopar
 
 servidor = FastMCP("assistente-concurso")

@@ -10,10 +10,12 @@ from langgraph.graph import END, START, StateGraph, add_messages
 from langgraph.prebuilt import ToolNode
 from langgraph.types import Command
 
-from assistente import config, ferramentas, memoria, observabilidade, revisor
-from assistente.arquiteturas.base import Resposta
-from assistente.arquiteturas.multiagente import extrairAprovacaoPendente, extrairTexto, extrairTrechos
-from assistente.escopo import Escopo
+from assistente.agentes import revisor
+from assistente.agentes.base import Resposta
+from assistente.agentes.multiagente import extrairAprovacaoPendente, extrairTexto, extrairTrechos
+from assistente.estudo.escopo import Escopo
+from assistente.ferramentas import cliente as ferramentas
+from assistente.infra import config, memoria, observabilidade
 from assistente.seguranca import entrada, saida
 
 NOME = "agente"

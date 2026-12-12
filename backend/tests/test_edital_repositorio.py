@@ -1,7 +1,7 @@
 from datetime import date
 
-from assistente.edital import repositorio
-from assistente.edital.modelos import Disciplina, Edital
+from assistente.conhecimento.edital import repositorio
+from assistente.conhecimento.edital.modelos import Disciplina, Edital
 
 
 def editalFalso(cargo="Analista"):

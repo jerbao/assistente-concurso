@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from assistente import material
 from assistente.api import main as api
+from assistente.conhecimento import material
 
 CABECALHO = {"X-Usuario": "ana"}
 

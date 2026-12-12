@@ -8,11 +8,12 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from assistente import config, material
+from assistente.agentes import agente, multiagente, workflow
 from assistente.api.rotas_edital import processarEnvioEdital
 from assistente.api.rotas_edital import roteador as roteadorEdital
-from assistente.arquiteturas import agente, multiagente, workflow
-from assistente.escopo import Escopo
+from assistente.conhecimento import material
+from assistente.estudo.escopo import Escopo
+from assistente.infra import config
 
 _ = config.PASTA_DADOS
 

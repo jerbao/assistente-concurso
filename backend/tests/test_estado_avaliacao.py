@@ -1,7 +1,7 @@
 from datetime import date
 
-from assistente import progresso
 from assistente.avaliacao import estado
+from assistente.estudo import progresso
 
 
 def test_recria_progresso_igual_a_cada_caso(tmp_path, monkeypatch):

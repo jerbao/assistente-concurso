@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from assistente.api import main as api
-from assistente.edital import extracao
-from assistente.edital.modelos import Disciplina, Edital, ResultadoExtracao, ResumoEdital
+from assistente.conhecimento.edital import extracao
+from assistente.conhecimento.edital.modelos import Disciplina, Edital, ResultadoExtracao, ResumoEdital
 from tests.conftest import CAMINHO_EDITAL_EXEMPLO
 
 CABECALHO = {"X-Usuario": "ana"}
@@ -151,8 +151,8 @@ def test_campos_so_com_espacos_sao_recusados(cliente):
 
 
 def test_listar_topicos_envelopa_dados_do_edital(bancoTemporario):
-    from assistente import mcp_servidor as servidor
-    from assistente.edital import repositorio
+    from assistente.conhecimento.edital import repositorio
+    from assistente.ferramentas import mcp_servidor as servidor
 
     repositorio.salvarEdital(
         "ana", Edital(banca="FGV", cargo="A", disciplinas=[Disciplina(nome="P", topicos=["Crase"])])

@@ -5,7 +5,8 @@ from typing import TypedDict
 import chromadb
 from pypdf import PdfReader
 
-from assistente import config, material_leis
+from assistente.conhecimento import leis as material_leis
+from assistente.infra import config
 
 TAMANHO_TRECHO = 1200
 SOBREPOSICAO = 200

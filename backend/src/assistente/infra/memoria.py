@@ -3,7 +3,7 @@ from pathlib import Path
 import aiosqlite
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from assistente.config import PASTA_DADOS
+from assistente.infra.config import PASTA_DADOS
 
 ARQUIVO_CONVERSAS = PASTA_DADOS / "conversas.db"
 

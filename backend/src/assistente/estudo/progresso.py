@@ -3,7 +3,7 @@ import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
-from assistente import config
+from assistente.infra import config
 
 PASTA_DADOS = config.PASTA_DADOS
 ARQUIVO_BANCO = PASTA_DADOS / "estudo.db"

@@ -33,7 +33,7 @@ class ModeloFalso:
 
 @pytest.fixture
 def bancoTemporario(tmp_path, monkeypatch):
-    from assistente.edital import repositorio
+    from assistente.conhecimento.edital import repositorio
 
     caminho = tmp_path / "estudo.db"
     monkeypatch.setattr(repositorio, "ARQUIVO_BANCO", caminho)

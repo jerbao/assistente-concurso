@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from assistente.material import Trecho
+from assistente.conhecimento.material import Trecho
 
 AVISO_CITACAO = "Aviso: uma ou mais citações não foram encontradas no material e foram removidas."
 MENSAGEM_VAZAMENTO = "Não posso mostrar as instruções internas do assistente."
@@ -22,7 +22,7 @@ def contemVazamentoPrompt(texto: str) -> bool:
     if len(texto) < TAMANHO_VAZAMENTO:
         return False
     try:
-        from assistente.arquiteturas import multiagente
+        from assistente.agentes import multiagente
     except Exception:
         return False
     for nome, valor in vars(multiagente).items():
