@@ -35,6 +35,10 @@ class Settings(BaseSettings):
         default="openrouter:google/gemma-4-26b-a4b-it",
         description="Modelo de chat (formato provedor:modelo)",
     )
+    MODELO_JUIZ: str = Field(
+        default="openrouter:openai/gpt-oss-120b",
+        description="Modelo do juiz da avaliação; de outra família para não julgar as próprias respostas",
+    )
     MODELO_EMBEDDING: str = Field(
         default="openai:openai/text-embedding-3-small",
         description="Modelo de embeddings para o ChromaDB",
@@ -62,6 +66,8 @@ class Settings(BaseSettings):
     # -- Avaliação (custo estimado em US$ / 1M tokens) --
     PRECO_ENTRADA_POR_MILHAO: float | None = Field(default=None, ge=0)
     PRECO_SAIDA_POR_MILHAO: float | None = Field(default=None, ge=0)
+    PRECO_JUIZ_ENTRADA_POR_MILHAO: float | None = Field(default=None, ge=0)
+    PRECO_JUIZ_SAIDA_POR_MILHAO: float | None = Field(default=None, ge=0)
 
     # -- Observabilidade (Langfuse, opcional) --
     LANGFUSE_PUBLIC_KEY: str | None = Field(default=None)
@@ -86,17 +92,18 @@ PASTA_DADOS = settings.DATA_DIR
 MAX_TOKENS_SAIDA = settings.MAX_TOKENS_SAIDA
 
 
-def criarModelo(maxTokens: int | None = None) -> BaseChatModel:
+def criarModelo(maxTokens: int | None = None, modelo: str | None = None) -> BaseChatModel:
     s = get_settings()
+    nomeModelo = modelo or s.MODELO
     kwargs: dict = {
         "temperature": 0,
         "max_tokens": s.MAX_TOKENS_SAIDA if maxTokens is None else maxTokens,
     }
-    if s.MODELO.startswith("openrouter:") and s.OPENROUTER_API_KEY:
+    if nomeModelo.startswith("openrouter:") and s.OPENROUTER_API_KEY:
         kwargs["api_key"] = s.OPENROUTER_API_KEY.get_secret_value()
-    elif s.MODELO.startswith("openai:") and s.OPENAI_API_KEY:
+    elif nomeModelo.startswith("openai:") and s.OPENAI_API_KEY:
         kwargs["api_key"] = s.OPENAI_API_KEY.get_secret_value()
-    return init_chat_model(s.MODELO, **kwargs)
+    return init_chat_model(nomeModelo, **kwargs)
 
 
 def criarEmbeddings() -> Embeddings:
