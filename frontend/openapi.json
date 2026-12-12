@@ -11,7 +11,7 @@
           "edital"
         ],
         "summary": "Enviareditalporlink",
-        "description": "Baixa o PDF do link (sÛ aÁ„o do usu·rio, nunca do agente) e segue o mesmo fluxo do upload.",
+        "description": "Baixa o PDF do link (s√≥ a√ß√£o do usu√°rio, nunca do agente) e segue o mesmo fluxo do upload.",
         "operationId": "enviarEditalPorLink_edital_url_post",
         "parameters": [
           {
@@ -306,7 +306,7 @@
           "cadernos"
         ],
         "summary": "Criarcaderno",
-        "description": "Gera as primeiras questıes e sÛ ent„o salva o caderno: falha na geraÁ„o n„o deixa caderno vazio.",
+        "description": "Gera as primeiras quest√µes e s√≥ ent√£o salva o caderno: falha na gera√ß√£o n√£o deixa caderno vazio.",
         "operationId": "criarCaderno_cadernos_post",
         "parameters": [
           {
@@ -576,7 +576,7 @@
           "cadernos"
         ],
         "summary": "Responderquestao",
-        "description": "Corrige no servidor, trava a quest„o e registra no desempenho (tÛpico = assunto do caderno).",
+        "description": "Corrige no servidor, trava a quest√£o e registra no desempenho (t√≥pico = assunto do caderno).",
         "operationId": "responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post",
         "parameters": [
           {
@@ -695,6 +695,98 @@
         }
       }
     },
+    "/perfil": {
+      "get": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Lerperfil",
+        "operationId": "lerPerfil_perfil_get",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Salvarperfil",
+        "operationId": "salvarPerfil_perfil_put",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Perfil"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/plano": {
       "post": {
         "tags": [
@@ -719,6 +811,342 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PedidoPlano"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Lerplano",
+        "operationId": "lerPlano_plano_get",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Plano"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Lerplano Plano Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano/hoje": {
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Definirtempohoje",
+        "operationId": "definirTempoHoje_plano_hoje_put",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoTempoHoje"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano/assuntos/{assuntoId}": {
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Fixarassunto",
+        "operationId": "fixarAssunto_plano_assuntos__assuntoId__put",
+        "parameters": [
+          {
+            "name": "assuntoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assuntoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoFixar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano/blocos/{blocoId}": {
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Marcarbloco",
+        "operationId": "marcarBloco_plano_blocos__blocoId__put",
+        "parameters": [
+          {
+            "name": "blocoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Blocoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoBloco"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano/folgas/{data}": {
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Definirfolga",
+        "operationId": "definirFolga_plano_folgas__data__put",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Data"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoFolga"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano/preferencias": {
+      "put": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Definirpreferencias",
+        "operationId": "definirPreferencias_plano_preferencias_put",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferencias"
               }
             }
           }
@@ -864,7 +1292,7 @@
       },
       "delete": {
         "summary": "Removermaterial",
-        "description": "Tira um PDF do Ìndice do usu·rio; as respostas deixam de citar esse arquivo.",
+        "description": "Tira um PDF do √≠ndice do usu√°rio; as respostas deixam de citar esse arquivo.",
         "operationId": "removerMaterial_material_delete",
         "parameters": [
           {
@@ -1013,6 +1441,51 @@
   },
   "components": {
     "schemas": {
+      "Acao": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "questoes",
+              "resumo",
+              "duvida",
+              "simulado"
+            ],
+            "title": "Tipo"
+          },
+          "assunto": {
+            "type": "string",
+            "title": "Assunto"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade",
+            "default": 0
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "facil",
+                  "medio",
+                  "dificil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "assunto"
+        ],
+        "title": "Acao"
+      },
       "AprovacaoPendente": {
         "properties": {
           "ferramenta": {
@@ -1030,6 +1503,207 @@
           "ferramenta"
         ],
         "title": "AprovacaoPendente"
+      },
+      "AssuntoPriorizado": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "meta": {
+            "type": "string",
+            "title": "Meta",
+            "default": ""
+          },
+          "dificil": {
+            "type": "boolean",
+            "title": "Dificil",
+            "default": false
+          },
+          "foco": {
+            "type": "boolean",
+            "title": "Foco",
+            "default": false
+          },
+          "adiar": {
+            "type": "boolean",
+            "title": "Adiar",
+            "default": false
+          },
+          "pesoEdital": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Pesoedital",
+            "default": 0
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteAssunto"
+            },
+            "type": "array",
+            "title": "Fontes"
+          },
+          "prioridade": {
+            "type": "string",
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Prioridade"
+          },
+          "pontuacao": {
+            "type": "integer",
+            "title": "Pontuacao"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "fixado": {
+            "type": "boolean",
+            "title": "Fixado",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "prioridade",
+          "pontuacao",
+          "motivos"
+        ],
+        "title": "AssuntoPriorizado"
+      },
+      "Bloco": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "teoria",
+              "questoes",
+              "revisao",
+              "resumo",
+              "simulado",
+              "flashcards",
+              "pausa"
+            ],
+            "title": "Tipo"
+          },
+          "assuntoId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assuntoid"
+          },
+          "assunto": {
+            "type": "string",
+            "title": "Assunto",
+            "default": ""
+          },
+          "minutos": {
+            "type": "integer",
+            "title": "Minutos"
+          },
+          "duracao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "curto",
+                  "medio",
+                  "longo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao"
+          },
+          "prioridade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "alta",
+                  "media",
+                  "baixa"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prioridade"
+          },
+          "objetivo": {
+            "type": "string",
+            "title": "Objetivo",
+            "default": ""
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo",
+            "default": ""
+          },
+          "acao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Acao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feito": {
+            "type": "boolean",
+            "title": "Feito",
+            "default": false
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "facil",
+                  "ok",
+                  "dificil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "minutos"
+        ],
+        "title": "Bloco"
       },
       "Body_enviarMaterial_material_post": {
         "properties": {
@@ -1208,18 +1882,32 @@
             "format": "date",
             "title": "Data"
           },
-          "itens": {
+          "foco": {
+            "type": "string",
+            "title": "Foco",
+            "default": ""
+          },
+          "totalMinutos": {
+            "type": "integer",
+            "title": "Totalminutos",
+            "default": 0
+          },
+          "folga": {
+            "type": "boolean",
+            "title": "Folga",
+            "default": false
+          },
+          "blocos": {
             "items": {
-              "$ref": "#/components/schemas/ItemPlano"
+              "$ref": "#/components/schemas/Bloco"
             },
             "type": "array",
-            "title": "Itens"
+            "title": "Blocos"
           }
         },
         "type": "object",
         "required": [
-          "data",
-          "itens"
+          "data"
         ],
         "title": "DiaPlano"
       },
@@ -1272,6 +1960,40 @@
           "nome"
         ],
         "title": "Disciplina"
+      },
+      "Duracoes": {
+        "properties": {
+          "curto": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 5.0,
+            "title": "Curto",
+            "default": 15
+          },
+          "medio": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 10.0,
+            "title": "Medio",
+            "default": 25
+          },
+          "longo": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 20.0,
+            "title": "Longo",
+            "default": 50
+          },
+          "pausa": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Pausa",
+            "default": 10
+          }
+        },
+        "type": "object",
+        "title": "Duracoes"
       },
       "Edital": {
         "properties": {
@@ -1380,6 +2102,29 @@
         ],
         "title": "Fonte"
       },
+      "FonteAssunto": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "title": "Arquivo"
+          },
+          "paginaInicio": {
+            "type": "integer",
+            "title": "Paginainicio"
+          },
+          "paginaFim": {
+            "type": "integer",
+            "title": "Paginafim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "paginaInicio",
+          "paginaFim"
+        ],
+        "title": "FonteAssunto"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1410,34 +2155,6 @@
           "trechos"
         ],
         "title": "ItemMaterial"
-      },
-      "ItemPlano": {
-        "properties": {
-          "topico": {
-            "type": "string",
-            "title": "Topico"
-          },
-          "atividade": {
-            "type": "string",
-            "enum": [
-              "estudo",
-              "revisao",
-              "questoes"
-            ],
-            "title": "Atividade"
-          },
-          "minutos": {
-            "type": "integer",
-            "title": "Minutos"
-          }
-        },
-        "type": "object",
-        "required": [
-          "topico",
-          "atividade",
-          "minutos"
-        ],
-        "title": "ItemPlano"
       },
       "Modulo": {
         "properties": {
@@ -1506,6 +2223,35 @@
           "aprovado"
         ],
         "title": "PedidoAprovacao"
+      },
+      "PedidoBloco": {
+        "properties": {
+          "feito": {
+            "type": "boolean",
+            "title": "Feito"
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "facil",
+                  "ok",
+                  "dificil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feito"
+        ],
+        "title": "PedidoBloco"
       },
       "PedidoChat": {
         "properties": {
@@ -1631,6 +2377,32 @@
         ],
         "title": "PedidoExtracao"
       },
+      "PedidoFixar": {
+        "properties": {
+          "fixado": {
+            "type": "boolean",
+            "title": "Fixado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fixado"
+        ],
+        "title": "PedidoFixar"
+      },
+      "PedidoFolga": {
+        "properties": {
+          "folga": {
+            "type": "boolean",
+            "title": "Folga"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folga"
+        ],
+        "title": "PedidoFolga"
+      },
       "PedidoMaisQuestoes": {
         "properties": {
           "quantidade": {
@@ -1702,9 +2474,24 @@
         "properties": {
           "horasSemana": {
             "type": "integer",
-            "maximum": 40.0,
+            "maximum": 60.0,
             "minimum": 1.0,
-            "title": "Horassemana"
+            "title": "Horassemana",
+            "default": 10
+          },
+          "objetivo": {
+            "type": "string",
+            "enum": [
+              "prova",
+              "concurso",
+              "faculdade",
+              "aprender"
+            ],
+            "title": "Objetivo",
+            "default": "prova"
+          },
+          "duracoes": {
+            "$ref": "#/components/schemas/Duracoes"
           },
           "dataProva": {
             "anyOf": [
@@ -1723,6 +2510,23 @@
             "maxLength": 300,
             "title": "Dificuldades",
             "default": ""
+          },
+          "observacoes": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Observacoes",
+            "default": ""
+          },
+          "diasEstudo": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Diasestudo"
           },
           "materiais": {
             "anyOf": [
@@ -1746,9 +2550,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "horasSemana"
-        ],
         "title": "PedidoPlano"
       },
       "PedidoRenomear": {
@@ -1821,6 +2622,25 @@
         ],
         "title": "PedidoResumo"
       },
+      "PedidoTempoHoje": {
+        "properties": {
+          "minutos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 720.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutos"
+          }
+        },
+        "type": "object",
+        "title": "PedidoTempoHoje"
+      },
       "PedidoUrl": {
         "properties": {
           "url": {
@@ -1836,23 +2656,28 @@
         ],
         "title": "PedidoUrl"
       },
-      "Plano": {
+      "Perfil": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
+          "horasSemana": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Horassemana",
+            "default": 10
           },
-          "criadoEm": {
-            "type": "string",
-            "title": "Criadoem"
-          },
-          "origem": {
+          "objetivo": {
             "type": "string",
             "enum": [
-              "edital",
-              "materiais"
+              "prova",
+              "concurso",
+              "faculdade",
+              "aprender"
             ],
-            "title": "Origem"
+            "title": "Objetivo",
+            "default": "prova"
+          },
+          "duracoes": {
+            "$ref": "#/components/schemas/Duracoes"
           },
           "dataProva": {
             "anyOf": [
@@ -1866,23 +2691,105 @@
             ],
             "title": "Dataprova"
           },
+          "dificuldades": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Dificuldades",
+            "default": ""
+          },
+          "observacoes": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Observacoes",
+            "default": ""
+          },
+          "diasEstudo": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Diasestudo"
+          }
+        },
+        "type": "object",
+        "title": "Perfil"
+      },
+      "Plano": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "criadoEm": {
+            "type": "string",
+            "title": "Criadoem"
+          },
+          "calculadoEm": {
+            "type": "string",
+            "format": "date",
+            "title": "Calculadoem"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "edital",
+              "materiais"
+            ],
+            "title": "Origem"
+          },
+          "objetivo": {
+            "type": "string",
+            "enum": [
+              "prova",
+              "concurso",
+              "faculdade",
+              "aprender"
+            ],
+            "title": "Objetivo"
+          },
           "horasSemana": {
             "type": "integer",
             "title": "Horassemana"
           },
-          "semanas": {
-            "items": {
-              "$ref": "#/components/schemas/SemanaPlano"
-            },
-            "type": "array",
-            "title": "Semanas"
+          "duracoes": {
+            "$ref": "#/components/schemas/Duracoes"
           },
-          "revisoes": {
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "assuntos": {
             "items": {
-              "$ref": "#/components/schemas/Revisao"
+              "$ref": "#/components/schemas/AssuntoPriorizado"
             },
             "type": "array",
-            "title": "Revisoes"
+            "title": "Assuntos"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaPlano"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "fixados": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fixados"
           },
           "dicas": {
             "items": {
@@ -1890,20 +2797,113 @@
             },
             "type": "array",
             "title": "Dicas"
+          },
+          "minutosHoje": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutoshoje"
+          },
+          "diasEstudo": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Diasestudo"
+          },
+          "folgas": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Folgas"
+          },
+          "observacoes": {
+            "type": "string",
+            "title": "Observacoes",
+            "default": ""
+          },
+          "preferencias": {
+            "$ref": "#/components/schemas/Preferencias"
           }
         },
         "type": "object",
         "required": [
           "id",
           "criadoEm",
+          "calculadoEm",
           "origem",
-          "dataProva",
+          "objetivo",
           "horasSemana",
-          "semanas",
-          "revisoes",
-          "dicas"
+          "duracoes",
+          "dataProva",
+          "assuntos",
+          "dias"
         ],
         "title": "Plano"
+      },
+      "Preferencias": {
+        "properties": {
+          "teoria": {
+            "type": "string",
+            "enum": [
+              "menos",
+              "normal",
+              "mais"
+            ],
+            "title": "Teoria",
+            "default": "normal"
+          },
+          "questoes": {
+            "type": "string",
+            "enum": [
+              "menos",
+              "normal",
+              "mais"
+            ],
+            "title": "Questoes",
+            "default": "normal"
+          },
+          "resumos": {
+            "type": "string",
+            "enum": [
+              "nunca",
+              "normal",
+              "sempre"
+            ],
+            "title": "Resumos",
+            "default": "normal"
+          },
+          "revisoes": {
+            "type": "string",
+            "enum": [
+              "menos",
+              "normal",
+              "mais"
+            ],
+            "title": "Revisoes",
+            "default": "normal"
+          },
+          "dificuldade": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "facil",
+              "medio",
+              "dificil"
+            ],
+            "title": "Dificuldade",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "title": "Preferencias"
       },
       "QuestaoCaderno": {
         "properties": {
@@ -2300,25 +3300,6 @@
         ],
         "title": "ResumoEdital"
       },
-      "Revisao": {
-        "properties": {
-          "topico": {
-            "type": "string",
-            "title": "Topico"
-          },
-          "dia": {
-            "type": "string",
-            "format": "date",
-            "title": "Dia"
-          }
-        },
-        "type": "object",
-        "required": [
-          "topico",
-          "dia"
-        ],
-        "title": "Revisao"
-      },
       "Secao": {
         "properties": {
           "titulo": {
@@ -2344,49 +3325,6 @@
           "fontes"
         ],
         "title": "Secao"
-      },
-      "SemanaPlano": {
-        "properties": {
-          "numero": {
-            "type": "integer",
-            "title": "Numero"
-          },
-          "inicio": {
-            "type": "string",
-            "format": "date",
-            "title": "Inicio"
-          },
-          "fim": {
-            "type": "string",
-            "format": "date",
-            "title": "Fim"
-          },
-          "foco": {
-            "type": "string",
-            "title": "Foco"
-          },
-          "totalMinutos": {
-            "type": "integer",
-            "title": "Totalminutos"
-          },
-          "dias": {
-            "items": {
-              "$ref": "#/components/schemas/DiaPlano"
-            },
-            "type": "array",
-            "title": "Dias"
-          }
-        },
-        "type": "object",
-        "required": [
-          "numero",
-          "inicio",
-          "fim",
-          "foco",
-          "totalMinutos",
-          "dias"
-        ],
-        "title": "SemanaPlano"
       },
       "ValidationError": {
         "properties": {

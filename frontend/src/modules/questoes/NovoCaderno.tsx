@@ -1,16 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
 import { EtapaBase } from '../../shared/components/fluxo/EtapaBase';
 import { Passos } from '../../shared/components/fluxo/EtapaGerando';
 import { Alerta } from '../../shared/components/UI';
 import type { BaseConversa } from '../../shared/lib/conversas';
+import { baseDoPedido, lerPedidoDoPlano } from '../../shared/lib/pedidoDoPlano';
 import { chaveCaderno, chaveCadernos, criarCaderno } from './api';
 import { EtapaConfigurar } from './EtapaConfigurar';
 import { GerandoQuestoes } from './GerandoQuestoes';
-import type { ConfiguracaoProva } from './prova';
+import { QUANTIDADE_MAXIMA, type ConfiguracaoProva } from './prova';
 
 type Etapa = 'base' | 'configurar' | 'gerando';
 
@@ -32,13 +33,25 @@ const CONFIGURACAO_PADRAO: ConfiguracaoProva = {
 export function NovoCaderno() {
   const { usuario } = useApp();
   const navegar = useNavigate();
+  const [busca] = useSearchParams();
   const cliente = useQueryClient();
   const { data: edital = null, isPending: carregandoEdital } = useEdital(usuario);
   const { data: materiais = [], isPending: carregandoMateriais, error: erroMateriais } = useMateriais(usuario);
 
   const [etapa, setEtapa] = useState<Etapa>('base');
-  const [base, setBase] = useState<BaseConversa | null>(null);
-  const [configuracao, setConfiguracao] = useState<ConfiguracaoProva>(CONFIGURACAO_PADRAO);
+  // Vindo de um bloco do plano: assunto, PDFs, quantidade e dificuldade já preenchidos.
+  const [pedido] = useState(() => lerPedidoDoPlano(busca));
+  const [base, setBase] = useState<BaseConversa | null>(() => baseDoPedido(pedido));
+  const [configuracao, setConfiguracao] = useState<ConfiguracaoProva>(() =>
+    pedido
+      ? {
+          ...CONFIGURACAO_PADRAO,
+          assunto: pedido.assunto,
+          quantidade: Math.min(pedido.quantidade ?? CONFIGURACAO_PADRAO.quantidade, QUANTIDADE_MAXIMA),
+          dificuldade: pedido.dificuldade ?? CONFIGURACAO_PADRAO.dificuldade,
+        }
+      : CONFIGURACAO_PADRAO,
+  );
   const [erro, setErro] = useState('');
   const cancelarRef = useRef<AbortController | null>(null);
 
