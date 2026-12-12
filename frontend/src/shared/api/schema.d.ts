@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Enviareditalporlink
-         * @description Baixa o PDF do link (s� a��o do usu�rio, nunca do agente) e segue o mesmo fluxo do upload.
+         * @description Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload.
          */
         post: operations["enviarEditalPorLink_edital_url_post"];
         delete?: never;
@@ -104,7 +104,7 @@ export interface paths {
         put?: never;
         /**
          * Criarcaderno
-         * @description Gera as primeiras quest�es e s� ent�o salva o caderno: falha na gera��o n�o deixa caderno vazio.
+         * @description Gera as primeiras questões e só então salva o caderno: falha na geração não deixa caderno vazio.
          */
         post: operations["criarCaderno_cadernos_post"];
         delete?: never;
@@ -160,7 +160,7 @@ export interface paths {
         put?: never;
         /**
          * Responderquestao
-         * @description Corrige no servidor, trava a quest�o e registra no desempenho (t�pico = assunto do caderno).
+         * @description Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno).
          */
         post: operations["responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post"];
         delete?: never;
@@ -186,6 +186,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lerperfil */
+        get: operations["lerPerfil_perfil_get"];
+        /** Salvarperfil */
+        put: operations["salvarPerfil_perfil_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plano": {
         parameters: {
             query?: never;
@@ -193,10 +211,96 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Lerplano */
+        get: operations["lerPlano_plano_get"];
         put?: never;
         /** Gerarplano */
         post: operations["gerarPlano_plano_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/hoje": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirtempohoje */
+        put: operations["definirTempoHoje_plano_hoje_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/assuntos/{assuntoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Fixarassunto */
+        put: operations["fixarAssunto_plano_assuntos__assuntoId__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/blocos/{blocoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marcarbloco */
+        put: operations["marcarBloco_plano_blocos__blocoId__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/folgas/{data}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirfolga */
+        put: operations["definirFolga_plano_folgas__data__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plano/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definirpreferencias */
+        put: operations["definirPreferencias_plano_preferencias_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -234,7 +338,7 @@ export interface paths {
         post: operations["enviarMaterial_material_post"];
         /**
          * Removermaterial
-         * @description Tira um PDF do �ndice do usu�rio; as respostas deixam de citar esse arquivo.
+         * @description Tira um PDF do índice do usuário; as respostas deixam de citar esse arquivo.
          */
         delete: operations["removerMaterial_material_delete"];
         options?: never;
@@ -280,6 +384,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Acao */
+        Acao: {
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "questoes" | "resumo" | "duvida" | "simulado";
+            /** Assunto */
+            assunto: string;
+            /**
+             * Quantidade
+             * @default 0
+             */
+            quantidade: number;
+            /** Dificuldade */
+            dificuldade?: ("facil" | "medio" | "dificil") | null;
+        };
         /** AprovacaoPendente */
         AprovacaoPendente: {
             /** Ferramenta */
@@ -288,6 +409,95 @@ export interface components {
             argumentos?: {
                 [key: string]: unknown;
             };
+        };
+        /** AssuntoPriorizado */
+        AssuntoPriorizado: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Meta
+             * @default
+             */
+            meta: string;
+            /**
+             * Dificil
+             * @default false
+             */
+            dificil: boolean;
+            /**
+             * Foco
+             * @default false
+             */
+            foco: boolean;
+            /**
+             * Adiar
+             * @default false
+             */
+            adiar: boolean;
+            /**
+             * Pesoedital
+             * @default 0
+             */
+            pesoEdital: number;
+            /** Fontes */
+            fontes?: components["schemas"]["FonteAssunto"][];
+            /**
+             * Prioridade
+             * @enum {string}
+             */
+            prioridade: "alta" | "media" | "baixa";
+            /** Pontuacao */
+            pontuacao: number;
+            /** Motivos */
+            motivos: string[];
+            /**
+             * Fixado
+             * @default false
+             */
+            fixado: boolean;
+        };
+        /** Bloco */
+        Bloco: {
+            /** Id */
+            id: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "teoria" | "questoes" | "revisao" | "resumo" | "simulado" | "flashcards" | "pausa";
+            /** Assuntoid */
+            assuntoId?: string | null;
+            /**
+             * Assunto
+             * @default
+             */
+            assunto: string;
+            /** Minutos */
+            minutos: number;
+            /** Duracao */
+            duracao?: ("curto" | "medio" | "longo") | null;
+            /** Prioridade */
+            prioridade?: ("alta" | "media" | "baixa") | null;
+            /**
+             * Objetivo
+             * @default
+             */
+            objetivo: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
+            acao?: components["schemas"]["Acao"] | null;
+            /**
+             * Feito
+             * @default false
+             */
+            feito: boolean;
+            /** Avaliacao */
+            avaliacao?: ("facil" | "ok" | "dificil") | null;
         };
         /** Body_enviarMaterial_material_post */
         Body_enviarMaterial_material_post: {
@@ -375,8 +585,23 @@ export interface components {
              * Format: date
              */
             data: string;
-            /** Itens */
-            itens: components["schemas"]["ItemPlano"][];
+            /**
+             * Foco
+             * @default
+             */
+            foco: string;
+            /**
+             * Totalminutos
+             * @default 0
+             */
+            totalMinutos: number;
+            /**
+             * Folga
+             * @default false
+             */
+            folga: boolean;
+            /** Blocos */
+            blocos?: components["schemas"]["Bloco"][];
         };
         /** Disciplina */
         Disciplina: {
@@ -388,6 +613,29 @@ export interface components {
             questoes?: number | null;
             /** Modulo */
             modulo?: string | null;
+        };
+        /** Duracoes */
+        Duracoes: {
+            /**
+             * Curto
+             * @default 15
+             */
+            curto: number;
+            /**
+             * Medio
+             * @default 25
+             */
+            medio: number;
+            /**
+             * Longo
+             * @default 50
+             */
+            longo: number;
+            /**
+             * Pausa
+             * @default 10
+             */
+            pausa: number;
         };
         /** Edital */
         Edital: {
@@ -415,6 +663,15 @@ export interface components {
             /** Pagina */
             pagina: number;
         };
+        /** FonteAssunto */
+        FonteAssunto: {
+            /** Arquivo */
+            arquivo: string;
+            /** Paginainicio */
+            paginaInicio: number;
+            /** Paginafim */
+            paginaFim: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -426,18 +683,6 @@ export interface components {
             arquivo: string;
             /** Trechos */
             trechos: number;
-        };
-        /** ItemPlano */
-        ItemPlano: {
-            /** Topico */
-            topico: string;
-            /**
-             * Atividade
-             * @enum {string}
-             */
-            atividade: "estudo" | "revisao" | "questoes";
-            /** Minutos */
-            minutos: number;
         };
         /** Modulo */
         Modulo: {
@@ -459,6 +704,13 @@ export interface components {
             conversaId: string;
             /** Aprovado */
             aprovado: boolean;
+        };
+        /** PedidoBloco */
+        PedidoBloco: {
+            /** Feito */
+            feito: boolean;
+            /** Avaliacao */
+            avaliacao?: ("facil" | "ok" | "dificil") | null;
         };
         /** PedidoChat */
         PedidoChat: {
@@ -510,6 +762,16 @@ export interface components {
             /** Cargo */
             cargo: string;
         };
+        /** PedidoFixar */
+        PedidoFixar: {
+            /** Fixado */
+            fixado: boolean;
+        };
+        /** PedidoFolga */
+        PedidoFolga: {
+            /** Folga */
+            folga: boolean;
+        };
         /** PedidoMaisQuestoes */
         PedidoMaisQuestoes: {
             /** Quantidade */
@@ -530,8 +792,18 @@ export interface components {
         };
         /** PedidoPlano */
         PedidoPlano: {
-            /** Horassemana */
+            /**
+             * Horassemana
+             * @default 10
+             */
             horasSemana: number;
+            /**
+             * Objetivo
+             * @default prova
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
+            duracoes?: components["schemas"]["Duracoes"];
             /** Dataprova */
             dataProva?: string | null;
             /**
@@ -539,6 +811,13 @@ export interface components {
              * @default
              */
             dificuldades: string;
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            /** Diasestudo */
+            diasEstudo?: number[];
             /** Materiais */
             materiais?: string[] | null;
             /**
@@ -570,10 +849,44 @@ export interface components {
             /** Materiais */
             materiais?: string[] | null;
         };
+        /** PedidoTempoHoje */
+        PedidoTempoHoje: {
+            /** Minutos */
+            minutos?: number | null;
+        };
         /** PedidoUrl */
         PedidoUrl: {
             /** Url */
             url: string;
+        };
+        /** Perfil */
+        Perfil: {
+            /**
+             * Horassemana
+             * @default 10
+             */
+            horasSemana: number;
+            /**
+             * Objetivo
+             * @default prova
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
+            duracoes?: components["schemas"]["Duracoes"];
+            /** Dataprova */
+            dataProva?: string | null;
+            /**
+             * Dificuldades
+             * @default
+             */
+            dificuldades: string;
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            /** Diasestudo */
+            diasEstudo?: number[];
         };
         /** Plano */
         Plano: {
@@ -582,20 +895,78 @@ export interface components {
             /** Criadoem */
             criadoEm: string;
             /**
+             * Calculadoem
+             * Format: date
+             */
+            calculadoEm: string;
+            /**
              * Origem
              * @enum {string}
              */
             origem: "edital" | "materiais";
-            /** Dataprova */
-            dataProva: string | null;
+            /**
+             * Objetivo
+             * @enum {string}
+             */
+            objetivo: "prova" | "concurso" | "faculdade" | "aprender";
             /** Horassemana */
             horasSemana: number;
-            /** Semanas */
-            semanas: components["schemas"]["SemanaPlano"][];
-            /** Revisoes */
-            revisoes: components["schemas"]["Revisao"][];
+            duracoes: components["schemas"]["Duracoes"];
+            /** Dataprova */
+            dataProva: string | null;
+            /** Assuntos */
+            assuntos: components["schemas"]["AssuntoPriorizado"][];
+            /** Dias */
+            dias: components["schemas"]["DiaPlano"][];
+            /** Fixados */
+            fixados?: string[];
             /** Dicas */
-            dicas: string[];
+            dicas?: string[];
+            /** Minutoshoje */
+            minutosHoje?: number | null;
+            /** Diasestudo */
+            diasEstudo?: number[];
+            /** Folgas */
+            folgas?: string[];
+            /**
+             * Observacoes
+             * @default
+             */
+            observacoes: string;
+            preferencias?: components["schemas"]["Preferencias"];
+        };
+        /** Preferencias */
+        Preferencias: {
+            /**
+             * Teoria
+             * @default normal
+             * @enum {string}
+             */
+            teoria: "menos" | "normal" | "mais";
+            /**
+             * Questoes
+             * @default normal
+             * @enum {string}
+             */
+            questoes: "menos" | "normal" | "mais";
+            /**
+             * Resumos
+             * @default normal
+             * @enum {string}
+             */
+            resumos: "nunca" | "normal" | "sempre";
+            /**
+             * Revisoes
+             * @default normal
+             * @enum {string}
+             */
+            revisoes: "menos" | "normal" | "mais";
+            /**
+             * Dificuldade
+             * @default auto
+             * @enum {string}
+             */
+            dificuldade: "auto" | "facil" | "medio" | "dificil";
         };
         /** QuestaoCaderno */
         QuestaoCaderno: {
@@ -741,16 +1112,6 @@ export interface components {
             /** Cargos */
             cargos: string[];
         };
-        /** Revisao */
-        Revisao: {
-            /** Topico */
-            topico: string;
-            /**
-             * Dia
-             * Format: date
-             */
-            dia: string;
-        };
         /** Secao */
         Secao: {
             /** Titulo */
@@ -759,27 +1120,6 @@ export interface components {
             conteudo: string;
             /** Fontes */
             fontes: components["schemas"]["Fonte"][];
-        };
-        /** SemanaPlano */
-        SemanaPlano: {
-            /** Numero */
-            numero: number;
-            /**
-             * Inicio
-             * Format: date
-             */
-            inicio: string;
-            /**
-             * Fim
-             * Format: date
-             */
-            fim: string;
-            /** Foco */
-            foco: string;
-            /** Totalminutos */
-            totalMinutos: number;
-            /** Dias */
-            dias: components["schemas"]["DiaPlano"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1251,6 +1591,103 @@ export interface operations {
             };
         };
     };
+    lerPerfil_perfil_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Perfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    salvarPerfil_perfil_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Perfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Perfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lerPlano_plano_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     gerarPlano_plano_post: {
         parameters: {
             query?: never;
@@ -1263,6 +1700,187 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PedidoPlano"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirTempoHoje_plano_hoje_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoTempoHoje"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fixarAssunto_plano_assuntos__assuntoId__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                assuntoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoFixar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marcarBloco_plano_blocos__blocoId__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                blocoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoBloco"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirFolga_plano_folgas__data__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                data: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoFolga"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plano"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definirPreferencias_plano_preferencias_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferencias"];
             };
         };
         responses: {

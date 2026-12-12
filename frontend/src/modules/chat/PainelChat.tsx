@@ -38,14 +38,16 @@ export const PainelChat = forwardRef<
     /** Pílulas de resposta rápida abaixo da última fala do assistente. */
     respostasRapidas?: string[];
     aoMudarMensagens?: (tem: boolean) => void;
+    /** Texto já escrito na caixa (ex.: pergunta sugerida pelo plano); o estudante revisa e envia. */
+    textoInicial?: string;
   }
->(function PainelChat({ modo, placeholder, boasVindas, respostasRapidas = [], aoMudarMensagens }, ref) {
+>(function PainelChat({ modo, placeholder, boasVindas, respostasRapidas = [], aoMudarMensagens, textoInicial = '' }, ref) {
   const { usuario, avisar } = useApp();
   const { data: edital = null } = useEdital(usuario);
   const { data: materiais = [] } = useMateriais(usuario);
 
   const [fio, setFio] = useState<FioConversa>(() => lerFio(usuario, modo));
-  const [textoEntrada, setTextoEntrada] = useState('');
+  const [textoEntrada, setTextoEntrada] = useState(textoInicial);
   const [enviando, setEnviando] = useState(false);
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
