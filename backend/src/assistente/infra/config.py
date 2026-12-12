@@ -1,33 +1,105 @@
-import os
-from pathlib import Path
+"""Configurações centralizadas do backend (pydantic-settings)."""
 
-from dotenv import load_dotenv
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
 from langchain.chat_models import init_chat_model
 from langchain.embeddings import init_embeddings
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
-
-MODELO = os.getenv("MODELO") or "openrouter:google/gemma-4-26b-a4b-it"
-MODELO_EMBEDDING = os.getenv("MODELO_EMBEDDING") or "openai:openai/text-embedding-3-small"
-# Onde ficam SQLite e Chroma. No Docker aponta para o volume (DATA_DIR=/data).
-PASTA_DADOS = Path(os.getenv("DATA_DIR") or Path.cwd() / "dados")
-# Teto de saída por chamada: corta laços de repetição do modelo, que podem gerar 100 mil+ tokens.
-MAX_TOKENS_SAIDA = int(os.getenv("MAX_TOKENS_SAIDA") or 4096)
+# Raiz do repositório (assistente-concurso/).
+ROOT_DIR = Path(__file__).resolve().parents[4]
 
 
-def criarModelo(maxTokens: int = MAX_TOKENS_SAIDA) -> BaseChatModel:
-    return init_chat_model(MODELO, temperature=0, max_tokens=maxTokens)
+class Settings(BaseSettings):
+    """Configurações da aplicação carregadas do ambiente e de .env."""
+
+    model_config = SettingsConfigDict(
+        env_file=ROOT_DIR / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+        frozen=True,
+    )
+
+    # -- Provedores / Segredos --
+    OPENROUTER_API_KEY: SecretStr | None = Field(default=None, description="Chave da API OpenRouter")
+    OPENAI_API_KEY: SecretStr | None = Field(default=None, description="Chave da API OpenAI (opcional)")
+
+    # -- Modelo e Execução --
+    MODELO: str = Field(
+        default="openrouter:google/gemma-4-26b-a4b-it",
+        description="Modelo de chat (formato provedor:modelo)",
+    )
+    MODELO_EMBEDDING: str = Field(
+        default="openai:openai/text-embedding-3-small",
+        description="Modelo de embeddings para o ChromaDB",
+    )
+    ARQUITETURA: Literal["agente", "workflow", "multiagente"] = Field(
+        default="agente",
+        description="Arquitetura ativa na API",
+    )
+    MAX_TOKENS_SAIDA: int = Field(
+        default=4096,
+        gt=0,
+        description="Teto de tokens de saída por chamada (corta laços infinitos)",
+    )
+
+    # -- Persistência local (SQLite + Chroma) --
+    DATA_DIR: Path = Field(
+        default=ROOT_DIR / "dados",
+        description="Diretório de dados; no Docker aponta para /data",
+    )
+
+    # -- Avaliação (custo estimado em US$ / 1M tokens) --
+    PRECO_ENTRADA_POR_MILHAO: float | None = Field(default=None, ge=0)
+    PRECO_SAIDA_POR_MILHAO: float | None = Field(default=None, ge=0)
+
+    # -- Observabilidade (Langfuse, opcional) --
+    LANGFUSE_PUBLIC_KEY: str | None = Field(default=None)
+    LANGFUSE_SECRET_KEY: SecretStr | None = Field(default=None)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
+
+
+# Atalhos de módulo mantidos para os pontos que importam constantes diretamente.
+settings = get_settings()
+MODELO = settings.MODELO
+MODELO_EMBEDDING = settings.MODELO_EMBEDDING
+ARQUITETURA = settings.ARQUITETURA
+PASTA_DADOS = settings.DATA_DIR
+MAX_TOKENS_SAIDA = settings.MAX_TOKENS_SAIDA
+
+
+def criarModelo(maxTokens: int | None = None) -> BaseChatModel:
+    s = get_settings()
+    kwargs: dict = {
+        "temperature": 0,
+        "max_tokens": s.MAX_TOKENS_SAIDA if maxTokens is None else maxTokens,
+    }
+    if s.MODELO.startswith("openrouter:") and s.OPENROUTER_API_KEY:
+        kwargs["api_key"] = s.OPENROUTER_API_KEY.get_secret_value()
+    elif s.MODELO.startswith("openai:") and s.OPENAI_API_KEY:
+        kwargs["api_key"] = s.OPENAI_API_KEY.get_secret_value()
+    return init_chat_model(s.MODELO, **kwargs)
 
 
 def criarEmbeddings() -> Embeddings:
-    chaveOpenRouter = os.getenv("OPENROUTER_API_KEY")
-    chaveOpenAI = os.getenv("OPENAI_API_KEY")
-    if chaveOpenRouter and not chaveOpenAI and MODELO_EMBEDDING.startswith("openai:"):
+    s = get_settings()
+    if s.OPENROUTER_API_KEY and not s.OPENAI_API_KEY and s.MODELO_EMBEDDING.startswith("openai:"):
         return init_embeddings(
-            MODELO_EMBEDDING,
-            api_key=chaveOpenRouter,
+            s.MODELO_EMBEDDING,
+            api_key=s.OPENROUTER_API_KEY.get_secret_value(),
             base_url="https://openrouter.ai/api/v1",
         )
-    return init_embeddings(MODELO_EMBEDDING)
+    kwargs: dict = {}
+    if s.OPENAI_API_KEY and s.MODELO_EMBEDDING.startswith("openai:"):
+        kwargs["api_key"] = s.OPENAI_API_KEY.get_secret_value()
+    return init_embeddings(s.MODELO_EMBEDDING, **kwargs)

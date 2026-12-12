@@ -2,7 +2,6 @@ import argparse
 import asyncio
 import json
 import math
-import os
 import statistics
 import time
 from dataclasses import dataclass
@@ -54,23 +53,19 @@ def extrairTokens(metadadosUso: dict) -> tuple[int, int]:
     return entrada, saida
 
 
-def lerPrecoEnv(nome: str) -> tuple[float, bool]:
-    valor = os.getenv(nome)
-    if valor is None or not valor.strip():
-        return 0.0, False
-    return float(valor), True
-
-
 def lerPrecos() -> tuple[float, float]:
-    precoEntrada, temEntrada = lerPrecoEnv(ENV_PRECO_ENTRADA)
-    precoSaida, temSaida = lerPrecoEnv(ENV_PRECO_SAIDA)
+    cfg = config.Settings()
+    precoEntrada = cfg.PRECO_ENTRADA_POR_MILHAO
+    precoSaida = cfg.PRECO_SAIDA_POR_MILHAO
+    temEntrada = precoEntrada is not None
+    temSaida = precoSaida is not None
     if not temEntrada and not temSaida:
         print(f"Aviso: {ENV_PRECO_ENTRADA} e {ENV_PRECO_SAIDA} não configuradas; custo calculado como 0.0.")
     elif not temEntrada:
         print(f"Aviso: {ENV_PRECO_ENTRADA} não configurada; usando 0.0.")
     elif not temSaida:
         print(f"Aviso: {ENV_PRECO_SAIDA} não configurada; usando 0.0.")
-    return precoEntrada, precoSaida
+    return float(precoEntrada or 0.0), float(precoSaida or 0.0)
 
 
 def calcularCusto(
