@@ -10,7 +10,7 @@ from assistente.api import main as api
 from assistente.conhecimento import material
 from assistente.estudo.escopo import Escopo
 from assistente.ferramentas import cliente as ferramentas
-from assistente.ferramentas import mcp_servidor as servidor
+from assistente.ferramentas.grupos import edital as servidor
 
 
 class ColecaoFalsa:
