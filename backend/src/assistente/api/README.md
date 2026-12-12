@@ -26,6 +26,7 @@ Seleciona a arquitetura ativa por `infra.config.ARQUITETURA` (`workflow`, `agent
 | Método e Rota | Header obrigatório | Descrição |
 |---|---|---|
 | `GET /edital` | `X-Usuario` | Retorna o edital salvo do usuário (404 se ainda não houver). |
+| `POST /edital/url` | `X-Usuario` | Recebe `{url}` de um PDF de edital, baixa com `conhecimento.edital.download` (anti-SSRF) e segue o mesmo fluxo do upload (`RespostaUploadEdital`, com os cargos para escolher). Erros: 422 link inválido/proibido, 413 acima de 10 MB, 502 falha ao baixar. |
 | `POST /edital/extrair` | `X-Usuario` | Extrai disciplinas e tópicos do `cargo` escolhido a partir do rascunho salvo no upload. |
 | `POST /edital/confirmar` | `X-Usuario` | Confirma e persiste o `Edital` (HITL), removendo o rascunho. |
 | `POST /edital/manual` | `X-Usuario` | Cadastra edital a partir de texto livre (`Nome (questões): tópico 1; tópico 2`). |
