@@ -2201,6 +2201,11 @@
             ],
             "title": "Materiais"
           },
+          "usarLeis": {
+            "type": "boolean",
+            "title": "Usarleis",
+            "default": false
+          },
           "usarEdital": {
             "type": "boolean",
             "title": "Usaredital",
@@ -2269,6 +2274,11 @@
               }
             ],
             "title": "Materiais"
+          },
+          "usarLeis": {
+            "type": "boolean",
+            "title": "Usarleis",
+            "default": false
           },
           "usarEdital": {
             "type": "boolean",

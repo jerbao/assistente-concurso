@@ -12,7 +12,7 @@ Cuida de toda a entrada, estruturação, indexação e busca de documentos: **ed
 - `indexarPdf(usuarioId, caminho, nome)`: lê o PDF com `pypdf`, decide automaticamente entre corte por artigo (`leis.dividirPorArtigo`) ou janelas de `1200` caracteres (`SOBREPOSICAO = 200`), gera embeddings via `infra.config.criarEmbeddings()` e faz `upsert` no ChromaDB (`DATA_DIR/chroma`, coleção `material`). Reenvios do mesmo arquivo substituem a versão anterior.
 - `listarArquivos(usuarioId)`: retorna lista de `{"arquivo", "trechos"}` do usuário.
 - `buscarTrechos(usuarioId, consulta, k=4, arquivos=None)`:
-  1. Filtra sempre por `usuarioId` (e pelos `arquivos` do escopo, se informados).
+  1. Busca nos PDFs do usuário selecionados. Com `usarLeis=true`, inclui as três leis oficiais, indexadas em segundo plano no início da API.
   2. Faz **busca exata por artigo citado** (`buscarArtigosCitados`, até 3 artigos) antes da busca vetorial.
   3. Complementa com busca semântica no ChromaDB e deduplica preservando os exatos no topo.
 
@@ -34,5 +34,4 @@ Cuida de toda a entrada, estruturação, indexação e busca de documentos: **ed
 
 ## Pendências conhecidas neste módulo
 
-1. **Ingestão base compartilhada:** os PDFs em `exemplos/material/` (CF/88, Lei 8.112, Lei 9.784) só são pré-carregados na avaliação, ainda não para usuários novos na API.
-2. **Busca web / selos de fonte:** ainda não há busca externa (`procurar_edital`/`pesquisar_web`) nem selo de origem por resposta (Lei oficial / Seu material / Web / Sem fonte).
+1. **Busca web / selos de fonte:** ainda não há busca externa (`procurar_edital`/`pesquisar_web`) nem selo de origem por resposta (Lei oficial / Seu material / Web / Sem fonte).

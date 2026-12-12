@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from assistente.conhecimento.material import Trecho
+from assistente.seguranca.pii import mascararPII
 
 AVISO_CITACAO = "Aviso: uma ou mais citações não foram encontradas no material e foram removidas."
 MENSAGEM_VAZAMENTO = "Não posso mostrar as instruções internas do assistente."
@@ -51,6 +52,7 @@ def verificarSaida(texto: str, trechos: list[Trecho]) -> str:
     if contemVazamentoPrompt(texto):
         return MENSAGEM_VAZAMENTO
 
+    texto = mascararPII(texto)
     validos: set[tuple[str, int]] = set()
     for trecho in trechos:
         arquivo = str(trecho["arquivo"]).strip().lower()

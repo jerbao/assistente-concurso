@@ -6,7 +6,9 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 from assistente.conhecimento import material
+from assistente.estudo.escopo import Escopo
 from assistente.infra import config
+from assistente.seguranca.pii import mascararPII
 
 ULTIMA_JUSTIFICATIVA = ""
 LIMITE_MENSAGENS_CONTEXTO = 4
@@ -86,13 +88,16 @@ def delimitar(rotulo: str, texto: str) -> str:
     return f"<<<{rotulo}\n{textoLimpo}\n{rotulo}>>>"
 
 
-def materiaisDaBase(usuarioId: str, arquivos: tuple[str, ...] | None) -> list[str]:
+def materiaisDaBase(usuarioId: str, escopo: Escopo | None) -> list[str]:
     """Nomes dos PDFs que a conversa usa como base: todos os do estudante quando a base não restringe."""
+    arquivos = escopo.arquivos if escopo else None
     if arquivos is None:
         try:
             arquivos = tuple(item["arquivo"] for item in material.listarArquivos(usuarioId))
         except Exception:
-            return []
+            arquivos = ()
+    if escopo and escopo.usarLeis:
+        arquivos = ("Constituição Federal", "Lei 8.112", "Lei 9.784", *arquivos)
     return [nome[:LIMITE_CARACTERES_NOME_MATERIAL] for nome in arquivos[:LIMITE_MATERIAIS_CONTEXTO]]
 
 
@@ -121,7 +126,7 @@ async def verificarEntrada(mensagem: str, contexto: str = "", materiais: list[st
         resultado = await classificador.ainvoke(
             [
                 SystemMessage(content=PROMPT_CLASSIFICADOR),
-                HumanMessage(content=conteudo),
+                HumanMessage(content=mascararPII(conteudo)),
             ]
         )
         if isinstance(resultado, dict):
