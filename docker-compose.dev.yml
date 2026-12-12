@@ -4,6 +4,8 @@ services:
   backend:
     build: ./backend
     env_file: .env
+    environment:
+      ROOT_PATH: /api
     command: ["uvicorn", "assistente.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     volumes:
       - ./backend/src:/app/src

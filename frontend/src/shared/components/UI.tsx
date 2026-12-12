@@ -111,16 +111,18 @@ export function Segmentado({
   return (
     <div className="grupo-campo">
       <span className="rotulo-campo">{rotulo}</span>
-      <div className="segmentado" role="group" aria-label={rotulo}>
+      <div className="segmentado" role="radiogroup" aria-label={rotulo}>
         {opcoes.map((opcao) => (
-          <button
-            key={opcao}
-            type="button"
-            aria-pressed={valor === opcao}
-            onClick={() => aoMudar(opcao)}
-          >
-            {opcao}
-          </button>
+          <label key={opcao}>
+            <input
+              type="radio"
+              name={rotulo}
+              value={opcao}
+              checked={valor === opcao}
+              onChange={() => aoMudar(opcao)}
+            />
+            <span>{opcao}</span>
+          </label>
         ))}
       </div>
     </div>
@@ -154,7 +156,7 @@ export function SeletorArquivos({
     <div className="grupo-campo">
       <label
         htmlFor={id}
-        className={`zona-arquivo${arrastando ? ' sobre' : ''}`}
+        className={`soltar${arrastando ? ' arrastando' : ''}`}
         onDragOver={(e) => {
           e.preventDefault();
           setArrastando(true);
@@ -177,13 +179,19 @@ export function SeletorArquivos({
         <Icone nome="enviar" />
         <strong>{rotulo}</strong>
         <span>
-          {arquivos.length
-            ? arquivos.map((a) => a.name).join(', ')
-            : multiplo
-              ? 'Arraste PDFs ou clique para escolher'
-              : 'Arraste um PDF ou clique para escolher'}
+          {multiplo ? 'Arraste PDFs ou clique para escolher' : 'Arraste um PDF ou clique para escolher'}
         </span>
       </label>
+      {arquivos.length > 0 && (
+        <ul className="escolhidos">
+          {arquivos.map((a) => (
+            <li key={a.name}>
+              <Icone nome="documento" />
+              <span>{a.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {erro && <p className="nota erro-texto">{erro}</p>}
     </div>
   );

@@ -32,7 +32,7 @@ ARQUITETURAS = {
 ARQUITETURA = config.ARQUITETURA
 LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="Assistente de Concurso", version="0.1.0")
+app = FastAPI(title="Assistente de Concurso", version="0.1.0", root_path=config.settings.ROOT_PATH)
 app.include_router(roteadorEdital)
 
 
