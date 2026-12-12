@@ -1,18 +1,25 @@
 import asyncio
-import os
 import tempfile
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from assistente.agentes import agente, multiagente, workflow
 from assistente.api.rotas_edital import processarEnvioEdital
 from assistente.api.rotas_edital import roteador as roteadorEdital
+from assistente.api.schemas import (
+    ItemMaterial,
+    PedidoAprovacao,
+    PedidoChat,
+    RespostaChat,
+    RespostaHealth,
+    RespostaUploadEdital,
+    RespostaUploadMaterial,
+    UsuarioId,
+)
 from assistente.conhecimento import material
-from assistente.estudo.escopo import Escopo
 from assistente.infra import config
 
 _ = config.PASTA_DADOS
@@ -22,31 +29,11 @@ ARQUITETURAS = {
     "agente": agente,
     "multiagente": multiagente,
 }
-ARQUITETURA = os.getenv("ARQUITETURA") or "agente"
+ARQUITETURA = config.ARQUITETURA
 LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="Assistente de Concurso")
+app = FastAPI(title="Assistente de Concurso", version="0.1.0")
 app.include_router(roteadorEdital)
-
-
-class PedidoEscopo(BaseModel):
-    # Base escolhida pelo estudante. materiais ausente = todo o material; lista vazia = nenhum.
-    materiais: list[str] | None = Field(default=None, max_length=200)
-    usarEdital: bool = True
-
-    def escopo(self) -> Escopo:
-        arquivos = None if self.materiais is None else tuple(Path(nome).name for nome in self.materiais)
-        return Escopo(arquivos=arquivos, usarEdital=self.usarEdital)
-
-
-class PedidoChat(PedidoEscopo):
-    conversaId: str
-    mensagem: str
-
-
-class PedidoAprovacao(PedidoEscopo):
-    conversaId: str
-    aprovado: bool
 
 
 def obterArquitetura():
@@ -59,17 +46,17 @@ def obterArquitetura():
     return arquiteturaSelecionada
 
 
-@app.get("/health")
-async def health() -> dict:
-    return {"status": "ok", "arquitetura": ARQUITETURA}
+@app.get("/health", response_model=RespostaHealth)
+async def health() -> RespostaHealth:
+    return RespostaHealth(status="ok", arquitetura=ARQUITETURA)
 
 
-@app.post("/material")
+@app.post("/material", response_model=RespostaUploadEdital | RespostaUploadMaterial)
 async def enviarMaterial(
+    usuarioId: UsuarioId,
     arquivo: UploadFile = File(...),
     tipo: Literal["edital", "material"] = Form(...),
-    usuarioId: str = Header(..., alias="X-Usuario"),
-) -> dict:
+) -> RespostaUploadEdital | RespostaUploadMaterial:
     conteudo = await arquivo.read()
     if len(conteudo) > LIMITE_UPLOAD_BYTES:
         raise HTTPException(
@@ -86,24 +73,21 @@ async def enviarMaterial(
             return await processarEnvioEdital(usuarioId, caminhoTemporario)
         nomeOriginal = Path(arquivo.filename or "material.pdf").name
         trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario, nomeOriginal)
-        return {
-            "tipo": "material",
-            "trechosIndexados": trechosIndexados,
-        }
+        return RespostaUploadMaterial(tipo="material", trechosIndexados=trechosIndexados)
     finally:
         if caminhoTemporario and caminhoTemporario.exists():
             caminhoTemporario.unlink()
 
 
-@app.get("/material")
-async def listarMaterial(usuarioId: str = Header(..., alias="X-Usuario")) -> list[dict]:
+@app.get("/material", response_model=list[ItemMaterial])
+async def listarMaterial(usuarioId: UsuarioId) -> list[dict]:
     return await asyncio.to_thread(material.listarArquivos, usuarioId)
 
 
-@app.post("/chat")
+@app.post("/chat", response_model=RespostaChat)
 async def chat(
     pedido: PedidoChat,
-    usuarioId: str = Header(..., alias="X-Usuario"),
+    usuarioId: UsuarioId,
 ) -> dict:
     arquiteturaSelecionada = obterArquitetura()
     resposta = await arquiteturaSelecionada.responder(
@@ -115,10 +99,10 @@ async def chat(
     return asdict(resposta)
 
 
-@app.post("/aprovar")
+@app.post("/aprovar", response_model=RespostaChat)
 async def aprovar(
     pedido: PedidoAprovacao,
-    usuarioId: str = Header(..., alias="X-Usuario"),
+    usuarioId: UsuarioId,
 ) -> dict:
     arquiteturaSelecionada = obterArquitetura()
     resposta = await arquiteturaSelecionada.aprovar(

@@ -16,6 +16,7 @@ dependencies = [
     "chromadb>=1.5,<2",
     "pypdf>=7,<8",
     "pydantic>=2.14,<3",
+    "pydantic-settings>=2.14,<3",
     "fastapi>=0.168,<1",
     "uvicorn>=0.56,<1",
     "python-multipart>=0.0.34",
