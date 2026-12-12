@@ -1,0 +1,114 @@
+import asyncio
+import tempfile
+from dataclasses import asdict
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+
+from assistente.agentes import agente, multiagente, workflow
+from assistente.api.rotas_edital import processarEnvioEdital
+from assistente.api.rotas_edital import roteador as roteadorEdital
+from assistente.api.schemas import (
+    ItemMaterial,
+    PedidoAprovacao,
+    PedidoChat,
+    RespostaChat,
+    RespostaHealth,
+    RespostaUploadEdital,
+    RespostaUploadMaterial,
+    UsuarioId,
+)
+from assistente.conhecimento import material
+from assistente.infra import config
+
+_ = config.PASTA_DADOS
+
+ARQUITETURAS = {
+    "workflow": workflow,
+    "agente": agente,
+    "multiagente": multiagente,
+}
+ARQUITETURA = config.ARQUITETURA
+LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
+
+app = FastAPI(title="Assistente de Concurso", version="0.1.0", root_path=config.settings.ROOT_PATH)
+app.include_router(roteadorEdital)
+
+
+def obterArquitetura():
+    arquiteturaSelecionada = ARQUITETURAS.get(ARQUITETURA)
+    if arquiteturaSelecionada is None:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Arquitetura inválida: {ARQUITETURA}",
+        )
+    return arquiteturaSelecionada
+
+
+@app.get("/health", response_model=RespostaHealth)
+async def health() -> RespostaHealth:
+    return RespostaHealth(status="ok", arquitetura=ARQUITETURA)
+
+
+@app.post("/material", response_model=RespostaUploadEdital | RespostaUploadMaterial)
+async def enviarMaterial(
+    usuarioId: UsuarioId,
+    arquivo: UploadFile = File(...),
+    tipo: Literal["edital", "material"] = Form(...),
+) -> RespostaUploadEdital | RespostaUploadMaterial:
+    conteudo = await arquivo.read()
+    if len(conteudo) > LIMITE_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Arquivo excede o limite de 10 MB.",
+        )
+    sufixo = Path(arquivo.filename or "documento.pdf").suffix or ".pdf"
+    caminhoTemporario = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=sufixo) as temporario:
+            temporario.write(conteudo)
+            caminhoTemporario = Path(temporario.name)
+        if tipo == "edital":
+            return await processarEnvioEdital(usuarioId, caminhoTemporario)
+        nomeOriginal = Path(arquivo.filename or "material.pdf").name
+        trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario, nomeOriginal)
+        return RespostaUploadMaterial(tipo="material", trechosIndexados=trechosIndexados)
+    finally:
+        if caminhoTemporario and caminhoTemporario.exists():
+            caminhoTemporario.unlink()
+
+
+@app.get("/material", response_model=list[ItemMaterial])
+async def listarMaterial(usuarioId: UsuarioId) -> list[dict]:
+    return await asyncio.to_thread(material.listarArquivos, usuarioId)
+
+
+@app.post("/chat", response_model=RespostaChat)
+async def chat(
+    pedido: PedidoChat,
+    usuarioId: UsuarioId,
+) -> dict:
+    arquiteturaSelecionada = obterArquitetura()
+    resposta = await arquiteturaSelecionada.responder(
+        usuarioId,
+        pedido.conversaId,
+        pedido.mensagem,
+        pedido.escopo(),
+    )
+    return asdict(resposta)
+
+
+@app.post("/aprovar", response_model=RespostaChat)
+async def aprovar(
+    pedido: PedidoAprovacao,
+    usuarioId: UsuarioId,
+) -> dict:
+    arquiteturaSelecionada = obterArquitetura()
+    resposta = await arquiteturaSelecionada.aprovar(
+        usuarioId,
+        pedido.conversaId,
+        pedido.aprovado,
+        pedido.escopo(),
+    )
+    return asdict(resposta)
