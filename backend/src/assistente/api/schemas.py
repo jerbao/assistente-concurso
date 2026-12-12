@@ -56,6 +56,11 @@ class ItemMaterial(BaseModel):
     trechos: int
 
 
+class RespostaRemocaoMaterial(BaseModel):
+    arquivo: str
+    trechosRemovidos: int
+
+
 class RespostaUploadMaterial(BaseModel):
     tipo: Literal["material"]
     trechosIndexados: int

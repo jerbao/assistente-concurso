@@ -70,3 +70,16 @@ export async function enviarPdf(
   }
   return { ok: true, dados: dados as RespostaUploadEdital | RespostaUploadMaterial };
 }
+
+export async function removerMaterial(arquivo: string): Promise<Resultado<{ arquivo: string; trechosRemovidos: number }>> {
+  try {
+    const { data, error, response } = await clienteApi.DELETE('/material', {
+      params: { header: cabecalhoUsuario(), query: { arquivo } },
+      signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
+    });
+    if (error || !data) return { ok: false, erro: extrairErro(error, response.status) };
+    return { ok: true, dados: data };
+  } catch {
+    return { ok: false, erro: 'Não consegui falar com a API. Ela está rodando?' };
+  }
+}

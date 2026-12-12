@@ -5,6 +5,59 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/edital/url": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Enviareditalporlink",
+        "description": "Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload.",
+        "operationId": "enviarEditalPorLink_edital_url_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoUrl"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaUploadEdital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/edital": {
       "get": {
         "tags": [
@@ -203,6 +256,497 @@
         }
       }
     },
+    "/cadernos": {
+      "get": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Listarcadernos",
+        "operationId": "listarCadernos_cadernos_get",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResumoCaderno"
+                  },
+                  "title": "Response Listarcadernos Cadernos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Criarcaderno",
+        "description": "Gera as primeiras questões e só então salva o caderno: falha na geração não deixa caderno vazio.",
+        "operationId": "criarCaderno_cadernos_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCriarCaderno"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Caderno"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}": {
+      "get": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Abrircaderno",
+        "operationId": "abrirCaderno_cadernos__cadernoId__get",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Caderno"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Renomearcaderno",
+        "operationId": "renomearCaderno_cadernos__cadernoId__patch",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoRenomear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoCaderno"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Apagarcaderno",
+        "operationId": "apagarCaderno_cadernos__cadernoId__delete",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}/questoes": {
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Gerarmaisquestoes",
+        "operationId": "gerarMaisQuestoes_cadernos__cadernoId__questoes_post",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoMaisQuestoes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Caderno"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}/questoes/{questaoId}/resposta": {
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Responderquestao",
+        "description": "Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno).",
+        "operationId": "responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "questaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Questaoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoResposta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Correcao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resumos": {
+      "post": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Gerarresumo",
+        "operationId": "gerarResumo_resumos_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoResumo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resumo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plano": {
+      "post": {
+        "tags": [
+          "estudo"
+        ],
+        "summary": "Gerarplano",
+        "operationId": "gerarPlano_plano_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoPlano"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plano"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -302,6 +846,55 @@
                     "$ref": "#/components/schemas/ItemMaterial"
                   },
                   "title": "Response Listarmaterial Material Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Removermaterial",
+        "description": "Tira um PDF do índice do usuário; as respostas deixam de citar esse arquivo.",
+        "operationId": "removerMaterial_material_delete",
+        "parameters": [
+          {
+            "name": "arquivo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "title": "Arquivo"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaRemocaoMaterial"
                 }
               }
             }
@@ -462,6 +1055,174 @@
         ],
         "title": "Body_enviarMaterial_material_post"
       },
+      "Caderno": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "configuracao": {
+            "$ref": "#/components/schemas/ConfiguracaoCaderno"
+          },
+          "banca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banca"
+          },
+          "criadoEm": {
+            "type": "string",
+            "title": "Criadoem"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "title": "Atualizadoem"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "respondidas": {
+            "type": "integer",
+            "title": "Respondidas",
+            "default": 0
+          },
+          "acertos": {
+            "type": "integer",
+            "title": "Acertos",
+            "default": 0
+          },
+          "questoes": {
+            "items": {
+              "$ref": "#/components/schemas/QuestaoCaderno"
+            },
+            "type": "array",
+            "title": "Questoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "configuracao",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "title": "Caderno"
+      },
+      "ConfiguracaoCaderno": {
+        "properties": {
+          "assunto": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Assunto"
+          },
+          "dificuldade": {
+            "type": "string",
+            "enum": [
+              "facil",
+              "medio",
+              "dificil"
+            ],
+            "title": "Dificuldade",
+            "default": "medio"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "multiplaEscolha",
+              "certoErrado"
+            ],
+            "title": "Tipo",
+            "default": "multiplaEscolha"
+          },
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          },
+          "usarEdital": {
+            "type": "boolean",
+            "title": "Usaredital",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "assunto"
+        ],
+        "title": "ConfiguracaoCaderno"
+      },
+      "Correcao": {
+        "properties": {
+          "questaoId": {
+            "type": "string",
+            "title": "Questaoid"
+          },
+          "resposta": {
+            "type": "integer",
+            "title": "Resposta"
+          },
+          "gabarito": {
+            "type": "integer",
+            "title": "Gabarito"
+          },
+          "acertou": {
+            "type": "boolean",
+            "title": "Acertou"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questaoId",
+          "resposta",
+          "gabarito",
+          "acertou"
+        ],
+        "title": "Correcao"
+      },
+      "DiaPlano": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemPlano"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "itens"
+        ],
+        "title": "DiaPlano"
+      },
       "Disciplina": {
         "properties": {
           "nome": {
@@ -601,6 +1362,24 @@
         ],
         "title": "Edital"
       },
+      "Fonte": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "title": "Arquivo"
+          },
+          "pagina": {
+            "type": "integer",
+            "title": "Pagina"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "pagina"
+        ],
+        "title": "Fonte"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -631,6 +1410,34 @@
           "trechos"
         ],
         "title": "ItemMaterial"
+      },
+      "ItemPlano": {
+        "properties": {
+          "topico": {
+            "type": "string",
+            "title": "Topico"
+          },
+          "atividade": {
+            "type": "string",
+            "enum": [
+              "estudo",
+              "revisao",
+              "questoes"
+            ],
+            "title": "Atividade"
+          },
+          "minutos": {
+            "type": "integer",
+            "title": "Minutos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topico",
+          "atividade",
+          "minutos"
+        ],
+        "title": "ItemPlano"
       },
       "Modulo": {
         "properties": {
@@ -742,6 +1549,73 @@
         ],
         "title": "PedidoChat"
       },
+      "PedidoCriarCaderno": {
+        "properties": {
+          "assunto": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Assunto"
+          },
+          "dificuldade": {
+            "type": "string",
+            "enum": [
+              "facil",
+              "medio",
+              "dificil"
+            ],
+            "title": "Dificuldade",
+            "default": "medio"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "multiplaEscolha",
+              "certoErrado"
+            ],
+            "title": "Tipo",
+            "default": "multiplaEscolha"
+          },
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          },
+          "usarEdital": {
+            "type": "boolean",
+            "title": "Usaredital",
+            "default": true
+          },
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Nome",
+            "default": ""
+          },
+          "quantidade": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assunto",
+          "quantidade"
+        ],
+        "title": "PedidoCriarCaderno"
+      },
       "PedidoExtracao": {
         "properties": {
           "cargo": {
@@ -756,6 +1630,21 @@
           "cargo"
         ],
         "title": "PedidoExtracao"
+      },
+      "PedidoMaisQuestoes": {
+        "properties": {
+          "quantidade": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantidade"
+        ],
+        "title": "PedidoMaisQuestoes"
       },
       "PedidoManual": {
         "properties": {
@@ -808,6 +1697,295 @@
           "disciplinas"
         ],
         "title": "PedidoManual"
+      },
+      "PedidoPlano": {
+        "properties": {
+          "horasSemana": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Horassemana"
+          },
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "dificuldades": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Dificuldades",
+            "default": ""
+          },
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          },
+          "usarEdital": {
+            "type": "boolean",
+            "title": "Usaredital",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "horasSemana"
+        ],
+        "title": "PedidoPlano"
+      },
+      "PedidoRenomear": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "PedidoRenomear"
+      },
+      "PedidoResposta": {
+        "properties": {
+          "alternativa": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Alternativa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alternativa"
+        ],
+        "title": "PedidoResposta"
+      },
+      "PedidoResumo": {
+        "properties": {
+          "assunto": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Assunto"
+          },
+          "estilo": {
+            "type": "string",
+            "enum": [
+              "esquematico",
+              "topicos",
+              "detalhado"
+            ],
+            "title": "Estilo",
+            "default": "topicos"
+          },
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assunto"
+        ],
+        "title": "PedidoResumo"
+      },
+      "PedidoUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PedidoUrl"
+      },
+      "Plano": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "criadoEm": {
+            "type": "string",
+            "title": "Criadoem"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "edital",
+              "materiais"
+            ],
+            "title": "Origem"
+          },
+          "dataProva": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataprova"
+          },
+          "horasSemana": {
+            "type": "integer",
+            "title": "Horassemana"
+          },
+          "semanas": {
+            "items": {
+              "$ref": "#/components/schemas/SemanaPlano"
+            },
+            "type": "array",
+            "title": "Semanas"
+          },
+          "revisoes": {
+            "items": {
+              "$ref": "#/components/schemas/Revisao"
+            },
+            "type": "array",
+            "title": "Revisoes"
+          },
+          "dicas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dicas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "criadoEm",
+          "origem",
+          "dataProva",
+          "horasSemana",
+          "semanas",
+          "revisoes",
+          "dicas"
+        ],
+        "title": "Plano"
+      },
+      "QuestaoCaderno": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "enunciado": {
+            "type": "string",
+            "title": "Enunciado"
+          },
+          "alternativas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alternativas"
+          },
+          "gabarito": {
+            "type": "integer",
+            "title": "Gabarito"
+          },
+          "dica": {
+            "type": "string",
+            "title": "Dica"
+          },
+          "resolucao": {
+            "type": "string",
+            "title": "Resolucao"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/Fonte"
+            },
+            "type": "array",
+            "title": "Fontes"
+          },
+          "resposta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta"
+          },
+          "acertou": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acertou"
+          },
+          "respondidaEm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respondidaem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "enunciado",
+          "alternativas",
+          "gabarito",
+          "dica",
+          "resolucao",
+          "fontes"
+        ],
+        "title": "QuestaoCaderno"
       },
       "RespostaChat": {
         "properties": {
@@ -894,6 +2072,24 @@
         ],
         "title": "RespostaHealth"
       },
+      "RespostaRemocaoMaterial": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "title": "Arquivo"
+          },
+          "trechosRemovidos": {
+            "type": "integer",
+            "title": "Trechosremovidos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "trechosRemovidos"
+        ],
+        "title": "RespostaRemocaoMaterial"
+      },
       "RespostaUploadEdital": {
         "properties": {
           "tipo": {
@@ -950,6 +2146,110 @@
         ],
         "title": "ResultadoExtracao"
       },
+      "Resumo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "assunto": {
+            "type": "string",
+            "title": "Assunto"
+          },
+          "estilo": {
+            "type": "string",
+            "enum": [
+              "esquematico",
+              "topicos",
+              "detalhado"
+            ],
+            "title": "Estilo"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "secoes": {
+            "items": {
+              "$ref": "#/components/schemas/Secao"
+            },
+            "type": "array",
+            "title": "Secoes"
+          },
+          "criadoEm": {
+            "type": "string",
+            "title": "Criadoem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "assunto",
+          "estilo",
+          "titulo",
+          "secoes",
+          "criadoEm"
+        ],
+        "title": "Resumo"
+      },
+      "ResumoCaderno": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "configuracao": {
+            "$ref": "#/components/schemas/ConfiguracaoCaderno"
+          },
+          "banca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banca"
+          },
+          "criadoEm": {
+            "type": "string",
+            "title": "Criadoem"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "title": "Atualizadoem"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "respondidas": {
+            "type": "integer",
+            "title": "Respondidas",
+            "default": 0
+          },
+          "acertos": {
+            "type": "integer",
+            "title": "Acertos",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "configuracao",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "title": "ResumoCaderno"
+      },
       "ResumoEdital": {
         "properties": {
           "banca": {
@@ -999,6 +2299,94 @@
           "cargos"
         ],
         "title": "ResumoEdital"
+      },
+      "Revisao": {
+        "properties": {
+          "topico": {
+            "type": "string",
+            "title": "Topico"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topico",
+          "dia"
+        ],
+        "title": "Revisao"
+      },
+      "Secao": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "conteudo": {
+            "type": "string",
+            "title": "Conteudo"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/Fonte"
+            },
+            "type": "array",
+            "title": "Fontes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "conteudo",
+          "fontes"
+        ],
+        "title": "Secao"
+      },
+      "SemanaPlano": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Inicio"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date",
+            "title": "Fim"
+          },
+          "foco": {
+            "type": "string",
+            "title": "Foco"
+          },
+          "totalMinutos": {
+            "type": "integer",
+            "title": "Totalminutos"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaPlano"
+            },
+            "type": "array",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "inicio",
+          "fim",
+          "foco",
+          "totalMinutos",
+          "dias"
+        ],
+        "title": "SemanaPlano"
       },
       "ValidationError": {
         "properties": {

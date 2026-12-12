@@ -1,0 +1,106 @@
+import { useQuery } from '@tanstack/react-query';
+import {
+  cabecalhoUsuario,
+  clienteApi,
+  TIMEOUT_CHAT_MS,
+  TIMEOUT_CONSULTA_MS,
+  extrairErro,
+  type Resultado,
+} from '../../shared/api/cliente';
+import { chamar, erroDeRede, sinal } from '../../shared/api/requisicao';
+import type { Caderno, Correcao, ResumoCaderno } from '../../shared/api/tipos';
+import type { BaseConversa } from '../../shared/lib/conversas';
+import type { ConfiguracaoProva } from './prova';
+
+export const chaveCadernos = (usuario: string) => ['cadernos', usuario] as const;
+export const chaveCaderno = (usuario: string, id: string) => ['cadernos', usuario, id] as const;
+
+export function useCadernos(usuario: string) {
+  return useQuery<ResumoCaderno[], Error>({
+    queryKey: chaveCadernos(usuario),
+    queryFn: async () => {
+      const r = await chamar(() =>
+        clienteApi.GET('/cadernos', { params: { header: cabecalhoUsuario() }, signal: sinal(undefined, TIMEOUT_CONSULTA_MS) }),
+      );
+      if (!r.ok) throw new Error(r.erro);
+      return r.dados;
+    },
+  });
+}
+
+export function useCaderno(usuario: string, id: string) {
+  return useQuery<Caderno, Error>({
+    queryKey: chaveCaderno(usuario, id),
+    queryFn: async () => {
+      const r = await chamar(() =>
+        clienteApi.GET('/cadernos/{cadernoId}', {
+          params: { header: cabecalhoUsuario(), path: { cadernoId: id } },
+          signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+        }),
+      );
+      if (!r.ok) throw new Error(r.erro);
+      return r.dados;
+    },
+  });
+}
+
+export function criarCaderno(
+  base: BaseConversa,
+  configuracao: ConfiguracaoProva,
+  cancelar: AbortSignal,
+): Promise<Resultado<Caderno>> {
+  return chamar(
+    () =>
+      clienteApi.POST('/cadernos', {
+        params: { header: cabecalhoUsuario() },
+        body: { ...configuracao, materiais: base.materiais, usarEdital: base.usarEdital },
+        signal: sinal(cancelar, TIMEOUT_CHAT_MS),
+      }),
+    cancelar,
+  );
+}
+
+export function gerarMaisQuestoes(id: string, quantidade: number, cancelar: AbortSignal): Promise<Resultado<Caderno>> {
+  return chamar(
+    () =>
+      clienteApi.POST('/cadernos/{cadernoId}/questoes', {
+        params: { header: cabecalhoUsuario(), path: { cadernoId: id } },
+        body: { quantidade },
+        signal: sinal(cancelar, TIMEOUT_CHAT_MS),
+      }),
+    cancelar,
+  );
+}
+
+export function responderQuestao(id: string, questaoId: string, alternativa: number): Promise<Resultado<Correcao>> {
+  return chamar(() =>
+    clienteApi.POST('/cadernos/{cadernoId}/questoes/{questaoId}/resposta', {
+      params: { header: cabecalhoUsuario(), path: { cadernoId: id, questaoId } },
+      body: { alternativa },
+      signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+    }),
+  );
+}
+
+export function renomearCaderno(id: string, nome: string): Promise<Resultado<ResumoCaderno>> {
+  return chamar(() =>
+    clienteApi.PATCH('/cadernos/{cadernoId}', {
+      params: { header: cabecalhoUsuario(), path: { cadernoId: id } },
+      body: { nome },
+      signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+    }),
+  );
+}
+
+export async function apagarCaderno(id: string): Promise<Resultado<null>> {
+  try {
+    const { error, response } = await clienteApi.DELETE('/cadernos/{cadernoId}', {
+      params: { header: cabecalhoUsuario(), path: { cadernoId: id } },
+      signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+    });
+    if (error || !response.ok) return { ok: false, erro: extrairErro(error, response.status) };
+    return { ok: true, dados: null };
+  } catch (erro) {
+    return { ok: false, erro: erroDeRede(erro, false) };
+  }
+}

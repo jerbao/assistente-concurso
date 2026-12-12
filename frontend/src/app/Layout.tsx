@@ -155,7 +155,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </>
             ) : (
               <span className="faixa-item suave">
-                Nenhum edital cadastrado ainda. <Link to="/materiais">Enviar edital em Materiais →</Link>
+                Estudando para concurso? <Link to="/materiais">Cadastre o edital em Materiais →</Link>
               </span>
             )}
           </div>
