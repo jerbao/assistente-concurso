@@ -26,6 +26,7 @@ Cuida de toda a entrada, estruturação, indexação e busca de documentos: **ed
 - `leitura.py`: lê PDF, ignora sumário e localiza páginas gerais + anexo de conteúdo programático.
 - `extracao.py`: extração em 2 etapas com saída estruturada (`extrairResumo` → cargos/banca/data; `extrairCargo` → disciplinas e tópicos do cargo escolhido). Delimita o texto com `<<<EDITAL ... EDITAL>>>` e descarta tópicos que disparem `seguranca.material.contemInjecao`.
 - `repositorio.py`: salva/carrega `editais` e `rascunhos_edital` em `DATA_DIR/estudo.db` (SQLite), indexados por `usuarioId`. Confirmar o edital apaga o rascunho.
+- `download.py`: `baixarPdf(url)` baixa o PDF de um link do usuário com proteção contra SSRF: só `https` na porta 443, sem credenciais, recusa endereços locais/privados/reservados (inclusive `169.254.169.254`) e **conecta no IP já validado** (com `Host` e SNI originais, contra DNS rebinding). No máximo 3 redirecionamentos (cada destino é revalidado), 15 s no total, 10 MB lidos em pedaços e conteúdo começando com `%PDF`. Erros viram `ErroDownload` com o status HTTP. Chamado só pela rota `POST /edital/url`, nunca por uma ferramenta do agente.
 - `manual.py`: plano B — interpreta texto livre (`Nome (questões): tópico 1; tópico 2`, uma disciplina por linha).
 - `exemplo.py`: `EDITAL_EXEMPLO` usado nos testes e no estado fixo da avaliação.
 

@@ -121,6 +121,7 @@ dependencies = [
     { name = "aiosqlite" },
     { name = "chromadb" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "langchain" },
     { name = "langchain-mcp-adapters" },
     { name = "langchain-openai" },
@@ -140,7 +141,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -151,6 +151,7 @@ requires-dist = [
     { name = "aiosqlite", specifier = ">=0.22,<1" },
     { name = "chromadb", specifier = ">=1.5,<2" },
     { name = "fastapi", specifier = ">=0.168,<1" },
+    { name = "httpx", specifier = ">=0.29,<1" },
     { name = "langchain", specifier = ">=1.6,<2" },
     { name = "langchain-mcp-adapters", specifier = ">=0.3,<1" },
     { name = "langchain-openai", specifier = ">=1.8,<2" },
@@ -170,7 +171,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = ">=0.29,<1" },
     { name = "pytest", specifier = ">=9,<10" },
     { name = "pytest-asyncio", specifier = ">=1.5,<2" },
     { name = "ruff", specifier = ">=0.15" },
