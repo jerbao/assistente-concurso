@@ -1,37 +1,82 @@
-import { Link } from 'react-router-dom';
-import { Icone } from '../../shared/components/Icone';
+import { useRef, useState } from 'react';
+import { useApp } from '../../app/AppContext';
+import type { Plano } from '../../shared/api/tipos';
 import { Botao } from '../../shared/components/UI';
 import { diasAte, formatarData } from '../../shared/lib/datas';
-import {
-  chaveItem,
-  formatarMinutos,
-  hojeIso,
-  NOMES_ATIVIDADE,
-  rotuloDia,
-  totalItens,
-  type PlanoGuardado,
-} from './plano';
+import { gravarGuardado, lerGuardado } from '../../shared/lib/guardados';
+import { useMudarPlano } from './api';
+import { CalendarioMes } from './CalendarioMes';
+import { DiaDetalhado } from './DiaDetalhado';
+import { ListaAssuntos } from './ListaAssuntos';
+import { PreferenciasPlano } from './PreferenciasPlano';
+import { blocosDeEstudo, hojeIso, minutosAgora, OBJETIVOS } from './plano';
 
-export function VistaPlano({
-  guardado,
-  aoAlternar,
-  aoRefazer,
-}: {
-  guardado: PlanoGuardado;
-  aoAlternar: (chave: string) => void;
-  aoRefazer: () => void;
-}) {
-  const { plano, feitos } = guardado;
+const TIPO_INICIO = 'plano-inicio-dia';
+/** Altura do cabeçalho fixo, para o dia não ficar escondido atrás dele. */
+const MARGEM_CABECALHO = 80;
+
+interface InicioDia {
+  data: string;
+  minutos: number;
+}
+
+/** Plano salvo: o dia escolhido em linha do tempo, o calendário do mês e os assuntos por prioridade. */
+export function VistaPlano({ plano, aoRefazer }: { plano: Plano; aoRefazer: () => void }) {
+  const { usuario, avisar } = useApp();
+  const mudar = useMudarPlano(usuario);
   const hoje = hojeIso();
-  const total = totalItens(plano);
-  const prontos = feitos.length;
-  const fracao = total ? prontos / total : 0;
+  const [selecionado, setSelecionado] = useState(() =>
+    plano.dias.some((d) => d.data === hoje) ? hoje : (plano.dias.find((d) => d.data >= hoje)?.data ?? hoje),
+  );
+  const [ocupado, setOcupado] = useState(false);
+  const [inicio, setInicio] = useState<InicioDia | null>(() => {
+    const salvo = lerGuardado<InicioDia | null>(TIPO_INICIO, usuario, null);
+    return salvo?.data === hoje && typeof salvo.minutos === 'number' ? salvo : null;
+  });
+
+  const dia = plano.dias.find((d) => d.data === selecionado);
+  const futuros = plano.dias.filter((d) => d.data >= hoje && !d.folga);
+  const blocosRestantes = futuros.flatMap(blocosDeEstudo);
+  const feitosRestantes = blocosRestantes.filter((b) => b.feito).length;
   const diasProva = plano.dataProva ? diasAte(plano.dataProva) : null;
+  const objetivo = OBJETIVOS.find((o) => o.valor === plano.objetivo)?.nome ?? plano.objetivo;
+
+  async function executar(fazer: () => Promise<{ ok: boolean; erro?: string }>, sucesso?: string) {
+    if (ocupado) return;
+    setOcupado(true);
+    const resultado = await fazer();
+    setOcupado(false);
+    if (!resultado.ok) avisar(resultado.erro ?? 'Não consegui atualizar o plano.', 'alerta');
+    else if (sucesso) avisar(sucesso, 'certo');
+  }
+
+  const colunaDia = useRef<HTMLDivElement>(null);
+
+  /** No celular o calendário fica abaixo do dia: ao escolher uma data, volta para o dia escolhido. */
+  function escolherDia(data: string) {
+    setSelecionado(data);
+    const coluna = colunaDia.current;
+    const topo = coluna?.getBoundingClientRect().top ?? 0;
+    if (topo < 0) {
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: window.scrollY + topo - MARGEM_CABECALHO, behavior: suave ? 'smooth' : 'instant' });
+    }
+  }
+
+  function comecar() {
+    const novo = { data: hoje, minutos: minutosAgora() };
+    setInicio(novo);
+    gravarGuardado(TIPO_INICIO, usuario, novo);
+  }
 
   return (
     <div className="vista-plano">
-      <section className="cartao resumo-plano" aria-label="Resumo do plano">
-        <dl className="numeros-plano">
+      <section className="faixa-plano" aria-label="Resumo do plano">
+        <dl>
+          <div>
+            <dt>Objetivo</dt>
+            <dd>{objetivo}</dd>
+          </div>
           <div>
             <dt>Prova</dt>
             <dd>
@@ -44,110 +89,89 @@ export function VistaPlano({
             <dd>{plano.horasSemana}h por semana</dd>
           </div>
           <div>
-            <dt>Base</dt>
-            <dd>{plano.origem === 'edital' ? 'Edital' : 'Meus PDFs'}</dd>
+            <dt>Daqui para frente</dt>
+            <dd>
+              {feitosRestantes}/{blocosRestantes.length} <small>blocos feitos</small>
+            </dd>
           </div>
         </dl>
-        <div className="progresso-plano">
-          <div
-            className="barra-progresso"
-            role="progressbar"
-            aria-label="Itens feitos"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={prontos}
-          >
-            <div style={{ transform: `scaleX(${fracao})` }} />
-          </div>
-          <small>
-            {prontos} de {total} feitos
-          </small>
-        </div>
-        <div className="fila">
-          <Botao icone="refazer" onClick={aoRefazer}>
-            Novo plano
-          </Botao>
-          <Link className="botao" to="/questoes/novo">
-            <Icone nome="questoes" /> Fazer questões
-          </Link>
-        </div>
+        <Botao icone="refazer" onClick={aoRefazer}>
+          Refazer plano
+        </Botao>
       </section>
 
-      {plano.revisoes.length > 0 && (
-        <section className="cartao revisoes-plano" aria-labelledby="tituloRevisoes">
-          <h2 id="tituloRevisoes" className="titulo-etapa">
-            <Icone nome="repetir" /> Revisões pendentes
-          </h2>
-          <p className="nota sem-topo">Assuntos que você errou nas questões e já passaram do dia de revisar.</p>
-          <ul className="lista-revisoes">
-            {plano.revisoes.map((r) => (
-              <li key={r.topico}>
-                {r.topico} <small>desde {formatarData(r.dia)}</small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <ol className="semanas-plano">
-        {plano.semanas.map((semana) => (
-          <li key={semana.numero} className="cartao semana-plano">
-            <header>
-              <h2>
-                Semana {semana.numero}{' '}
-                <small>
-                  {formatarData(semana.inicio)} a {formatarData(semana.fim)}
-                </small>
-              </h2>
-              <span className="carga-semana">{formatarMinutos(semana.totalMinutos)}</span>
-            </header>
-            {semana.foco && <p className="foco-semana">{semana.foco}</p>}
-            <ol className="dias-plano">
-              {semana.dias.map((dia) => {
-                const rotulo = rotuloDia(dia.data);
-                const ehHoje = dia.data === hoje;
-                return (
-                  <li key={dia.data} className={`dia-plano${ehHoje ? ' hoje' : ''}`} aria-current={ehHoje ? 'date' : undefined}>
-                    <div className="dia-rotulo">
-                      <strong>{ehHoje ? 'Hoje' : rotulo.semana}</strong>
-                      <small>{rotulo.data}</small>
-                    </div>
-                    <ul className="itens-dia">
-                      {dia.itens.map((item, i) => {
-                        const chave = chaveItem(dia.data, i);
-                        const feito = feitos.includes(chave);
-                        return (
-                          <li key={chave} className={feito ? 'feito' : undefined}>
-                            <label>
-                              <input type="checkbox" checked={feito} onChange={() => aoAlternar(chave)} />
-                              <span className="topico-item">{item.topico}</span>
-                              <span className={`atividade ${item.atividade}`}>{NOMES_ATIVIDADE[item.atividade]}</span>
-                              <span className="minutos-item">{formatarMinutos(item.minutos)}</span>
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ol>
-          </li>
-        ))}
-      </ol>
-
-      {plano.dicas.length > 0 && (
-        <section className="cartao dicas-plano" aria-labelledby="tituloDicas">
-          <h2 id="tituloDicas" className="titulo-etapa">
-            Dicas
-          </h2>
-          <ul>
-            {plano.dicas.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="grade-plano">
+        <div className="coluna-dia" ref={colunaDia}>
+          {dia ? (
+            <DiaDetalhado
+              key={dia.data}
+              dia={dia}
+              ehHoje={dia.data === hoje}
+              futuro={dia.data > hoje}
+              folgaMarcada={(plano.folgas ?? []).includes(dia.data)}
+              assuntos={plano.assuntos}
+              minutosHoje={plano.minutosHoje ?? null}
+              inicio={dia.data === hoje && inicio ? inicio.minutos : null}
+              ocupado={ocupado}
+              aoComecar={comecar}
+              aoFolga={(folga) =>
+                void executar(
+                  () => mudar.folga(dia.data, folga),
+                  folga ? 'Folga marcada. O plano seguiu para os próximos dias.' : 'Folga desfeita.',
+                )
+              }
+              aoTempoHoje={(minutos) => void executar(() => mudar.tempoHoje(minutos), 'Dia de hoje refeito.')}
+              aoMarcar={(bloco, feito, avaliacao) =>
+                void executar(
+                  () => mudar.marcar(bloco.id, feito, avaliacao),
+                  avaliacao === 'dificil' ? 'Anotado: os próximos dias trazem mais revisão desse assunto.' : undefined,
+                )
+              }
+            />
+          ) : (
+            <section className="cartao">
+              <p className="dia-vazio">Este dia está fora do plano.</p>
+            </section>
+          )}
+          <PreferenciasPlano
+            observacoes={plano.observacoes ?? ''}
+            preferencias={plano.preferencias}
+            ocupado={ocupado}
+            aoMudar={(preferencias) =>
+              void executar(() => mudar.preferencias(preferencias), 'Plano refeito com o novo ajuste.')
+            }
+          />
+          {plano.dicas && plano.dicas.length > 0 && (
+            <section className="cartao dicas-plano" aria-labelledby="tituloDicas">
+              <h2 id="tituloDicas">Dicas</h2>
+              <ul>
+                {plano.dicas.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        <aside className="coluna-lado" aria-label="Calendário e prioridades">
+          <CalendarioMes
+            dias={plano.dias}
+            hoje={hoje}
+            selecionado={selecionado}
+            dataProva={plano.dataProva}
+            aoEscolher={escolherDia}
+          />
+          <ListaAssuntos
+            assuntos={plano.assuntos}
+            ocupado={ocupado}
+            aoFixar={(assunto, fixado) =>
+              void executar(
+                () => mudar.fixar(assunto.id, fixado),
+                fixado ? `${assunto.nome} fixado no topo.` : `${assunto.nome} voltou à ordem normal.`,
+              )
+            }
+          />
+        </aside>
+      </div>
     </div>
   );
 }
