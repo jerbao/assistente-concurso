@@ -696,6 +696,11 @@ export interface components {
             /** Materiais */
             materiais?: string[] | null;
             /**
+             * Usarleis
+             * @default false
+             */
+            usarLeis: boolean;
+            /**
              * Usaredital
              * @default true
              */
@@ -716,6 +721,11 @@ export interface components {
         PedidoChat: {
             /** Materiais */
             materiais?: string[] | null;
+            /**
+             * Usarleis
+             * @default false
+             */
+            usarLeis: boolean;
             /**
              * Usaredital
              * @default true

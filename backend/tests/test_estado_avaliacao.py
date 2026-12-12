@@ -20,18 +20,12 @@ def test_recria_progresso_igual_a_cada_caso(tmp_path, monkeypatch):
     assert progresso.revisoesPendentes("avaliacao", hoje)
 
 
-def test_indexa_so_material_que_falta(monkeypatch, tmp_path):
-    (tmp_path / "a.pdf").write_bytes(b"x")
-    (tmp_path / "b.pdf").write_bytes(b"x")
-    indexados = []
-    monkeypatch.setattr(estado, "PASTA_MATERIAL", tmp_path)
-    monkeypatch.setattr(estado, "jaIndexado", lambda usuarioId, arquivo: arquivo == "a.pdf")
-    monkeypatch.setattr(estado.material, "indexarPdf", lambda usuarioId, caminho: indexados.append(caminho.name) or 3)
-
-    total = estado.prepararMaterial("avaliacao")
-
-    assert indexados == ["b.pdf"]
-    assert total == 3
+def test_avaliacao_prepara_base_compartilhada(monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(estado.edital, "salvarEdital", lambda *_: None)
+    monkeypatch.setattr(estado.material, "prepararLeisBase", lambda: chamadas.append("base"))
+    estado.prepararBase("avaliacao")
+    assert chamadas == ["base"]
 
 
 def test_conversa_nova_a_cada_execucao():

@@ -8,11 +8,15 @@ class Escopo:
     # None = todos os materiais do estudante; tupla vazia = nenhum.
     arquivos: tuple[str, ...] | None = None
     usarEdital: bool = True
+    usarLeis: bool = False
 
     def argumentosFixos(self, nomeFerramenta: str) -> dict:
         """Argumentos que o sistema injeta na ferramenta; o modelo não os vê nem pode trocá-los."""
-        if nomeFerramenta == "buscarNoMaterial" and self.arquivos is not None:
-            return {"arquivos": list(self.arquivos)}
+        if nomeFerramenta == "buscarNoMaterial":
+            fixos = {"arquivos": list(self.arquivos)} if self.arquivos is not None else {}
+            if self.usarLeis:
+                fixos["usarLeis"] = True
+            return fixos
         if nomeFerramenta == "listarTopicos" and not self.usarEdital:
             return {"usarEdital": False}
         return {}

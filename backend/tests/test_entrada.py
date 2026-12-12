@@ -1,5 +1,6 @@
 from langchain_core.messages import AIMessage, HumanMessage
 
+from assistente.estudo.escopo import Escopo
 from assistente.seguranca import entrada
 from tests.conftest import ModeloFalso
 
@@ -148,5 +149,5 @@ def test_materiais_da_base_respeita_escopo(monkeypatch):
         lambda usuarioId: [{"arquivo": "a.pdf", "trechos": 1}, {"arquivo": "b.pdf", "trechos": 2}],
     )
     assert entrada.materiaisDaBase("u", None) == ["a.pdf", "b.pdf"]
-    assert entrada.materiaisDaBase("u", ("b.pdf",)) == ["b.pdf"]
-    assert entrada.materiaisDaBase("u", ()) == []
+    assert entrada.materiaisDaBase("u", Escopo(arquivos=("b.pdf",))) == ["b.pdf"]
+    assert entrada.materiaisDaBase("u", Escopo(arquivos=())) == []

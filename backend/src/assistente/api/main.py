@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import tempfile
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -39,7 +40,17 @@ LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
-    yield
+    async def carregarLeis():
+        try:
+            await asyncio.to_thread(material.prepararLeisBase)
+        except Exception:
+            logging.getLogger(__name__).exception("Falha ao indexar as leis base")
+
+    tarefa = asyncio.create_task(carregarLeis())
+    try:
+        yield
+    finally:
+        await tarefa
     await asyncio.to_thread(observabilidade.descarregar)
 
 
@@ -81,6 +92,8 @@ async def enviarMaterial(
             status_code=413,
             detail="Arquivo excede o limite de 10 MB.",
         )
+    if not conteudo.startswith(b"%PDF"):
+        raise HTTPException(status_code=422, detail="O arquivo enviado precisa ser um PDF.")
     sufixo = Path(arquivo.filename or "documento.pdf").suffix or ".pdf"
     caminhoTemporario = None
     try:

@@ -25,6 +25,7 @@ from assistente.estudo.escopo import Escopo
 from assistente.ferramentas import cliente as ferramentas
 from assistente.infra import config, memoria, observabilidade
 from assistente.seguranca import entrada, saida
+from assistente.seguranca.pii import mascararPII
 
 NOME = "workflow"
 LIMITE_PASSOS = 25
@@ -447,10 +448,11 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
 
 
 async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Escopo | None = None) -> Resposta:
+    mensagem = mascararPII(mensagem)
     checkpointer = await obterMemoria()
     threadId = threadIdUsuario(usuarioId, conversaId)
     historico = await memoria.lerHistorico(checkpointer, threadId)
-    materiaisBase = entrada.materiaisDaBase(usuarioId, escopo.arquivos if escopo else None)
+    materiaisBase = entrada.materiaisDaBase(usuarioId, escopo)
     statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico), materiaisBase)
     if statusEntrada != "permitido":
         return Resposta(

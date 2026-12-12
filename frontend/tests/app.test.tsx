@@ -17,6 +17,7 @@ describe('segurança do markdown (react-markdown)', () => {
 
 describe('conversas e resumo de base', () => {
   it('formata resumo de base conforme seleção', () => {
+    expect(resumoBase({ usarEdital: false, usarLeis: true, materiais: [] })).toBe('leis base');
     expect(resumoBase({ usarEdital: true, materiais: [] })).toBe('edital');
     expect(resumoBase({ usarEdital: true, materiais: ['cf.pdf'] })).toBe('edital + cf.pdf');
     expect(resumoBase({ usarEdital: false, materiais: ['a.pdf', 'b.pdf'] })).toBe('2 materiais');
