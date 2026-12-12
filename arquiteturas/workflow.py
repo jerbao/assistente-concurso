@@ -127,6 +127,12 @@ async def obterMemoria():
     return MEMORIA_CACHE
 
 
+def mensagensRecentesUsuario(mensagens: list[BaseMessage], quantidade: int = 2) -> str:
+    """Últimas falas do estudante: na correção, a questão costuma estar na fala anterior à resposta."""
+    falas = [extrairTexto(m.content) for m in mensagens if isinstance(m, HumanMessage)]
+    return " ".join(falas[-quantidade:])
+
+
 def ultimaMensagemUsuario(mensagens: list[BaseMessage]) -> str:
     for mensagem in reversed(mensagens):
         if isinstance(mensagem, HumanMessage):
@@ -219,7 +225,8 @@ def construirGrafo(
         return {"rascunho": extrairTexto(resposta.content)}
 
     async def buscarMaterial(estado: EstadoWorkflow, config: RunnableConfig):
-        consulta = estado["topico"].strip() or ultimaMensagemUsuario(estado["mensagens"])
+        # A mensagem entra junto do tópico para a busca achar artigos citados ("art. 1º da CF").
+        consulta = f"{estado['topico'].strip()} {mensagensRecentesUsuario(estado['mensagens'])}".strip()
         bruto = await chamarFerramenta(mapaFerramentas, "buscarNoMaterial", {"consulta": consulta}, config)
         texto = extrairTexto(bruto)
         mensagemFerramenta = ToolMessage(
@@ -433,10 +440,12 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
 
 
 async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
-    statusEntrada = await entrada.verificarEntrada(mensagem, conversaId)
+    checkpointer = await obterMemoria()
+    historico = await memoria.lerHistorico(checkpointer, conversaId)
+    statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
     if statusEntrada != "permitido":
         return Resposta(
-            texto="Pedido bloqueado pelo guardrail de entrada.",
+            texto=entrada.mensagemBloqueio(statusEntrada),
             bloqueio=statusEntrada,
         )
     configuracao = {
@@ -446,7 +455,6 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
     }
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId)
     modelo = config.criarModelo()
-    checkpointer = await obterMemoria()
     grafo = construirGrafo(modelo, todasFerramentas, checkpointer)
     resultado = await grafo.ainvoke(
         {

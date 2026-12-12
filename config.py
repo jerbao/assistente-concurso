@@ -12,10 +12,12 @@ load_dotenv()
 MODELO = os.getenv("MODELO") or "openrouter:google/gemma-4-26b-a4b-it"
 MODELO_EMBEDDING = os.getenv("MODELO_EMBEDDING") or "openai:openai/text-embedding-3-small"
 PASTA_DADOS = Path(__file__).parent / "dados"
+# Teto de saída por chamada: corta laços de repetição do modelo, que podem gerar 100 mil+ tokens.
+MAX_TOKENS_SAIDA = int(os.getenv("MAX_TOKENS_SAIDA") or 4096)
 
 
-def criarModelo() -> BaseChatModel:
-    return init_chat_model(MODELO, temperature=0)
+def criarModelo(maxTokens: int = MAX_TOKENS_SAIDA) -> BaseChatModel:
+    return init_chat_model(MODELO, temperature=0, max_tokens=maxTokens)
 
 
 def criarEmbeddings() -> Embeddings:

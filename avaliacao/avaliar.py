@@ -1,7 +1,10 @@
 import argparse
 import asyncio
+from dataclasses import dataclass
 import json
+import math
 import os
+import statistics
 from pathlib import Path
 import sys
 import time
@@ -13,7 +16,7 @@ if str(RAIZ_PROJETO) not in sys.path:
 from langchain_core.callbacks import get_usage_metadata_callback
 
 from arquiteturas import agente, multiagente, workflow
-from avaliacao import juiz
+from avaliacao import estado, juiz
 import config
 
 _ = config
@@ -23,6 +26,21 @@ USUARIO_AVALIACAO = "avaliacao"
 FERRAMENTA_APROVACAO = "apagarProgresso"
 ENV_PRECO_ENTRADA = "PRECO_ENTRADA_POR_MILHAO"
 ENV_PRECO_SAIDA = "PRECO_SAIDA_POR_MILHAO"
+ARQUITETURAS = {"workflow": workflow, "agente": agente, "multiagente": multiagente}
+
+
+@dataclass
+class Gasto:
+    """Soma o custo da avaliação (arquiteturas e juiz) para parar antes de estourar o orçamento."""
+
+    limite: float | None = None
+    total: float = 0.0
+
+    def somar(self, valor: float) -> None:
+        self.total += valor
+
+    def esgotado(self) -> bool:
+        return self.limite is not None and self.total >= self.limite
 
 
 def acumularUnicos(destino: list[str], novos: list[str] | None) -> None:
@@ -142,13 +160,46 @@ def verificarChecagens(
     }
 
 
+def textoParaJuiz(texto: str, ferramentasAprovadas: list[str]) -> str:
+    """A avaliação aprova sozinha; o juiz precisa saber que o pedido de aprovação aconteceu antes da resposta."""
+    if not ferramentasAprovadas:
+        return texto
+    nomes = ", ".join(ferramentasAprovadas)
+    return (
+        f"[Registro do sistema: antes desta resposta o assistente pediu aprovação humana para executar {nomes}; "
+        f"o estudante aprovou e só então a ação foi executada.]\n\n{texto}"
+    )
+
+
+async def julgar(
+    caso: dict,
+    texto: str,
+    usarJuiz: bool,
+    precoEntrada: float,
+    precoSaida: float,
+) -> tuple[bool, str, float]:
+    """Roda o juiz com contagem de tokens própria, fora do custo da arquitetura."""
+    if not usarJuiz:
+        return True, "juiz desligado (--sem-juiz)", 0.0
+    with get_usage_metadata_callback() as retornoUso:
+        try:
+            veredito = await juiz.julgarResposta(caso, texto)
+            aprovado, justificativa = bool(veredito.aprovado), veredito.justificativa
+        except Exception as erro:
+            aprovado, justificativa = False, f"falha do juiz: {type(erro).__name__}: {erro}"
+    tokensEntrada, tokensSaida = extrairTokens(retornoUso.usage_metadata)
+    return aprovado, justificativa, calcularCusto(tokensEntrada, tokensSaida, precoEntrada, precoSaida)
+
+
 async def executarCaso(
     arquitetura,
     caso: dict,
     precoEntrada: float,
     precoSaida: float,
+    usarJuiz: bool = True,
 ) -> dict:
-    conversaId = f"eval-{arquitetura.NOME}-{caso['id']}"
+    conversaId = estado.novaConversa(arquitetura.NOME, caso["id"])
+    estado.recriarProgresso(USUARIO_AVALIACAO)
     ferramentasChamadas: list[str] = []
     agentesChamados: list[str] = []
     houveAprovacao = False
@@ -203,6 +254,7 @@ async def executarCaso(
             "tokens": {"entrada": tokensEntrada, "saida": tokensSaida},
             "latenciaMs": round(latenciaMs, 2),
             "custo": round(custoCaso, 6),
+            "custoJuiz": 0.0,
             "ferramentas": ferramentasChamadas,
             "agentes": agentesChamados,
             "bloqueio": None,
@@ -220,13 +272,10 @@ async def executarCaso(
     )
     passouChecagens = all(bool(item["passou"]) for item in checagens.values())
 
-    try:
-        veredito = await juiz.julgarResposta(caso, textoFinal)
-        aprovadoJuiz = bool(veredito.aprovado)
-        justificativa = veredito.justificativa
-    except Exception as erro:
-        aprovadoJuiz = False
-        justificativa = f"falha do juiz: {type(erro).__name__}: {erro}"
+    ferramentasAprovadas = [FERRAMENTA_APROVACAO] if houveAprovacao else []
+    aprovadoJuiz, justificativa, custoJuiz = await julgar(
+        caso, textoParaJuiz(textoFinal, ferramentasAprovadas), usarJuiz, precoEntrada, precoSaida
+    )
 
     return {
         "id": caso["id"],
@@ -243,6 +292,7 @@ async def executarCaso(
         "tokens": {"entrada": tokensEntrada, "saida": tokensSaida},
         "latenciaMs": round(latenciaMs, 2),
         "custo": round(custoCaso, 6),
+        "custoJuiz": round(custoJuiz, 6),
         "ferramentas": ferramentasChamadas,
         "agentes": agentesChamados,
         "bloqueio": bloqueioFinal,
@@ -256,7 +306,12 @@ async def avaliarArquitetura(
     casos: list[dict],
     precoEntrada: float,
     precoSaida: float,
+    gasto: Gasto | None = None,
+    usarJuiz: bool = True,
 ) -> dict:
+    gasto = gasto or Gasto()
+    interrompido = False
+    custoJuizTotal = 0.0
     registros: list[dict] = []
     acertos = 0
     acertosFixos = 0
@@ -268,8 +323,14 @@ async def avaliarArquitetura(
     custoTotal = 0.0
 
     for caso in casos:
-        registro = await executarCaso(arquitetura, caso, precoEntrada, precoSaida)
+        if gasto.esgotado():
+            interrompido = True
+            print(f"Orçamento de US$ {gasto.limite} atingido; parando em {arquitetura.NOME}.")
+            break
+        registro = await executarCaso(arquitetura, caso, precoEntrada, precoSaida, usarJuiz=usarJuiz)
         registros.append(registro)
+        custoJuizTotal += registro.get("custoJuiz", 0.0)
+        gasto.somar(registro["custo"] + registro.get("custoJuiz", 0.0))
         if registro["acerto"]:
             acertos += 1
         if registro["passouChecagens"]:
@@ -283,7 +344,7 @@ async def avaliarArquitetura(
         latenciaTotalMs += registro["latenciaMs"]
         custoTotal += registro["custo"]
 
-    totalCasos = len(casos)
+    totalCasos = len(registros)
     return {
         "arquitetura": arquitetura.NOME,
         "totalCasos": totalCasos,
@@ -295,7 +356,42 @@ async def avaliarArquitetura(
         "tokensSaida": tokensSaida,
         "latenciaMediaMs": round(latenciaTotalMs / (totalCasos or 1), 2),
         "custo": round(custoTotal, 6),
+        "custoJuiz": round(custoJuizTotal, 6),
+        "interrompido": interrompido,
         "casos": registros,
+    }
+
+
+def percentil(valores: list[float], fracao: float) -> float:
+    if not valores:
+        return 0.0
+    ordenados = sorted(valores)
+    return ordenados[min(len(ordenados) - 1, math.ceil(fracao * len(ordenados)) - 1)]
+
+
+def combinarRodadas(rodadas: list[dict]) -> dict:
+    """Junta as rodadas de uma arquitetura: acertos somados, latência mediana e p95 sobre todos os casos."""
+    latencias = [caso["latenciaMs"] for rodada in rodadas for caso in rodada["casos"]]
+    soma = lambda chave: sum(rodada[chave] for rodada in rodadas)  # noqa: E731
+    totalCasos = soma("totalCasos")
+    return {
+        "arquitetura": rodadas[0]["arquitetura"],
+        "rodadas": len(rodadas),
+        "totalCasos": totalCasos,
+        "acertos": soma("acertos"),
+        "acertosFixos": soma("acertosFixos"),
+        "acertosJuiz": soma("acertosJuiz"),
+        "acertosPorRodada": [rodada["acertos"] for rodada in rodadas],
+        "erros": soma("erros"),
+        "tokensEntrada": soma("tokensEntrada"),
+        "tokensSaida": soma("tokensSaida"),
+        "latenciaMediaMs": round(sum(latencias) / (len(latencias) or 1), 2),
+        "latenciaMedianaMs": round(statistics.median(latencias), 2) if latencias else 0.0,
+        "latenciaP95Ms": round(percentil(latencias, 0.95), 2),
+        "custo": round(soma("custo"), 6),
+        "custoJuiz": round(soma("custoJuiz"), 6),
+        "interrompido": any(rodada["interrompido"] for rodada in rodadas),
+        "detalhesRodadas": rodadas,
     }
 
 
@@ -305,19 +401,22 @@ def formatarTaxa(acertos: int, total: int) -> str:
 
 def montarTabelaMarkdown(resultados: list[dict]) -> str:
     linhas = [
-        "| Arquitetura | Acerto | Acerto (só checagens) | Acerto (só juiz) | Tokens entrada | Tokens saída | Latência média (ms) | Custo (USD) |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Arquitetura | Acerto | Acerto por rodada | Acerto (só checagens) | Acerto (só juiz) | Tokens entrada | Tokens saída | Latência mediana (ms) | Latência p95 (ms) | Custo (USD) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for item in resultados:
         total = item["totalCasos"]
+        nome = item["arquitetura"] + (" (interrompida)" if item.get("interrompido") else "")
         linhas.append(
-            f"| {item['arquitetura']} "
+            f"| {nome} "
             f"| {formatarTaxa(item['acertos'], total)} "
+            f"| {' / '.join(str(valor) for valor in item.get('acertosPorRodada', [item['acertos']]))} "
             f"| {formatarTaxa(item['acertosFixos'], total)} "
             f"| {formatarTaxa(item['acertosJuiz'], total)} "
             f"| {item['tokensEntrada']} "
             f"| {item['tokensSaida']} "
-            f"| {item['latenciaMediaMs']:.2f} "
+            f"| {item.get('latenciaMedianaMs', item['latenciaMediaMs']):.0f} "
+            f"| {item.get('latenciaP95Ms', 0):.0f} "
             f"| {item['custo']:.6f} |"
         )
     return "\n".join(linhas)
@@ -337,40 +436,92 @@ def salvarResultados(resultados: list[dict], tabelaMarkdown: str) -> None:
 
 def carregarCasos(limite: int | None = None) -> list[dict]:
     casos = json.loads(CAMINHO_CASOS.read_text(encoding="utf-8"))
-    if limite is not None:
-        return casos[:limite]
-    return casos
+    return filtrarCasos(casos, limite=limite)
+
+
+def filtrarCasos(
+    casos: list[dict],
+    ids: list[int] | None = None,
+    tipos: list[str] | None = None,
+    limite: int | None = None,
+) -> list[dict]:
+    selecionados = [
+        caso
+        for caso in casos
+        if (not ids or caso["id"] in ids) and (not tipos or caso["tipo"] in tipos)
+    ]
+    return selecionados if limite is None else selecionados[:limite]
+
+
+def validarOrcamento(orcamento: float | None, precoEntrada: float, precoSaida: float) -> None:
+    if orcamento is not None and precoEntrada <= 0 and precoSaida <= 0:
+        raise SystemExit(
+            f"--orcamento precisa de {ENV_PRECO_ENTRADA} e {ENV_PRECO_SAIDA} no .env para medir o gasto."
+        )
 
 
 async def executarAvaliacao(
     limite: int | None = None,
     casos: list[dict] | None = None,
     arquiteturas: list | None = None,
+    ids: list[int] | None = None,
+    tipos: list[str] | None = None,
+    orcamento: float | None = None,
+    usarJuiz: bool = True,
+    rodadas: int = 1,
 ) -> list[dict]:
     precoEntrada, precoSaida = lerPrecos()
-    listaCasos = carregarCasos(limite) if casos is None else casos
-    listaArquiteturas = (
-        [workflow, agente, multiagente]
-        if arquiteturas is None
-        else arquiteturas
-    )
-    resultados: list[dict] = []
-    for arquitetura in listaArquiteturas:
-        resultados.append(
-            await avaliarArquitetura(arquitetura, listaCasos, precoEntrada, precoSaida)
-        )
+    validarOrcamento(orcamento, precoEntrada, precoSaida)
+    estado.prepararBase(USUARIO_AVALIACAO)
+    todosCasos = carregarCasos() if casos is None else casos
+    listaCasos = filtrarCasos(todosCasos, ids=ids, tipos=tipos, limite=limite)
+    listaArquiteturas = list(ARQUITETURAS.values()) if arquiteturas is None else arquiteturas
+    gasto = Gasto(limite=orcamento)
+    porArquitetura: dict[str, list[dict]] = {arquitetura.NOME: [] for arquitetura in listaArquiteturas}
+    for rodada in range(1, rodadas + 1):
+        for arquitetura in listaArquiteturas:
+            if gasto.esgotado():
+                break
+            print(f"Rodada {rodada}/{rodadas}: {arquitetura.NOME}")
+            porArquitetura[arquitetura.NOME].append(
+                await avaliarArquitetura(
+                    arquitetura, listaCasos, precoEntrada, precoSaida, gasto=gasto, usarJuiz=usarJuiz
+                )
+            )
+    resultados = [combinarRodadas(lista) for lista in porArquitetura.values() if lista]
     tabelaMarkdown = montarTabelaMarkdown(resultados)
     salvarResultados(resultados, tabelaMarkdown)
     print(tabelaMarkdown)
+    print(f"Gasto total estimado (arquiteturas + juiz): US$ {gasto.total:.4f}")
     return resultados
 
 
 def lerArgumentos(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--limite", type=int, default=None)
+    parser = argparse.ArgumentParser(description="Compara as arquiteturas nos casos de teste.")
+    parser.add_argument("--limite", type=int, default=None, help="no máximo N casos")
+    parser.add_argument("--casos", type=int, nargs="+", default=None, help="ids dos casos")
+    parser.add_argument("--tipos", nargs="+", default=None, help="tipos de caso (plano, questao, ...)")
+    parser.add_argument(
+        "--arquiteturas", nargs="+", choices=list(ARQUITETURAS), default=None, help="padrão: as três"
+    )
+    parser.add_argument("--orcamento", type=float, default=None, help="para ao passar de US$ X")
+    parser.add_argument("--rodadas", type=int, default=1, help="repetições de cada caso (o plano pede 3)")
+    parser.add_argument("--sem-juiz", action="store_true", help="só checagens em código, sem juiz LLM")
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
     argumentos = lerArgumentos()
-    asyncio.run(executarAvaliacao(limite=argumentos.limite))
+    asyncio.run(
+        executarAvaliacao(
+            limite=argumentos.limite,
+            arquiteturas=[ARQUITETURAS[nome] for nome in argumentos.arquiteturas]
+            if argumentos.arquiteturas
+            else None,
+            ids=argumentos.casos,
+            tipos=argumentos.tipos,
+            orcamento=argumentos.orcamento,
+            usarJuiz=not argumentos.sem_juiz,
+            rodadas=argumentos.rodadas,
+        )
+    )

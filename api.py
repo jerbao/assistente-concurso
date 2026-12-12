@@ -8,9 +8,9 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 
 import config
-import edital
 import material
 from arquiteturas import agente, multiagente, workflow
+from rotas_edital import processarEnvioEdital, roteador as roteadorEdital
 
 _ = config.PASTA_DADOS
 
@@ -23,6 +23,7 @@ ARQUITETURA = os.getenv("ARQUITETURA") or "agente"
 LIMITE_UPLOAD_BYTES = 10 * 1024 * 1024
 
 app = FastAPI(title="Assistente de Concurso")
+app.include_router(roteadorEdital)
 
 
 class PedidoChat(BaseModel):
@@ -69,12 +70,7 @@ async def enviarMaterial(
             temporario.write(conteudo)
             caminhoTemporario = Path(temporario.name)
         if tipo == "edital":
-            editalExtraido = edital.extrairEdital(caminhoTemporario)
-            edital.salvarEdital(usuarioId, editalExtraido)
-            return {
-                "tipo": "edital",
-                "edital": editalExtraido.model_dump(mode="json"),
-            }
+            return await processarEnvioEdital(usuarioId, caminhoTemporario)
         trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario)
         return {
             "tipo": "material",

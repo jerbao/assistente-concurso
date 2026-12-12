@@ -2,4 +2,4 @@
 .venv/
 dados/
 __pycache__/
-docs/
+docs/.pytest_cache/

@@ -451,10 +451,12 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
 
 
 async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
-    statusEntrada = await entrada.verificarEntrada(mensagem, conversaId)
+    checkpointer = await obterMemoria()
+    historico = await memoria.lerHistorico(checkpointer, conversaId)
+    statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
     if statusEntrada != "permitido":
         return Resposta(
-            texto="Pedido bloqueado pelo guardrail de entrada.",
+            texto=entrada.mensagemBloqueio(statusEntrada),
             bloqueio=statusEntrada,
         )
     configuracao = {
@@ -464,7 +466,6 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str) -> Resposta:
     }
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId)
     modelo = config.criarModelo()
-    checkpointer = await obterMemoria()
     grafo = construirGrafoSupervisor(modelo, todasFerramentas, checkpointer)
     resultado = await grafo.ainvoke(
         {
