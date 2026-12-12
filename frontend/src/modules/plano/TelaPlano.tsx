@@ -1,40 +1,45 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApp } from '../../app/AppContext';
-import { CabecalhoTela } from '../../shared/components/UI';
+import { Alerta, Botao, CabecalhoTela } from '../../shared/components/UI';
+import { chavePerfil, chavePlano, usePlano } from './api';
 import { NovoPlano } from './NovoPlano';
-import { alternarFeito, gravarPlano, lerPlano, type PlanoGuardado } from './plano';
 import { VistaPlano } from './VistaPlano';
 import './plano.css';
 
-/** Mostra o plano guardado; sem plano (ou ao refazer), abre o fluxo base -> configurar -> gerando. */
+/** Mostra o plano salvo no servidor; sem plano (ou ao refazer), abre base -> configurar -> gerando. */
 export function TelaPlano() {
-  const { usuario, avisar } = useApp();
-  const [guardado, setGuardado] = useState<PlanoGuardado | null>(() => lerPlano(usuario));
+  const { usuario } = useApp();
+  const cliente = useQueryClient();
+  const { data: plano, isPending, error, refetch } = usePlano(usuario);
   const [refazendo, setRefazendo] = useState(false);
-
-  function guardar(novo: PlanoGuardado) {
-    setGuardado(novo);
-    if (!gravarPlano(usuario, novo)) avisar('Não consegui guardar o plano neste navegador.', 'alerta');
-  }
 
   return (
     <div className="tela-plano">
       <CabecalhoTela
         sobre="Estudar"
         titulo="Plano de estudos"
-        texto="Um cronograma por semana e dia, a partir do edital ou dos seus PDFs."
+        texto="O que fazer em cada dia, em que ordem e por quê: teoria, questões, revisões e simulados."
       />
-      {guardado && !refazendo ? (
-        <VistaPlano
-          guardado={guardado}
-          aoAlternar={(chave) => guardar(alternarFeito(guardado, chave))}
-          aoRefazer={() => setRefazendo(true)}
-        />
+      {isPending ? (
+        <section className="cartao" aria-busy="true">
+          <p className="nota sem-topo">Carregando seu plano…</p>
+        </section>
+      ) : error ? (
+        <Alerta tipo="erro">
+          Não consegui abrir seu plano: {error.message}{' '}
+          <Botao variante="discreto" onClick={() => void refetch()}>
+            Tentar de novo
+          </Botao>
+        </Alerta>
+      ) : plano && !refazendo ? (
+        <VistaPlano plano={plano} aoRefazer={() => setRefazendo(true)} />
       ) : (
         <NovoPlano
-          aoCancelar={guardado ? () => setRefazendo(false) : undefined}
-          aoGerado={(plano) => {
-            guardar({ plano, feitos: [] });
+          aoCancelar={plano ? () => setRefazendo(false) : undefined}
+          aoGerado={(novo) => {
+            cliente.setQueryData(chavePlano(usuario), novo);
+            void cliente.invalidateQueries({ queryKey: chavePerfil(usuario) });
             setRefazendo(false);
             window.scrollTo({ top: 0 });
           }}

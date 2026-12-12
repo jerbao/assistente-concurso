@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
 import { useMateriais } from '../../shared/api/hooks';
 import { EtapaBase } from '../../shared/components/fluxo/EtapaBase';
 import { EtapaGerando, Passos } from '../../shared/components/fluxo/EtapaGerando';
 import { Alerta, Botao } from '../../shared/components/UI';
 import type { BaseConversa } from '../../shared/lib/conversas';
+import { baseDoPedido, lerPedidoDoPlano } from '../../shared/lib/pedidoDoPlano';
 import { gerarResumo } from './api';
 import { ESTILOS, guardarResumo, type EstiloResumo } from './resumos';
 
@@ -23,8 +24,10 @@ export function NovoResumo() {
   const navegar = useNavigate();
   const { data: materiais = [], isLoading, error } = useMateriais(usuario);
   const [etapa, setEtapa] = useState<Etapa>('base');
-  const [base, setBase] = useState<BaseConversa | null>(null);
-  const [assunto, setAssunto] = useState('');
+  const [busca] = useSearchParams();
+  const [pedido] = useState(() => lerPedidoDoPlano(busca));
+  const [base, setBase] = useState<BaseConversa | null>(() => baseDoPedido(pedido));
+  const [assunto, setAssunto] = useState(pedido?.assunto ?? '');
   const [estilo, setEstilo] = useState<EstiloResumo>('topicos');
   const [erro, setErro] = useState('');
   const cancelarRef = useRef<AbortController | null>(null);
