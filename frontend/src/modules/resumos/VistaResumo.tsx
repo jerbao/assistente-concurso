@@ -1,7 +1,7 @@
-import Markdown from 'react-markdown';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
+import { TextoRico } from '../../shared/components/TextoRico';
 import { Botao } from '../../shared/components/UI';
 import { apagarResumo, lerResumos, resumoEmTexto, rotuloEstilo } from './resumos';
 
@@ -70,9 +70,7 @@ export function VistaResumo() {
             </h3>
             <div className="conteudo-secao">
               {/* Texto do modelo vem de PDF: sem imagens remotas (beacon) e links só como texto. */}
-              <Markdown disallowedElements={['img', 'a']} unwrapDisallowed skipHtml>
-                {secao.conteudo}
-              </Markdown>
+              <TextoRico semMidia>{secao.conteudo}</TextoRico>
             </div>
             <p className="fontes-secao">
               <Icone nome="documento" />
