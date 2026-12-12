@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { enviarPdf } from '../../shared/api/cliente';
+import { enviarPdf, removerMaterial } from '../../shared/api/cliente';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
@@ -16,6 +16,21 @@ export function TelaMateriais() {
   const [pdfsConteudo, setPdfsConteudo] = useState<File[]>([]);
   const [erroConteudo, setErroConteudo] = useState('');
   const [progressoUpload, setProgressoUpload] = useState('');
+
+  const [removendo, setRemovendo] = useState('');
+
+  async function remover(arquivo: string) {
+    const confirmou = window.confirm(
+      `Remover "${arquivo}" do seu material? As respostas e questões deixam de usar esse PDF. Para usá-lo de novo, envie outra vez.`,
+    );
+    if (!confirmou) return;
+    setRemovendo(arquivo);
+    const resultado = await removerMaterial(arquivo);
+    setRemovendo('');
+    if (resultado.ok) avisar(`${arquivo} removido.`, 'certo');
+    else avisar(`${arquivo}: ${resultado.erro}`, 'alerta');
+    queryClient.invalidateQueries({ queryKey: ['materiais', usuario] });
+  }
 
   const [pdfsQuestoes, setPdfsQuestoes] = useState<File[]>([]);
   const [erroQuestoes, setErroQuestoes] = useState('');
@@ -55,14 +70,14 @@ export function TelaMateriais() {
       <CabecalhoTela
         sobre="Começar"
         titulo="Materiais"
-        texto="Suba o que você vai estudar. Os modos de estudo usam só o que estiver aqui."
+        texto="Suba o que você vai estudar: aulas, apostilas, livros ou o edital do concurso. Os modos de estudo usam só o que estiver aqui."
       />
       <div className="grade-materiais">
         <section className="cartao">
           <TopoCartao
             passo={1}
-            titulo="Edital"
-            texto="O PDF do edital vira disciplinas, tópicos e data da prova. Você confere antes de salvar."
+            titulo="Edital (opcional)"
+            texto="Só para concurso: o PDF do edital vira disciplinas, tópicos e data da prova. Você confere antes de salvar."
             feito={Boolean(edital)}
           />
           <CartaoEdital
@@ -76,7 +91,7 @@ export function TelaMateriais() {
             <TopoCartao
               passo={2}
               titulo="Conteúdo de estudo"
-              texto="Leis, apostilas e resumos em PDF. As respostas citam arquivo e página."
+              texto="Aulas, apostilas, livros, leis e resumos em PDF. As respostas citam arquivo e página."
               feito={materiais.length > 0}
             />
             <SeletorArquivos
@@ -108,7 +123,19 @@ export function TelaMateriais() {
                       <Icone nome="documento" />
                       {item.arquivo}
                     </span>
-                    <span>{item.trechos} trechos</span>
+                    <span className="acoes-arquivo">
+                      <span>{item.trechos} trechos</span>
+                      <button
+                        type="button"
+                        className="remover-arquivo"
+                        aria-label={`Remover ${item.arquivo}`}
+                        title="Remover"
+                        disabled={removendo === item.arquivo}
+                        onClick={() => void remover(item.arquivo)}
+                      >
+                        <Icone nome="fechar" />
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -123,7 +150,7 @@ export function TelaMateriais() {
             <TopoCartao
               passo={3}
               titulo="Questões de exemplo"
-              texto="Provas anteriores da banca para o banco de questões e para imitar o estilo."
+              texto="Provas anteriores (da banca ou do professor) para o banco de questões e para imitar o estilo."
               simulado
             />
             <SeletorArquivos

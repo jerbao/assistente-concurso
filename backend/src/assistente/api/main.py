@@ -6,17 +6,20 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 
 from assistente.agentes import agente, multiagente, workflow
+from assistente.api.rotas_cadernos import roteador as roteadorCadernos
 from assistente.api.rotas_edital import processarEnvioEdital
 from assistente.api.rotas_edital import roteador as roteadorEdital
+from assistente.api.rotas_estudo import roteador as roteadorEstudo
 from assistente.api.schemas import (
     ItemMaterial,
     PedidoAprovacao,
     PedidoChat,
     RespostaChat,
     RespostaHealth,
+    RespostaRemocaoMaterial,
     RespostaUploadEdital,
     RespostaUploadMaterial,
     UsuarioId,
@@ -58,6 +61,8 @@ app = FastAPI(
     lifespan=ciclo_de_vida,
 )
 app.include_router(roteadorEdital)
+app.include_router(roteadorCadernos)
+app.include_router(roteadorEstudo)
 
 
 def obterArquitetura():
@@ -108,6 +113,17 @@ async def enviarMaterial(
 @app.get("/material", response_model=list[ItemMaterial])
 async def listarMaterial(usuarioId: UsuarioId) -> list[dict]:
     return await asyncio.to_thread(material.listarArquivos, usuarioId)
+
+
+@app.delete("/material", response_model=RespostaRemocaoMaterial)
+async def removerMaterial(
+    usuarioId: UsuarioId, arquivo: str = Query(min_length=1, max_length=255)
+) -> RespostaRemocaoMaterial:
+    """Tira um PDF do índice do usuário; as respostas deixam de citar esse arquivo."""
+    removidos = await asyncio.to_thread(material.apagarArquivo, usuarioId, arquivo)
+    if not removidos:
+        raise HTTPException(status_code=404, detail="Material não encontrado.")
+    return RespostaRemocaoMaterial(arquivo=arquivo, trechosRemovidos=removidos)
 
 
 @app.post("/chat", response_model=RespostaChat)

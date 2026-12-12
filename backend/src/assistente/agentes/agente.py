@@ -64,7 +64,8 @@ Regras obrigatórias:
 9. Se os trechos tratam de outra lei ou de outro assunto (por exemplo, o estudante pede o Código Tributário Nacional e só vem a Constituição), diga que o material não tem o conteúdo pedido e não elabore a questão.
 10. Cite a página do trecho de onde saiu cada frase usada no enunciado e no gabarito, não a de um trecho vizinho.
 11. O edital é opcional. Sem edital (ou sem banca cadastrada), não pare: elabore a questão a partir do material escolhido, no estilo de prova em geral.
-12. Nunca diga que buscou no material sem ter chamado buscarNoMaterial neste turno."""
+12. Nunca diga que buscou no material sem ter chamado buscarNoMaterial neste turno.
+13. Para dúvida sobre o conteúdo (explicar um conceito, como algo funciona, diferença entre termos), chame buscarNoMaterial com o assunto antes de responder e explique com base nos trechos, citando arquivo e página. Não peça ao estudante para enviar ou indicar o material: a base desta conversa já está definida. Só se a busca não trouxer nada sobre o assunto, diga que o material não trata disso."""
 
 
 class EstadoAgente(TypedDict):
@@ -87,6 +88,13 @@ def ehPedidoDeQuestao(mensagens: list[BaseMessage]) -> bool:
     return pedido is not None and bool(PADRAO_PEDIDO_QUESTAO.search(extrairTexto(pedido.content)))
 
 
+LIMITE_RESPOSTA_SEM_CONSULTA = 280
+AVISO_SEM_CONSULTA = (
+    "Você respondeu sem consultar nenhuma ferramenta. Se a pergunta é sobre o conteúdo de estudo, chame "
+    "buscarNoMaterial agora com o assunto e responda com base nos trechos, citando arquivo e página; a base "
+    "da conversa já está definida, não peça o material ao estudante. Se a pergunta é sobre plano, desempenho "
+    "ou revisões, use a ferramenta correspondente."
+)
 AVISO_SEM_BUSCA = (
     "Você respondeu a um pedido de questão sem consultar o material. Chame buscarNoMaterial agora "
     "com o assunto pedido e elabore a questão usando apenas os trechos retornados. "
@@ -168,9 +176,15 @@ def construirGrafo(
     def avisoDoTurno(estado: EstadoAgente) -> str | None:
         texto = extrairTexto(estado["mensagens"][-1].content)
         mensagensTurno = estado["mensagens"][estado["inicioTurno"] :]
-        if estado.get("avisosQuestao", 0) >= MAX_AVISOS_QUESTAO or not ehPedidoDeQuestao(mensagensTurno):
+        if estado.get("avisosQuestao", 0) >= MAX_AVISOS_QUESTAO:
             return None
         ferramentasTurno = extrairFerramentasExecutadas(mensagensTurno)
+        if not ehPedidoDeQuestao(mensagensTurno):
+            # Resposta longa sem nenhuma ferramenta: dúvida de conteúdo respondida de cabeça ou recusa
+            # pedindo o material que já está na base. Respostas curtas (saudação, agradecimento) passam.
+            if not ferramentasTurno and len(texto) > LIMITE_RESPOSTA_SEM_CONSULTA:
+                return AVISO_SEM_CONSULTA
+            return None
         if FERRAMENTA_BUSCA not in ferramentasTurno:
             # Recusa ou "não achei" sem ter buscado também volta: pedido de questão exige busca.
             return AVISO_SEM_BUSCA

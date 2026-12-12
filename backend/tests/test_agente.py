@@ -180,3 +180,35 @@ def test_reconhece_pedido_de_gabarito_oculto():
     for pedido in ("Não mostre o gabarito antes da minha resposta", "quero sem gabarito", "gabarito só depois"):
         assert agente.pedeGabaritoOculto([HumanMessage(content=pedido)]), pedido
     assert not agente.pedeGabaritoOculto([HumanMessage(content="Crie uma questão com gabarito comentado")])
+
+
+async def test_duvida_respondida_sem_consulta_volta_para_buscar():
+    consultas: list[str] = []
+    semConsulta = AIMessage(content="Para explicar o YOLO preciso que você envie um material sobre o assunto. " * 5)
+    explicacao = AIMessage(content="O YOLO divide a imagem em uma grade (constituicao.pdf, p. 1).")
+    modelo = ModeloFalso([semConsulta, chamadaBusca(), explicacao])
+
+    resultado = await rodar(modelo, [criarBusca(consultas)], pedido="Como funciona o YOLO?")
+
+    assert consultas == ["art. 1º"]
+    assert "buscarNoMaterial" in modelo.chamadas[1][-1].content
+    assert resultado["mensagens"][-1].content == explicacao.content
+
+
+async def test_resposta_curta_sem_ferramenta_passa():
+    modelo = ModeloFalso([AIMessage(content="De nada! Bons estudos.")])
+
+    resultado = await rodar(modelo, [criarBusca([])], pedido="Obrigado!")
+
+    assert resultado["avisosQuestao"] == 0
+    assert len(modelo.chamadas) == 1
+
+
+async def test_duvida_com_busca_nao_recebe_aviso():
+    explicacao = AIMessage(content="Explicação longa baseada no material. " * 20)
+    modelo = ModeloFalso([chamadaBusca(), explicacao])
+
+    resultado = await rodar(modelo, [criarBusca([])], pedido="Como funciona o YOLO?")
+
+    assert resultado["avisosQuestao"] == 0
+    assert resultado["mensagens"][-1].content == explicacao.content
