@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { enviarPdf } from '../../shared/api/cliente';
+import { clienteApi, enviarPdf, extrairErro, TIMEOUT_CONSULTA_MS } from '../../shared/api/cliente';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
+import type { ItemMaterial } from '../../shared/api/tipos';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
 import { Botao, CabecalhoTela, SeletorArquivos, TopoCartao } from '../../shared/components/UI';
@@ -16,6 +17,7 @@ export function TelaMateriais() {
   const [pdfsConteudo, setPdfsConteudo] = useState<File[]>([]);
   const [erroConteudo, setErroConteudo] = useState('');
   const [progressoUpload, setProgressoUpload] = useState('');
+  const [removendo, setRemovendo] = useState<string | null>(null);
 
   const [pdfsQuestoes, setPdfsQuestoes] = useState<File[]>([]);
   const [erroQuestoes, setErroQuestoes] = useState('');
@@ -38,6 +40,30 @@ export function TelaMateriais() {
     setProgressoUpload('');
     setPdfsConteudo([]);
     queryClient.invalidateQueries({ queryKey: ['materiais', usuario] });
+  }
+
+  async function removerConteudo(arquivo: string) {
+    if (!window.confirm(`Remover “${arquivo}”? Os trechos desse PDF serão apagados da sua base de estudo.`)) return;
+
+    setRemovendo(arquivo);
+    try {
+      const { error, response } = await clienteApi.DELETE('/material', {
+        params: { query: { arquivo }, header: { 'X-Usuario': usuario } },
+        signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
+      });
+      if (!response.ok) {
+        avisar(extrairErro(error, response.status), 'alerta');
+        return;
+      }
+      const chave = ['materiais', usuario];
+      queryClient.setQueryData<ItemMaterial[]>(chave, (lista) => lista?.filter((item) => item.arquivo !== arquivo));
+      await queryClient.invalidateQueries({ queryKey: chave });
+      avisar(`“${arquivo}” removido.`, 'certo');
+    } catch {
+      avisar('Falha ao confirmar a remoção. Confira a lista e tente novamente.', 'alerta');
+    } finally {
+      setRemovendo(null);
+    }
   }
 
   function enviarQuestoes() {
@@ -94,6 +120,7 @@ export function TelaMateriais() {
                 icone="enviar"
                 variante="primario cheio"
                 ocupado={Boolean(progressoUpload)}
+                disabled={removendo !== null}
                 textoOcupado={progressoUpload}
                 onClick={enviarConteudo}
               >
@@ -104,11 +131,21 @@ export function TelaMateriais() {
               <ul className="lista-arquivos" aria-label="Material enviado">
                 {materiais.map((item) => (
                   <li key={item.arquivo}>
-                    <span>
+                    <span className="arquivo-nome">
                       <Icone nome="documento" />
                       {item.arquivo}
                     </span>
-                    <span>{item.trechos} trechos</span>
+                    <span className="arquivo-trechos">{item.trechos} trechos</span>
+                    <button
+                      type="button"
+                      className="botao discreto arquivo-remover"
+                      aria-label={`Remover ${item.arquivo}`}
+                      aria-busy={removendo === item.arquivo || undefined}
+                      disabled={removendo !== null || Boolean(progressoUpload)}
+                      onClick={() => removerConteudo(item.arquivo)}
+                    >
+                      <Icone nome="fechar" />
+                    </button>
                   </li>
                 ))}
               </ul>

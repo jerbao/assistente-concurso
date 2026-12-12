@@ -5,6 +5,59 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/edital/url": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Enviareditalporlink",
+        "description": "Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload.",
+        "operationId": "enviarEditalPorLink_edital_url_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoUrl"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaUploadEdital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/edital": {
       "get": {
         "tags": [
@@ -305,6 +358,45 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Removermaterial",
+        "operationId": "removerMaterial_material_delete",
+        "parameters": [
+          {
+            "name": "arquivo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Arquivo"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -808,6 +900,21 @@
           "disciplinas"
         ],
         "title": "PedidoManual"
+      },
+      "PedidoUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PedidoUrl"
       },
       "RespostaChat": {
         "properties": {

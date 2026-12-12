@@ -5,7 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 
 from assistente.agentes import agente, multiagente, workflow
 from assistente.api.rotas_edital import processarEnvioEdital
@@ -95,6 +95,12 @@ async def enviarMaterial(
 @app.get("/material", response_model=list[ItemMaterial])
 async def listarMaterial(usuarioId: UsuarioId) -> list[dict]:
     return await asyncio.to_thread(material.listarArquivos, usuarioId)
+
+
+@app.delete("/material", status_code=204)
+async def removerMaterial(usuarioId: UsuarioId, arquivo: str) -> Response:
+    await asyncio.to_thread(material.removerArquivo, usuarioId, arquivo)
+    return Response(status_code=204)
 
 
 @app.post("/chat", response_model=RespostaChat)

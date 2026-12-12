@@ -48,3 +48,25 @@ def test_listar_arquivos_agrupa_trechos(monkeypatch):
     monkeypatch.setattr(material, "obterColecao", lambda: ColecaoFalsa())
 
     assert material.listarArquivos("ana") == [{"arquivo": "a.pdf", "trechos": 1}, {"arquivo": "b.pdf", "trechos": 2}]
+
+
+def test_remocao_isola_arquivo_e_usuario(cliente, tmp_path, monkeypatch):
+    monkeypatch.setattr(material, "PASTA_CHROMA", tmp_path / "chroma")
+    arquivo = "revisão & exercícios #1.pdf"
+    colecao = material.obterColecao()
+    colecao.add(
+        ids=["ana-1", "ana-2", "ana-outro", "bia-1"],
+        embeddings=[[1.0, 0.0]] * 4,
+        metadatas=[
+            {"usuarioId": "ana", "arquivo": arquivo},
+            {"usuarioId": "ana", "arquivo": arquivo},
+            {"usuarioId": "ana", "arquivo": "outro.pdf"},
+            {"usuarioId": "bia", "arquivo": arquivo},
+        ],
+    )
+
+    for _ in range(2):
+        resposta = cliente.delete("/material", headers=CABECALHO, params={"arquivo": arquivo})
+        assert resposta.status_code == 204
+    assert set(colecao.get(include=[])["ids"]) == {"ana-outro", "bia-1"}
+    assert material.buscarTrechos("ana", "exercícios", arquivos=[arquivo]) == []

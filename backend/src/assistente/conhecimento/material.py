@@ -87,6 +87,10 @@ def listarArquivos(usuarioId: str) -> list[dict]:
     return [{"arquivo": arquivo, "trechos": total} for arquivo, total in sorted(contagem.items())]
 
 
+def removerArquivo(usuarioId: str, arquivo: str) -> None:
+    obterColecao().delete(where=filtroUsuario(usuarioId, [arquivo]))
+
+
 def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
     caminhoArquivo = Path(caminho)
     # O upload chega num arquivo temporário; o nome original é o que aparece nas citações.
@@ -107,7 +111,7 @@ def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
             }
         )
     colecao = obterColecao()
-    colecao.delete(where={"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]})
+    colecao.delete(where=filtroUsuario(usuarioId, [arquivo]))
     if not ids:
         return 0
     vetores = config.criarEmbeddings().embed_documents(documentos)

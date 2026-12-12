@@ -7,6 +7,7 @@ import {
   TIMEOUT_CHAT_MS,
 } from '../../shared/api/cliente';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
+import type { ItemMaterial } from '../../shared/api/tipos';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao } from '../../shared/components/UI';
@@ -21,6 +22,8 @@ import {
 } from '../../shared/lib/conversas';
 import { DialogoBase } from './DialogoBase';
 
+const SEM_MATERIAIS: ItemMaterial[] = [];
+
 export interface PainelChatHandle {
   pedir: (texto: string) => void;
   reiniciar: () => void;
@@ -33,7 +36,8 @@ export const PainelChat = forwardRef<
 >(function PainelChat({ modo, placeholder, aoMudarMensagens }, ref) {
   const { usuario, avisar } = useApp();
   const { data: edital = null } = useEdital(usuario);
-  const { data: materiais = [] } = useMateriais(usuario);
+  const consultaMateriais = useMateriais(usuario);
+  const materiais = consultaMateriais.data ?? SEM_MATERIAIS;
 
   const [fio, setFio] = useState<FioConversa>(() => lerFio(usuario, modo));
   const [textoEntrada, setTextoEntrada] = useState('');
@@ -41,6 +45,12 @@ export const PainelChat = forwardRef<
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
+  const removidos = fio.base && consultaMateriais.data
+    ? fio.base.materiais.filter((nome) => !materiais.some((item) => item.arquivo === nome))
+    : [];
+  const avisoBase = removidos.length
+    ? `PDFs removidos da base desta conversa: ${removidos.join(', ')}. Revise a base para continuar.`
+    : '';
 
   useEffect(() => {
     const carregado = lerFio(usuario, modo);
@@ -115,7 +125,7 @@ export const PainelChat = forwardRef<
   function iniciarPedido(texto: string) {
     const limpo = texto.trim();
     if (!limpo || enviando) return;
-    if (!fio.base) {
+    if (!fio.base || avisoBase) {
       setPedidoPendente(limpo);
       setDialogoAberto(true);
       return;
@@ -169,7 +179,7 @@ export const PainelChat = forwardRef<
       reiniciar: () => atualizarFio(novoFio()),
       temMensagens: fio.mensagens.length > 0,
     }),
-    [fio, enviando],
+    [fio, enviando, avisoBase],
   );
 
   function aoEnviarFormulario(evento: FormEvent) {
@@ -207,6 +217,8 @@ export const PainelChat = forwardRef<
           {fio.base ? 'Trocar base' : 'Escolher base'}
         </Botao>
       </div>
+
+      {avisoBase && !dialogoAberto && <Alerta tipo="aviso">{avisoBase}</Alerta>}
 
       <div ref={listaRef} className="mensagens" aria-live="polite">
         {fio.mensagens.map((msg, indice) => (
@@ -265,6 +277,7 @@ export const PainelChat = forwardRef<
               variante="primario"
               icone="certo"
               ocupado={enviando}
+              disabled={Boolean(avisoBase)}
               onClick={() => responderAprovacao(true)}
             >
               Aprovar
@@ -307,6 +320,7 @@ export const PainelChat = forwardRef<
         atual={fio.base}
         edital={edital}
         materiais={materiais}
+        aviso={avisoBase}
         acao={pedidoPendente ? 'Começar conversa' : 'Usar esta base'}
         aoCancelar={() => {
           setDialogoAberto(false);

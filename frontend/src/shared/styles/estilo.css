@@ -385,9 +385,10 @@ input[type="range"] { width: 100%; accent-color: var(--primaria); min-height: 32
 .escolhidos li { display: flex; gap: .4rem; align-items: center; padding: .2rem 0; overflow-wrap: anywhere; }
 
 .lista-arquivos { list-style: none; padding: 0; margin: .9rem 0 0; }
-.lista-arquivos li { display: flex; justify-content: space-between; gap: .75rem; padding: .55rem 0; border-top: 1px solid var(--borda); font-size: .88rem; }
-.lista-arquivos li span:first-child { display: flex; gap: .45rem; align-items: center; min-width: 0; overflow-wrap: anywhere; }
-.lista-arquivos li span:last-child { color: var(--suave); white-space: nowrap; }
+.lista-arquivos li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--borda); font-size: .88rem; }
+.arquivo-nome { display: flex; gap: .45rem; align-items: center; overflow-wrap: anywhere; }
+.arquivo-trechos { color: var(--suave); white-space: nowrap; }
+.botao.arquivo-remover { width: 36px; height: 36px; padding: 0; }
 .espaco-topo { margin-top: .9rem; }
 .cartao.suave { background: var(--suave-fundo); }
 .linha-info { margin: 0 0 .7rem; font-size: .9rem; }

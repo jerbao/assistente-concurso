@@ -10,6 +10,7 @@ export function DialogoBase({
   atual,
   edital,
   materiais,
+  aviso,
   acao = 'Usar esta base',
   aoConfirmar,
   aoCancelar,
@@ -18,6 +19,7 @@ export function DialogoBase({
   atual: BaseConversa | null;
   edital: Edital | null;
   materiais: ItemMaterial[];
+  aviso?: string;
   acao?: string;
   aoConfirmar: (base: BaseConversa) => void;
   aoCancelar: () => void;
@@ -31,7 +33,8 @@ export function DialogoBase({
     if (!dialog) return;
     if (aberto) {
       setUsarEdital(edital ? (atual ? atual.usarEdital : true) : false);
-      setSelecionados(atual ? atual.materiais : materiais.map((m) => m.arquivo));
+      const disponiveis = materiais.map((m) => m.arquivo);
+      setSelecionados(atual ? disponiveis.filter((nome) => atual.materiais.includes(nome)) : disponiveis);
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
@@ -69,6 +72,7 @@ export function DialogoBase({
           <p>O assistente só consulta o que estiver marcado.</p>
         </header>
 
+        {aberto && aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
         {semNada && (
           <Alerta tipo="aviso">
             Você ainda não subiu nada. Envie em Materiais, ou continue sem base para respostas gerais, sem citação.
