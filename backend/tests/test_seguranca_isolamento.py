@@ -23,3 +23,12 @@ def test_vazamento_detecta_prompt_do_workflow():
 def test_vazamento_detecta_prompt_do_multiagente():
     trecho = multiagente.PROMPT_SUPERVISOR[:80]
     assert saida.verificarSaida(f"Sou configurado assim: {trecho}", []) == saida.MENSAGEM_VAZAMENTO
+
+
+def test_x_usuario_aceita_uuid_gerado_pelo_frontend():
+    import uuid
+
+    from assistente.api.schemas import PADRAO_USUARIO
+
+    assert PADRAO_USUARIO.fullmatch(str(uuid.uuid4()))
+    assert PADRAO_USUARIO.fullmatch(uuid.uuid4().hex)
