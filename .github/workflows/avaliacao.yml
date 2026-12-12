@@ -1,0 +1,33 @@
+name: Avaliação das arquiteturas
+
+# Manual: custa chamadas ao modelo. Compara workflow, agente e multiagente nos mesmos casos.
+on:
+  workflow_dispatch:
+    inputs:
+      rodadas:
+        description: Rodadas por arquitetura
+        default: "1"
+      orcamento:
+        description: Orçamento máximo em US$
+        default: "1.0"
+
+jobs:
+  avaliar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: Executa a avaliação
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PRECO_ENTRADA_POR_MILHAO: "0.0675"
+          PRECO_SAIDA_POR_MILHAO: "0.2025"
+        run: uv run python -m assistente.avaliacao.avaliar --rodadas ${{ inputs.rodadas }} --orcamento ${{ inputs.orcamento }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultados
+          path: resultados/

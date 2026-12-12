@@ -1,0 +1,27 @@
+# Desenvolvimento: constrói local, recarrega o backend ao salvar e serve o build do frontend.
+# Para hot-reload do React: rode `make dev` + `make dev-front` (Vite em http://localhost:5173).
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      ROOT_PATH: /api
+    command: ["uvicorn", "assistente.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend/src:/app/src
+      - dados-dev:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      start_period: 40s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  dados-dev:
