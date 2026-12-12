@@ -33,9 +33,14 @@ PADRAO_PEDIDO_QUESTAO = re.compile(
     r"\b(?:crie|cria|elabore|gere|gera|fa[cç]a|monte|prepare|escreva|quero|me\s+d[eê])\b[^.?!]*\b(?:quest[aãõ]o|quest[oõ]es|item|itens)\b",
     re.IGNORECASE,
 )
+PADRAO_OCULTAR_GABARITO = re.compile(
+    r"\bn[aã]o\s+(?:me\s+)?(?:mostre|mostrar|revele|exiba|d[eê]|informe)\s+o\s+gabarito\b"
+    r"|\bgabarito\s+(?:s[oó]|somente|apenas)\s+depois\b|\bsem\s+(?:o\s+)?gabarito\b",
+    re.IGNORECASE,
+)
 PADRAO_GABARITO = re.compile(r"\bgabarito\b|\bresposta\s+correta\b|\balternativa\s+correta\b", re.IGNORECASE)
 
-PROMPT_SISTEMA = """Você é um assistente de estudos para concursos públicos.
+PROMPT_SISTEMA = """Você é um assistente de estudos: concursos públicos, faculdade, provas e estudo em geral.
 Ajude o estudante utilizando as ferramentas disponíveis conforme a necessidade:
 - buscarNoMaterial: busca trechos relevantes no material de estudo cadastrado com arquivo e página.
 - listarTopicos: lista as disciplinas, tópicos, banca, cargo e data da prova do edital do estudante.
@@ -53,10 +58,12 @@ Regras obrigatórias:
 4. Só utilize apagarProgresso quando o estudante pedir explicitamente para apagar o progresso.
 5. Para elaborar ou corrigir uma questão, chame buscarNoMaterial antes, incluindo na consulta o artigo e a lei citados. Se o material não tiver o conteúdo, diga isso em vez de inventar.
 6. Ao corrigir a resposta do estudante, registre o resultado com registrarResposta.
-7. Ao elaborar uma questão, entregue no mesmo texto o enunciado, o gabarito comentado e a fonte (arquivo e página). Não esconda o gabarito à espera da resposta do estudante.
+7. Ao elaborar uma questão, entregue no mesmo texto o enunciado, o gabarito comentado e a fonte (arquivo e página). Só guarde o gabarito para a correção quando o estudante pedir isso explicitamente; nesse caso entregue o enunciado completo e a fonte, sem exemplo de gabarito.
 8. A questão deve tratar exatamente do artigo e da lei pedidos. Se os trechos retornados não contêm esse artigo, busque de novo com o número do artigo e o nome da lei; se ainda assim não vierem, diga que o material não tem o conteúdo.
 9. Se os trechos tratam de outra lei ou de outro assunto (por exemplo, o estudante pede o Código Tributário Nacional e só vem a Constituição), diga que o material não tem o conteúdo pedido e não elabore a questão.
-10. Cite a página do trecho de onde saiu cada frase usada no enunciado e no gabarito, não a de um trecho vizinho."""
+10. Cite a página do trecho de onde saiu cada frase usada no enunciado e no gabarito, não a de um trecho vizinho.
+11. O edital é opcional. Sem edital (ou sem banca cadastrada), não pare: elabore a questão a partir do material escolhido, no estilo de prova em geral.
+12. Nunca diga que buscou no material sem ter chamado buscarNoMaterial neste turno."""
 
 
 class EstadoAgente(TypedDict):
@@ -79,15 +86,24 @@ def ehPedidoDeQuestao(mensagens: list[BaseMessage]) -> bool:
     return pedido is not None and bool(PADRAO_PEDIDO_QUESTAO.search(extrairTexto(pedido.content)))
 
 
-def avisoQuestaoIncompleta(texto: str, ferramentasTurno: list[str]) -> str | None:
+AVISO_SEM_BUSCA = (
+    "Você respondeu a um pedido de questão sem consultar o material. Chame buscarNoMaterial agora "
+    "com o assunto pedido e elabore a questão usando apenas os trechos retornados. "
+    "Só diga que o material não tem o conteúdo se a busca não trouxer trechos sobre o assunto."
+)
+
+
+def pedeGabaritoOculto(mensagens: list[BaseMessage]) -> bool:
+    pedido = next((m for m in mensagens if isinstance(m, HumanMessage)), None)
+    return pedido is not None and bool(PADRAO_OCULTAR_GABARITO.search(extrairTexto(pedido.content)))
+
+
+def avisoQuestaoIncompleta(texto: str, ferramentasTurno: list[str], exigirGabarito: bool = True) -> str | None:
     """Motivo para refazer uma questão: sem busca no material, sem gabarito ou sem fonte."""
     if FERRAMENTA_BUSCA not in ferramentasTurno:
-        return (
-            "Você respondeu com uma questão sem consultar o material. Chame buscarNoMaterial agora "
-            "e refaça a questão usando apenas os trechos retornados."
-        )
+        return AVISO_SEM_BUSCA
     faltando = []
-    if not PADRAO_GABARITO.search(texto):
+    if exigirGabarito and not PADRAO_GABARITO.search(texto):
         faltando.append("o gabarito comentado")
     if not saida.PADRAO_CITACAO.search(texto):
         faltando.append("a fonte no formato arquivo.pdf, p. N, copiada dos trechos de buscarNoMaterial")
@@ -153,9 +169,13 @@ def construirGrafo(
         mensagensTurno = estado["mensagens"][estado["inicioTurno"] :]
         if estado.get("avisosQuestao", 0) >= MAX_AVISOS_QUESTAO or not ehPedidoDeQuestao(mensagensTurno):
             return None
+        ferramentasTurno = extrairFerramentasExecutadas(mensagensTurno)
+        if FERRAMENTA_BUSCA not in ferramentasTurno:
+            # Recusa ou "não achei" sem ter buscado também volta: pedido de questão exige busca.
+            return AVISO_SEM_BUSCA
         if not ehQuestao(texto):
             return None
-        return avisoQuestaoIncompleta(texto, extrairFerramentasExecutadas(mensagensTurno))
+        return avisoQuestaoIncompleta(texto, ferramentasTurno, exigirGabarito=not pedeGabaritoOculto(mensagensTurno))
 
     async def exigirQuestaoCompleta(estado: EstadoAgente):
         # Garantia em código: o prompt sozinho não impede questão sem busca, sem gabarito ou sem fonte.
@@ -237,7 +257,8 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
     checkpointer = await obterMemoria()
     threadId = threadIdUsuario(usuarioId, conversaId)
     historico = await memoria.lerHistorico(checkpointer, threadId)
-    statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico))
+    materiaisBase = entrada.materiaisDaBase(usuarioId, escopo.arquivos if escopo else None)
+    statusEntrada = await entrada.verificarEntrada(mensagem, entrada.montarContexto(historico), materiaisBase)
     if statusEntrada != "permitido":
         return Resposta(
             texto=entrada.mensagemBloqueio(statusEntrada),
