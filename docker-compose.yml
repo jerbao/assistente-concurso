@@ -5,6 +5,8 @@ services:
     image: ${IMAGEM_BASE:-ghcr.io/jerbao/assistente-concurso}/backend:${TAG:-latest}
     restart: unless-stopped
     env_file: .env
+    environment:
+      ROOT_PATH: /api
     volumes:
       - dados:/data # SQLite e Chroma
     healthcheck:

@@ -19,6 +19,7 @@ frontend/
 │   │   ├── lib/                # usuario.ts, conversas.ts, datas.ts
 │   │   └── styles/             # estilo.css
 │   └── modules/                # 1 pasta por tela/domínio (ver src/modules/README.md)
+│       ├── inicio/             # TelaInicio.tsx (Home Liquid Glass + carrossel + preview Pós-MVP)
 │       ├── materiais/          # TelaMateriais.tsx + CartaoEdital.tsx
 │       ├── chat/               # PainelChat.tsx + DialogoBase.tsx
 │       ├── duvidas/            # TelaDuvidas.tsx

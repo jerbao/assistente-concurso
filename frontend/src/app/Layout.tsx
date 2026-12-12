@@ -2,22 +2,26 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEdital } from '../shared/api/hooks';
 import { Icone } from '../shared/components/Icone';
-import { Alerta } from '../shared/components/UI';
-const MODOS_NAV = [
-  { id: 'duvidas', icone: 'mensagem', nome: 'Dúvidas' },
-  { id: 'plano', icone: 'calendario', nome: 'Plano de estudos' },
-  { id: 'resumos', icone: 'documento', nome: 'Resumos' },
-  { id: 'questoes', icone: 'questoes', nome: 'Questões e simulado' },
-] as const;
 import { diasAte } from '../shared/lib/datas';
 import { useApp } from './AppContext';
 
+const LINKS_NAV = [
+  { to: '/', rotulo: 'Início', end: true },
+  { to: '/materiais', rotulo: 'Materiais' },
+  { to: '/duvidas', rotulo: 'Dúvidas' },
+  { to: '/plano', rotulo: 'Plano' },
+  { to: '/resumos', rotulo: 'Resumos' },
+  { to: '/questoes', rotulo: 'Questões' },
+] as const;
+
 export function Layout({ children }: { children: ReactNode }) {
   const { usuario, trocarUsuario } = useApp();
-  const { data: edital = null, error: erroEdital } = useEdital(usuario);
+  const { data: edital = null } = useEdital(usuario);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [editandoUsuario, setEditandoUsuario] = useState(false);
   const [campoUsuario, setCampoUsuario] = useState(usuario);
   const location = useLocation();
+  const naHome = location.pathname === '/';
 
   useEffect(() => {
     setCampoUsuario(usuario);
@@ -25,126 +29,177 @@ export function Layout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMenuAberto(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [location.pathname]);
 
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuAberto(false);
+      if (e.key === 'Escape') {
+        setMenuAberto(false);
+        setEditandoUsuario(false);
+      }
     };
     document.addEventListener('keydown', aoTeclar);
     return () => document.removeEventListener('keydown', aoTeclar);
   }, []);
 
+  function confirmarUsuario() {
+    trocarUsuario(campoUsuario);
+    setEditandoUsuario(false);
+  }
+
   return (
-    <>
+    <div className="shell">
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
 
-      <header className="barra-topo">
-        <button
-          className="botao icone-so"
-          type="button"
-          aria-controls="lateral"
-          aria-expanded={menuAberto}
-          aria-label="Abrir menu"
-          onClick={() => setMenuAberto((v) => !v)}
-        >
-          <Icone nome="menu" />
-        </button>
-        <span className="marca">
-          <span className="marca-selo" aria-hidden="true">
-            ME
-          </span>
-          Meu Edital
-        </span>
+      <header className="navbar">
+        <div className="navbar-inner">
+          <Link to="/" className="marca">
+            <span className="marca-selo" aria-hidden="true">
+              ME
+            </span>
+            <span>Meu Edital</span>
+            <span className="marca-beta">Beta</span>
+          </Link>
+
+          <nav className="navbar-links" aria-label="Navegação principal">
+            {LINKS_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={'end' in item ? item.end : false}
+                className={({ isActive }) => `nav-link${isActive ? ' ativo' : ''}`}
+              >
+                {item.rotulo}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="navbar-acoes">
+            {editandoUsuario ? (
+              <form
+                className="usuario-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  confirmarUsuario();
+                }}
+              >
+                <input
+                  aria-label="Usuário de teste"
+                  className="usuario-input"
+                  type="text"
+                  autoFocus
+                  maxLength={64}
+                  value={campoUsuario}
+                  onChange={(e) => setCampoUsuario(e.target.value)}
+                  onBlur={confirmarUsuario}
+                />
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="usuario-pill"
+                title="Trocar usuário de teste (isola edital, materiais e conversas)"
+                onClick={() => setEditandoUsuario(true)}
+              >
+                <span className="usuario-avatar" aria-hidden="true">
+                  <Icone nome="pessoa" />
+                </span>
+                <span>{usuario}</span>
+              </button>
+            )}
+
+            <Link to={edital ? '/duvidas' : '/materiais'} className="botao primario nav-cta">
+              <span>{edital ? 'Estudar' : 'Começar'} →</span>
+            </Link>
+
+            <button
+              type="button"
+              className="botao icone-so nav-hamburguer"
+              aria-label="Abrir menu"
+              aria-expanded={menuAberto}
+              onClick={() => setMenuAberto((v) => !v)}
+            >
+              <Icone nome={menuAberto ? 'fechar' : 'menu'} />
+            </button>
+          </div>
+        </div>
+
+        {menuAberto && (
+          <nav className="navbar-mobile" aria-label="Menu móvel">
+            {LINKS_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={'end' in item ? item.end : false}
+                className={({ isActive }) => `nav-mobile-link${isActive ? ' ativo' : ''}`}
+              >
+                {item.rotulo}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </header>
 
-      <aside className={`lateral${menuAberto ? ' aberta' : ''}`} id="lateral" aria-label="Menu principal">
-        <div className="marca">
-          <span className="marca-selo" aria-hidden="true">
-            ME
-          </span>
-          Meu Edital
-        </div>
-
-        <div className={`status-edital${edital ? '' : ' vazio'}`} aria-live="polite">
-          {erroEdital ? (
-            <Alerta tipo="erro">{erroEdital.message}</Alerta>
-          ) : !edital ? (
-            <>
-              Nenhum edital ainda. Comece em <Link to="/materiais">Materiais</Link>.
-            </>
-          ) : (
-            <>
-              <div className="cargo">{edital.cargo}</div>
-              <div className="banca">{edital.banca}</div>
-              <div className="prazo">
-                {edital.dataProva ? (
-                  <>
-                    <b>{diasAte(edital.dataProva)}</b>
-                    <span>dias para a prova</span>
-                  </>
-                ) : (
-                  <span>sem data da prova</span>
+      {!naHome && (
+        <div className="faixa-contexto">
+          <div className="faixa-contexto-inner">
+            {edital ? (
+              <>
+                <span className="faixa-item">
+                  <strong>{edital.cargo}</strong> · {edital.banca}
+                </span>
+                {edital.dataProva && (
+                  <span className="faixa-prazo">
+                    <strong>{diasAte(edital.dataProva)}</strong> dias para a prova
+                  </span>
                 )}
-              </div>
-            </>
-          )}
+              </>
+            ) : (
+              <span className="faixa-item suave">
+                Nenhum edital cadastrado ainda. <Link to="/materiais">Enviar edital em Materiais →</Link>
+              </span>
+            )}
+          </div>
         </div>
+      )}
 
-        <nav aria-label="Telas">
-          <ul className="nav">
-            <li>
-              <NavLink to="/materiais" aria-current={location.pathname === '/materiais' ? 'page' : undefined}>
-                <Icone nome="pasta" />
-                <span>Materiais</span>
-              </NavLink>
-            </li>
-            <li className="grupo" aria-hidden="true">
-              Estudar
-            </li>
-            {MODOS_NAV.map((modo) => (
-              <li key={modo.id}>
-                <NavLink
-                  to={`/${modo.id}`}
-                  aria-current={location.pathname === `/${modo.id}` ? 'page' : undefined}
-                >
-                  <Icone nome={modo.icone} />
-                  <span>{modo.nome}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="lateral-pe">
-          <label className="rotulo-campo" htmlFor="usuarioId">
-            Usuário de teste
-          </label>
-          <input
-            id="usuarioId"
-            className="campo"
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={64}
-            value={campoUsuario}
-            onChange={(e) => setCampoUsuario(e.target.value)}
-            onBlur={() => trocarUsuario(campoUsuario)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') trocarUsuario(campoUsuario);
-            }}
-          />
-          <p className="dica">Cada usuário tem seu edital, material e conversas.</p>
-        </div>
-      </aside>
-
-      <div className="veu" hidden={!menuAberto} onClick={() => setMenuAberto(false)} />
-
-      <main id="conteudo" className="conteudo" tabIndex={-1}>
+      <main
+        key={location.pathname}
+        id="conteudo"
+        className={`${naHome ? 'conteudo-home' : 'conteudo-app'} page-enter`}
+        tabIndex={-1}
+      >
         {children}
       </main>
-    </>
+
+      <footer className="rodape">
+        <div className="rodape-inner">
+          <div className="rodape-marca">
+            <span className="marca-selo pequeno" aria-hidden="true">
+              ME
+            </span>
+            <span>
+              <strong>Meu Edital</strong> · Projeto Final de IA Agêntica (2026.2)
+            </span>
+          </div>
+          <div className="rodape-links">
+            <Link to="/materiais">Materiais</Link>
+            <Link to="/duvidas">Dúvidas</Link>
+            <Link to="/plano">Plano</Link>
+            <Link to="/resumos">Resumos</Link>
+            <Link to="/questoes">Questões</Link>
+            <a href="/api/docs" target="_blank" rel="noreferrer">
+              API Docs
+            </a>
+            <a href="https://github.com/jerbao/assistente-concurso" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }

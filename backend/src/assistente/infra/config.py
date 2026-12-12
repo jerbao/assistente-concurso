@@ -43,6 +43,10 @@ class Settings(BaseSettings):
         default="agente",
         description="Arquitetura ativa na API",
     )
+    ROOT_PATH: str = Field(
+        default="",
+        description="Prefixo de proxy reverso (ex.: /api atrás do nginx)",
+    )
     MAX_TOKENS_SAIDA: int = Field(
         default=4096,
         gt=0,

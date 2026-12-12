@@ -8,6 +8,7 @@ Cada pasta representa **uma funcionalidade ou tela isolada** do aplicativo. Para
 
 | Módulo | Rota | O que faz |
 |---|---|---|
+| `inicio/` | `/` | `TelaInicio.tsx`: apresentação do projeto, status ao vivo da API/edital/materiais, passo a passo de uso em 4 etapas e resumo do que está implementado. |
 | `materiais/` | `/materiais` | `TelaMateriais.tsx` + `CartaoEdital.tsx`: upload de PDF do edital → escolha de cargo → revisão e confirmação (HITL) ou cadastro manual; upload e listagem de PDFs de estudo; cartão de provas anteriores (em breve). |
 | `chat/` | *(componente)* | `PainelChat.tsx` + `DialogoBase.tsx`: motor de conversa reutilizado pelos 4 modos de estudo. Renderiza Markdown com `react-markdown`, mostra etiquetas de ferramentas/agentes/bloqueios, gerencia a base de materiais da conversa e exibe a caixa de aprovação humana (`POST /api/aprovar`). |
 | `duvidas/` | `/duvidas` | `TelaDuvidas.tsx`: chat livre sobre o material enviado e o edital. |
