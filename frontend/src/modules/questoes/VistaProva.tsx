@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { QuestaoCaderno } from '../../shared/api/tipos';
 import { Icone } from '../../shared/components/Icone';
+import { TextoRico } from '../../shared/components/TextoRico';
 import { Botao } from '../../shared/components/UI';
 import { letra, respondida as foiRespondida, situacao } from './prova';
 
@@ -91,7 +92,9 @@ export function VistaProva({
         )}
       </header>
 
-      <p className="enunciado">{questao.enunciado}</p>
+      <p className="enunciado">
+        <TextoRico emLinha>{questao.enunciado}</TextoRico>
+      </p>
 
       <div className="alternativas" role="group" aria-label="Alternativas" aria-busy={respondendo || undefined}>
         {questao.alternativas.map((texto, i) => {
@@ -115,7 +118,7 @@ export function VistaProva({
                 )}
               </span>
               <span className="texto">
-                {texto}
+                <TextoRico emLinha>{texto}</TextoRico>
                 {estado === 'certa' && <span className="sr-only"> (gabarito)</span>}
                 {estado === 'errada' && <span className="sr-only"> (sua resposta, errada)</span>}
               </span>
@@ -134,12 +137,12 @@ export function VistaProva({
         )}
         {dicaAberta && !respondida && (
           <div className="caixa-dica">
-            <strong>Dica.</strong> {questao.dica}
+            <strong>Dica.</strong> <TextoRico emLinha>{questao.dica}</TextoRico>
           </div>
         )}
         {resolucaoAberta && (
           <div className="caixa-resolucao">
-            <strong>Resolução.</strong> {questao.resolucao}
+            <strong>Resolução.</strong> <TextoRico emLinha>{questao.resolucao}</TextoRico>
             <div className="fontes">
               <span className="fontes-rotulo">
                 <Icone nome="documento" /> {questao.fontes.length > 1 ? 'Fontes' : 'Fonte'}

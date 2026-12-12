@@ -1,5 +1,5 @@
-import Markdown from 'react-markdown';
 import { Icone } from '../../shared/components/Icone';
+import { TextoRico } from '../../shared/components/TextoRico';
 import type { FioConversa } from '../../shared/lib/conversas';
 
 type Mensagem = FioConversa['mensagens'][number];
@@ -53,7 +53,7 @@ export function MensagemChat({ msg, aoCopiar }: { msg: Mensagem; aoCopiar: (text
     <article className="linha-chat assistente" aria-label={NOME_ASSISTENTE}>
       <Autor />
       <div className="balao assistente">
-        <Markdown>{msg.texto}</Markdown>
+        <TextoRico>{msg.texto}</TextoRico>
       </div>
       <div className="rodape-balao">
         <Etiquetas msg={msg} />
