@@ -111,10 +111,6 @@ export function Layout({ children }: { children: ReactNode }) {
               </button>
             )}
 
-            <Link to={edital ? '/duvidas' : '/materiais'} className="botao primario nav-cta">
-              <span>{edital ? 'Estudar' : 'Começar'} →</span>
-            </Link>
-
             <button
               type="button"
               className="botao icone-so nav-hamburguer"
