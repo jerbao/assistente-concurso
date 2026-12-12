@@ -5,6 +5,7 @@ import chromadb
 from pypdf import PdfReader
 
 import config
+import material_leis
 
 TAMANHO_TRECHO = 1200
 SOBREPOSICAO = 200
@@ -59,25 +60,43 @@ def dividirTexto(texto: str) -> list[str]:
     return trechos
 
 
+LIMITE_ARTIGOS_EXATOS = 3
+
+
+def lerPaginasPdf(caminho: Path) -> list[str]:
+    return [pagina.extract_text() or "" for pagina in PdfReader(str(caminho)).pages]
+
+
+def trechosDoPdf(paginas: list[str]) -> list[dict]:
+    """Lei: um trecho por artigo (partes se for longo). Outro texto: janelas de tamanho fixo por página."""
+    trechosLei = material_leis.dividirPorArtigo(paginas)
+    if trechosLei is not None:
+        return list(trechosLei)
+    return [
+        {"pagina": numeroPagina, "artigo": "", "parte": posicao, "texto": trecho}
+        for numeroPagina, textoPagina in enumerate(paginas, start=1)
+        for posicao, trecho in enumerate(dividirTexto(textoPagina))
+    ]
+
+
 def indexarPdf(usuarioId: str, caminho: Path) -> int:
     caminhoArquivo = Path(caminho)
     arquivo = caminhoArquivo.name
-    leitor = PdfReader(str(caminhoArquivo))
     ids: list[str] = []
     documentos: list[str] = []
     metadados: list[dict] = []
-    for numeroPagina, pagina in enumerate(leitor.pages, start=1):
-        textoPagina = pagina.extract_text() or ""
-        for posicao, trecho in enumerate(dividirTexto(textoPagina)):
-            ids.append(f"{usuarioId}-{arquivo}-{numeroPagina}-{posicao}")
-            documentos.append(trecho)
-            metadados.append(
-                {
-                    "usuarioId": usuarioId,
-                    "arquivo": arquivo,
-                    "pagina": numeroPagina,
-                }
-            )
+    for indice, trecho in enumerate(trechosDoPdf(lerPaginasPdf(caminhoArquivo))):
+        ids.append(f"{usuarioId}-{arquivo}-{indice}")
+        documentos.append(trecho["texto"])
+        metadados.append(
+            {
+                "usuarioId": usuarioId,
+                "arquivo": arquivo,
+                "pagina": trecho["pagina"],
+                "artigo": trecho["artigo"],
+                "parte": trecho["parte"],
+            }
+        )
     colecao = obterColecao()
     colecao.delete(where={"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]})
     if not ids:
@@ -87,12 +106,32 @@ def indexarPdf(usuarioId: str, caminho: Path) -> int:
     return len(ids)
 
 
+def paraTrecho(texto: str, metadado: dict) -> Trecho:
+    return {"arquivo": str(metadado["arquivo"]), "pagina": int(metadado["pagina"]), "texto": texto}
+
+
+def buscarArtigosCitados(colecao, usuarioId: str, consulta: str) -> list[Trecho]:
+    """Busca exata pelos artigos citados na pergunta (ex.: 'art. 5º da CF'), antes da busca semântica."""
+    referencia = material_leis.extrairReferencias(consulta)
+    encontrados: list[Trecho] = []
+    for artigo in referencia.artigos[:LIMITE_ARTIGOS_EXATOS]:
+        resultado = colecao.get(
+            where={"$and": [{"usuarioId": usuarioId}, {"artigo": artigo}, {"parte": 0}]},
+            include=["documents", "metadatas"],
+        )
+        for texto, metadado in zip(resultado["documents"], resultado["metadatas"]):
+            if material_leis.arquivoDaLei(str(metadado["arquivo"]), referencia.lei):
+                encontrados.append(paraTrecho(texto, metadado))
+    return encontrados[:LIMITE_ARTIGOS_EXATOS]
+
+
 def buscarTrechos(usuarioId: str, consulta: str, k: int = 4) -> list[Trecho]:
     if k <= 0:
         return []
     colecao = obterColecao()
     if not colecao.get(where={"usuarioId": usuarioId}, limit=1, include=[])["ids"]:
         return []
+    exatos = buscarArtigosCitados(colecao, usuarioId, consulta)
     vetor = config.criarEmbeddings().embed_query(consulta)
     resultado = colecao.query(
         query_embeddings=[vetor],
@@ -102,11 +141,7 @@ def buscarTrechos(usuarioId: str, consulta: str, k: int = 4) -> list[Trecho]:
     )
     documentos = (resultado.get("documents") or [[]])[0]
     metadados = (resultado.get("metadatas") or [[]])[0]
-    return [
-        {
-            "arquivo": str(metadado["arquivo"]),
-            "pagina": int(metadado["pagina"]),
-            "texto": texto,
-        }
-        for texto, metadado in zip(documentos, metadados)
-    ]
+    semanticos = [paraTrecho(texto, metadado) for texto, metadado in zip(documentos, metadados)]
+    vistos = {(t["arquivo"], t["pagina"], t["texto"]) for t in exatos}
+    juntos = exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos]
+    return juntos[: max(k, len(exatos))]

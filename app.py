@@ -4,6 +4,8 @@ import uuid
 import requests
 import streamlit as st
 
+from ui_edital import mostrarEdital
+
 API_URL = os.getenv("API_URL") or "http://localhost:8000"
 
 st.set_page_config(page_title="Assistente de Concurso", layout="wide")
@@ -18,15 +20,17 @@ if "aprovacaoPendente" not in st.session_state:
 
 with st.sidebar:
     usuarioId = st.text_input("Usuário", value="estudante1")
-    tipoArquivo = st.selectbox("Tipo de envio", ["material", "edital"])
-    arquivoPdf = st.file_uploader("Enviar PDF", type=["pdf"])
-    if st.button("Enviar arquivo") and arquivoPdf is not None:
+    mostrarEdital(API_URL, usuarioId)
+    st.divider()
+    st.subheader("Material de estudo")
+    arquivoPdf = st.file_uploader("Enviar PDF", type=["pdf"], key="pdfMaterial")
+    if st.button("Enviar material") and arquivoPdf is not None:
         respostaEnvio = requests.post(
             f"{API_URL}/material",
             headers={"X-Usuario": usuarioId},
             files={"arquivo": (arquivoPdf.name, arquivoPdf.getvalue(), "application/pdf")},
-            data={"tipo": tipoArquivo},
-            timeout=30,
+            data={"tipo": "material"},
+            timeout=120,
         )
         if respostaEnvio.ok:
             st.success("Arquivo enviado com sucesso.")

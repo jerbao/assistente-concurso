@@ -55,3 +55,10 @@ async def listarConversas(usuarioId: str) -> list[str]:
         ) as cursor:
             linhas = await cursor.fetchall()
         return [linha[0] for linha in linhas]
+
+
+async def lerHistorico(checkpointer, conversaId: str) -> list:
+    tupla = await checkpointer.aget_tuple({"configurable": {"thread_id": conversaId}})
+    if tupla is None:
+        return []
+    return list(tupla.checkpoint.get("channel_values", {}).get("mensagens", []))
