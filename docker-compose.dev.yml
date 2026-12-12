@@ -1,5 +1,5 @@
-# Desenvolvimento: constrói local, recarrega o backend ao salvar e serve o frontend sem cache.
-#   docker compose -f docker-compose.dev.yml up --build
+# Desenvolvimento: constrói local, recarrega o backend ao salvar e serve o build do frontend.
+# Para hot-reload do React: rode `make dev` + `make dev-front` (Vite em http://localhost:5173).
 services:
   backend:
     build: ./backend
@@ -20,10 +20,6 @@ services:
         condition: service_healthy
     ports:
       - "8080:80"
-    volumes:
-      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
-      - ./frontend/css:/usr/share/nginx/html/css:ro
-      - ./frontend/js:/usr/share/nginx/html/js:ro
 
 volumes:
   dados-dev:

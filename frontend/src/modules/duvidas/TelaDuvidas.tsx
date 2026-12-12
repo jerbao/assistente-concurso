@@ -1,0 +1,31 @@
+import { useRef, useState } from 'react';
+import { Botao, CabecalhoTela } from '../../shared/components/UI';
+import { PainelChat, type PainelChatHandle } from '../chat/PainelChat';
+
+export function TelaDuvidas() {
+  const chatRef = useRef<PainelChatHandle>(null);
+  const [temMensagens, setTemMensagens] = useState(false);
+
+  return (
+    <div>
+      <CabecalhoTela
+        sobre="Estudar"
+        titulo="Dúvidas"
+        texto="Pergunte sobre qualquer ponto do seu material. As respostas citam arquivo e página."
+        acoes={
+          temMensagens ? (
+            <Botao icone="refazer" onClick={() => chatRef.current?.reiniciar()}>
+              Nova conversa
+            </Botao>
+          ) : undefined
+        }
+      />
+      <PainelChat
+        ref={chatRef}
+        modo="duvidas"
+        placeholder="Pergunte sobre o seu material ou o edital..."
+        aoMudarMensagens={setTemMensagens}
+      />
+    </div>
+  );
+}

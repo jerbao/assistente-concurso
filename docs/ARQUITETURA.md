@@ -10,7 +10,7 @@ Escopo: organizar, empacotar e preparar o deploy. Nenhuma funcionalidade nova.
 | Autenticação | **Nenhuma.** Mantém o `X-Usuario` (id anônimo gerado no navegador) | projeto acadêmico; o isolamento entre usuários continua sendo por id injetado no servidor |
 | Banco | **Manter SQLite + Chroma**, em um volume Docker | sem conhecimento do funcionamento atual não há base para migrar; a migração fica como possível trabalho futuro |
 | Deploy | **EC2 existente com Docker Compose**, 2 containers leves | sem serviços pesados; imagens vêm do GHCR, sem build na máquina |
-| Frontend | **Manter HTML/CSS/JS sem build**, servido por nginx em container próprio | leve, já funciona; ganha lint e teste no CI |
+| Frontend | **React + Vite + TypeScript** (tipos gerados do OpenAPI), build multi-stage servido por nginx | tipagem estrita, componentes modulares, `react-markdown` seguro, zero custo extra na EC2 |
 | MCP | **Manter stdio dentro do backend** | evita um 3º container; o servidor MCP é subprocesso do backend |
 | Observabilidade | Langfuse cloud (opcional, por variável de ambiente) | nada para hospedar |
 

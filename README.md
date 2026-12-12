@@ -8,7 +8,7 @@ Assistente conversacional de estudo para concursos: lê o edital, monta o plano,
 
 ```
 backend/    API FastAPI + as 3 arquiteturas (workflow, agente, multiagente), pacote `assistente`
-frontend/   interface HTML/CSS/JS (sem build), servida por nginx
+frontend/   SPA React + Vite + TypeScript (tipos gerados do OpenAPI), servida por nginx
 exemplos/   edital e material usados nos testes e na demonstração
 resultados/ saída da avaliação das arquiteturas
 docs/       arquitetura e decisões
