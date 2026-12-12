@@ -22,16 +22,18 @@ assistente-concurso/
 │   ├── pyproject.toml          # deps, ruff, pytest
 │   ├── Dockerfile
 │   ├── src/assistente/
-│   │   ├── config.py           # única fonte de configuração (env)
-│   │   ├── api/                # FastAPI: app, rotas
-│   │   ├── arquiteturas/       # workflow, agente, multiagente (contrato comum em base.py)
-│   │   ├── edital/             # leitura, extração, repositório
-│   │   ├── seguranca/          # guardrails de entrada, saída, material, aprovação
-│   │   ├── avaliacao/          # casos, juiz, runner
-│   │   └── (material, progresso, memoria, ferramentas, mcp_servidor, escopo, ...)
+│   │   ├── conhecimento/       # Frente 1: Ingestão e RAG (edital/, material.py, leis.py)
+│   │   ├── ferramentas/        # Frente 2: MCP (mcp_servidor.py, cliente.py)
+│   │   ├── estudo/             # Frente 2: progresso, revisões e escopo
+│   │   ├── infra/              # Frente 2: config, memória (checkpointer) e observabilidade
+│   │   ├── agentes/            # Frentes 3 e 4: base, workflow, agente, multiagente, revisor
+│   │   ├── seguranca/          # Frente 5: entrada, saída, material, aprovação
+│   │   ├── api/                # Frente 5: FastAPI (main.py, rotas_edital.py)
+│   │   └── avaliacao/          # Todos: casos, juiz, estado, runner
 │   └── tests/
 ├── frontend/                   # web/ atual + nginx.conf + Dockerfile
 ├── exemplos/  resultados/  RESULTADOS.md
+├── infra/                      # ec2-user-data.sh
 ├── docs/
 ├── .github/workflows/
 ├── docker-compose.yml          # produção (EC2): imagens do GHCR
