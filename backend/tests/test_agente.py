@@ -1,0 +1,140 @@
+"""Agente único: questão só sai com busca no material, gabarito comentado e fonte."""
+
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.tools import StructuredTool
+
+from assistente.agentes import agente
+
+TRECHO = "[constituicao.pdf, p. 1] Art. 1º A República Federativa do Brasil tem como fundamentos a soberania."
+QUESTAO_COMPLETA = "Questão: A) soberania B) moeda C) clima. Gabarito: A, conforme constituicao.pdf, p. 1."
+QUESTAO_SEM_GABARITO = "Questão: A) soberania B) moeda C) clima. Envie sua resposta para eu corrigir."
+
+
+class ModeloFalso:
+    def __init__(self, respostas):
+        self.respostas = list(respostas)
+        self.chamadas = []
+
+    def bind_tools(self, ferramentas, **_):
+        return self
+
+    async def ainvoke(self, mensagens, config=None):
+        self.chamadas.append(list(mensagens))
+        return self.respostas.pop(0)
+
+
+def criarBusca(consultas: list[str]) -> StructuredTool:
+    async def buscarNoMaterial(consulta: str) -> str:
+        consultas.append(consulta)
+        return TRECHO
+
+    return StructuredTool.from_function(coroutine=buscarNoMaterial, name="buscarNoMaterial", description="busca")
+
+
+def chamadaBusca() -> AIMessage:
+    return AIMessage(content="", tool_calls=[{"name": "buscarNoMaterial", "args": {"consulta": "art. 1º"}, "id": "c1"}])
+
+
+async def rodar(modelo, ferramentas):
+    grafo = agente.construirGrafo(modelo, ferramentas, None)
+    return await grafo.ainvoke(
+        {
+            "mensagens": [HumanMessage(content="Crie uma questão sobre o art. 1º da CF")],
+            "revisoes": 0,
+            "aprovada": False,
+            "inicioTurno": 0,
+            "avisosQuestao": 0,
+        }
+    )
+
+
+async def test_questao_sem_busca_volta_ao_modelo_e_busca():
+    consultas: list[str] = []
+    modelo = ModeloFalso([AIMessage(content=QUESTAO_COMPLETA), chamadaBusca(), AIMessage(content=QUESTAO_COMPLETA)])
+
+    resultado = await rodar(modelo, [criarBusca(consultas)])
+
+    assert consultas == ["art. 1º"]
+    aviso = modelo.chamadas[1][-1]
+    assert "[Aviso do sistema]" in aviso.content and "buscarNoMaterial" in aviso.content
+    assert resultado["mensagens"][-1].content == QUESTAO_COMPLETA
+
+
+async def test_questao_sem_gabarito_e_pedida_de_novo():
+    modelo = ModeloFalso([chamadaBusca(), AIMessage(content=QUESTAO_SEM_GABARITO), AIMessage(content=QUESTAO_COMPLETA)])
+
+    resultado = await rodar(modelo, [criarBusca([])])
+
+    aviso = modelo.chamadas[2][-1].content
+    assert "gabarito comentado" in aviso
+    assert "fonte" in aviso
+    assert resultado["mensagens"][-1].content == QUESTAO_COMPLETA
+
+
+async def test_avisos_tem_limite():
+    respostas = [chamadaBusca()] + [
+        AIMessage(content=QUESTAO_SEM_GABARITO) for _ in range(agente.MAX_AVISOS_QUESTAO + 1)
+    ]
+    modelo = ModeloFalso(respostas)
+
+    resultado = await rodar(modelo, [criarBusca([])])
+
+    assert resultado["avisosQuestao"] == agente.MAX_AVISOS_QUESTAO
+    assert resultado["mensagens"][-1].content == QUESTAO_SEM_GABARITO
+
+
+async def test_resposta_que_nao_e_questao_nao_gera_aviso():
+    modelo = ModeloFalso([AIMessage(content="Faltam 92 dias para a prova.")])
+
+    resultado = await rodar(modelo, [criarBusca([])])
+
+    assert resultado["avisosQuestao"] == 0
+    assert len(modelo.chamadas) == 1
+
+
+def test_eh_questao_reconhece_certo_ou_errado_e_alternativas_em_negrito():
+    assert agente.ehQuestao("Julgue o item a seguir. (Certo ou Errado)")
+    assert agente.ehQuestao("**A)** um\n**B)** dois\n**C)** três")
+    assert not agente.ehQuestao("Seu plano de estudos para a semana.")
+
+
+def test_aviso_questao_completa_e_none():
+    assert agente.avisoQuestaoIncompleta(QUESTAO_COMPLETA, ["buscarNoMaterial"]) is None
+
+
+def test_anexar_fontes_so_em_questao_sem_citacao():
+    trechos = [{"arquivo": "constituicao.pdf", "pagina": 1, "texto": "x"}]
+    assert agente.anexarFontes(QUESTAO_SEM_GABARITO, trechos).endswith("Fontes consultadas: constituicao.pdf, p. 1")
+    assert agente.anexarFontes(QUESTAO_COMPLETA, trechos) == QUESTAO_COMPLETA
+    assert agente.anexarFontes("Faltam 92 dias.", trechos) == "Faltam 92 dias."
+
+
+async def test_correcao_nao_recebe_aviso_de_questao():
+    modelo = ModeloFalso(
+        [chamadaBusca(), AIMessage(content="O gabarito é A. Você errou. A) soberania B) moeda C) clima")]
+    )
+    grafo = agente.construirGrafo(modelo, [criarBusca([])], None)
+
+    resultado = await grafo.ainvoke(
+        {
+            "mensagens": [HumanMessage(content="Minha resposta é a C, está certa?")],
+            "revisoes": 0,
+            "aprovada": False,
+            "inicioTurno": 0,
+            "avisosQuestao": 0,
+        }
+    )
+
+    assert resultado["avisosQuestao"] == 0
+
+
+def test_pedido_de_questao_reconhece_formas_comuns():
+    for pedido in (
+        "Crie uma questão de múltipla escolha sobre o art. 5º",
+        "Gere uma questão sobre Direito Tributário",
+        "Elabore um item Certo ou Errado da Lei 8.112",
+        "Quero 3 questões de Direito Administrativo",
+    ):
+        assert agente.ehPedidoDeQuestao([HumanMessage(content=pedido)]), pedido
+    for outro in ("Minha resposta é: Certo.", "Monte um plano de estudos semanal", "Mostre meu desempenho"):
+        assert not agente.ehPedidoDeQuestao([HumanMessage(content=outro)]), outro
