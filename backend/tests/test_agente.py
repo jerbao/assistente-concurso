@@ -35,11 +35,11 @@ def chamadaBusca() -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": "buscarNoMaterial", "args": {"consulta": "art. 1º"}, "id": "c1"}])
 
 
-async def rodar(modelo, ferramentas):
+async def rodar(modelo, ferramentas, pedido="Crie uma questão sobre o art. 1º da CF"):
     grafo = agente.construirGrafo(modelo, ferramentas, None)
     return await grafo.ainvoke(
         {
-            "mensagens": [HumanMessage(content="Crie uma questão sobre o art. 1º da CF")],
+            "mensagens": [HumanMessage(content=pedido)],
             "revisoes": 0,
             "aprovada": False,
             "inicioTurno": 0,
@@ -83,10 +83,10 @@ async def test_avisos_tem_limite():
     assert resultado["mensagens"][-1].content == QUESTAO_SEM_GABARITO
 
 
-async def test_resposta_que_nao_e_questao_nao_gera_aviso():
+async def test_pedido_que_nao_e_questao_nao_gera_aviso():
     modelo = ModeloFalso([AIMessage(content="Faltam 92 dias para a prova.")])
 
-    resultado = await rodar(modelo, [criarBusca([])])
+    resultado = await rodar(modelo, [criarBusca([])], pedido="Quantos dias faltam para a prova?")
 
     assert resultado["avisosQuestao"] == 0
     assert len(modelo.chamadas) == 1
@@ -138,3 +138,45 @@ def test_pedido_de_questao_reconhece_formas_comuns():
         assert agente.ehPedidoDeQuestao([HumanMessage(content=pedido)]), pedido
     for outro in ("Minha resposta é: Certo.", "Monte um plano de estudos semanal", "Mostre meu desempenho"):
         assert not agente.ehPedidoDeQuestao([HumanMessage(content=outro)]), outro
+
+
+async def test_recusa_sem_busca_em_pedido_de_questao_volta_para_buscar():
+    consultas: list[str] = []
+    recusa = AIMessage(content="Não encontrei um edital cadastrado, então não consigo saber a banca.")
+    modelo = ModeloFalso([recusa, chamadaBusca(), AIMessage(content=QUESTAO_COMPLETA)])
+
+    resultado = await rodar(modelo, [criarBusca(consultas)])
+
+    assert consultas == ["art. 1º"]
+    assert modelo.chamadas[1][-1].content.startswith("[Aviso do sistema]")
+    assert resultado["mensagens"][-1].content == QUESTAO_COMPLETA
+
+
+async def test_nao_achei_depois_de_buscar_e_aceito():
+    resposta = AIMessage(content="O material não tem conteúdo sobre o art. 1º.")
+    modelo = ModeloFalso([chamadaBusca(), resposta])
+
+    resultado = await rodar(modelo, [criarBusca([])])
+
+    assert resultado["avisosQuestao"] == 0
+    assert resultado["mensagens"][-1].content == resposta.content
+
+
+async def test_pedido_de_gabarito_oculto_nao_exige_gabarito():
+    questaoSemGabarito = "Questão: A) soberania B) moeda C) clima. Fonte: constituicao.pdf, p. 1. Qual a correta?"
+    modelo = ModeloFalso([chamadaBusca(), AIMessage(content=questaoSemGabarito)])
+
+    resultado = await rodar(
+        modelo,
+        [criarBusca([])],
+        pedido="Gere uma questão sobre o art. 1º da CF. Não mostre o gabarito antes da minha resposta.",
+    )
+
+    assert resultado["avisosQuestao"] == 0
+    assert resultado["mensagens"][-1].content == questaoSemGabarito
+
+
+def test_reconhece_pedido_de_gabarito_oculto():
+    for pedido in ("Não mostre o gabarito antes da minha resposta", "quero sem gabarito", "gabarito só depois"):
+        assert agente.pedeGabaritoOculto([HumanMessage(content=pedido)]), pedido
+    assert not agente.pedeGabaritoOculto([HumanMessage(content="Crie uma questão com gabarito comentado")])
