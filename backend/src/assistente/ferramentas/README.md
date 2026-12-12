@@ -9,7 +9,7 @@ Expõe as ferramentas de estudo do sistema via **Model Context Protocol (MCP)** 
 ## Arquivos do módulo
 
 ### `mcp_servidor.py` — Servidor MCP próprio (`FastMCP`)
-Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (transporte `stdio`). Expõe 6 ferramentas:
+Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (transporte `stdio`). Ele só cria o `FastMCP` e chama o `registrar(servidor)` de cada módulo em `grupos/` (`material.py`, `edital.py`, `progresso.py`). **Para adicionar ferramentas, crie um módulo novo em `grupos/` e inclua-o no laço de `mcp_servidor.py`**, sem editar os grupos existentes. Expõe 6 ferramentas:
 
 | Ferramenta | Origem dos dados | O que faz |
 |---|---|---|
