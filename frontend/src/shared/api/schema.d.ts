@@ -193,6 +193,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cadernos/{cadernoId}/questoes/{questaoId}/dica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verdica */
+        get: operations["verDica_cadernos__cadernoId__questoes__questaoId__dica_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}/questoes/{questaoId}/resolucao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verresolucao
+         * @description Pedir a resolução antes de responder revela a resposta: é escolha do aluno, como na prova impressa.
+         */
+        get: operations["verResolucao_cadernos__cadernoId__questoes__questaoId__resolucao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cadernos/{cadernoId}/questoes/{questaoId}/resposta": {
         parameters: {
             query?: never;
@@ -1176,11 +1213,11 @@ export interface components {
             /** Alternativas */
             alternativas: string[];
             /** Gabarito */
-            gabarito: number;
+            gabarito: number | null;
             /** Dica */
-            dica: string;
+            dica?: string | null;
             /** Resolucao */
-            resolucao: string;
+            resolucao?: string | null;
             /** Fontes */
             fontes: components["schemas"]["Fonte"][];
             /** Topico */
@@ -1358,6 +1395,11 @@ export interface components {
             conteudo: string;
             /** Fontes */
             fontes: components["schemas"]["Fonte"][];
+        };
+        /** TextoQuestao */
+        TextoQuestao: {
+            /** Texto */
+            texto: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1844,6 +1886,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Caderno"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verDica_cadernos__cadernoId__questoes__questaoId__dica_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+                questaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextoQuestao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verResolucao_cadernos__cadernoId__questoes__questaoId__resolucao_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+                questaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextoQuestao"];
                 };
             };
             /** @description Validation Error */

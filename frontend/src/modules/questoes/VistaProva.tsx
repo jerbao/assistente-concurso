@@ -82,7 +82,7 @@ export function VistaProva({
   const resposta = questao.resposta ?? null;
   const dicaAberta = dicas.has(questao.id);
   const resolucaoAberta = resolucoes.has(questao.id);
-  const letraGabarito = letra(tipo, gabarito, questao.alternativas[gabarito] ?? '');
+  const letraGabarito = gabarito == null ? '' : letra(tipo, gabarito, questao.alternativas[gabarito] ?? '');
 
   function estadoAlternativa(i: number): string {
     if (!respondida) return '';
@@ -158,12 +158,12 @@ export function VistaProva({
         )}
         {dicaAberta && !respondida && (
           <div className="caixa-dica">
-            <strong>Dica.</strong> <TextoRico emLinha>{questao.dica}</TextoRico>
+            <strong>Dica.</strong> <TextoRico emLinha>{questao.dica ?? ''}</TextoRico>
           </div>
         )}
         {resolucaoAberta && (
           <div className="caixa-resolucao">
-            <strong>Resolução.</strong> <TextoRico emLinha>{questao.resolucao}</TextoRico>
+            <strong>Resolução.</strong> <TextoRico emLinha>{questao.resolucao ?? ''}</TextoRico>
             <div className="fontes">
               <span className="fontes-rotulo">
                 <Icone nome="documento" /> {questao.fontes.length > 1 ? 'Fontes' : 'Fonte'}

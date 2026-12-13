@@ -107,6 +107,20 @@ export function responderQuestao(id: string, questaoId: string, alternativa: num
   );
 }
 
+export function verTextoQuestao(
+  id: string,
+  questaoId: string,
+  campo: 'dica' | 'resolucao',
+): Promise<Resultado<{ texto: string }>> {
+  const params = { header: cabecalhoUsuario(), path: { cadernoId: id, questaoId } };
+  const signal = sinal(undefined, TIMEOUT_CONSULTA_MS);
+  return chamar(() =>
+    campo === 'dica'
+      ? clienteApi.GET('/cadernos/{cadernoId}/questoes/{questaoId}/dica', { params, signal })
+      : clienteApi.GET('/cadernos/{cadernoId}/questoes/{questaoId}/resolucao', { params, signal }),
+  );
+}
+
 export function renomearCaderno(id: string, nome: string): Promise<Resultado<ResumoCaderno>> {
   return chamar(() =>
     clienteApi.PATCH('/cadernos/{cadernoId}', {

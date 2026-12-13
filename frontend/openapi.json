@@ -721,6 +721,131 @@
         }
       }
     },
+    "/cadernos/{cadernoId}/questoes/{questaoId}/dica": {
+      "get": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Verdica",
+        "operationId": "verDica_cadernos__cadernoId__questoes__questaoId__dica_get",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "questaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Questaoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextoQuestao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}/questoes/{questaoId}/resolucao": {
+      "get": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Verresolucao",
+        "description": "Pedir a resolução antes de responder revela a resposta: é escolha do aluno, como na prova impressa.",
+        "operationId": "verResolucao_cadernos__cadernoId__questoes__questaoId__resolucao_get",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "questaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Questaoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextoQuestao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cadernos/{cadernoId}/questoes/{questaoId}/resposta": {
       "post": {
         "tags": [
@@ -3555,15 +3680,36 @@
             "title": "Alternativas"
           },
           "gabarito": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Gabarito"
           },
           "dica": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Dica"
           },
           "resolucao": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Resolucao"
           },
           "fontes": {
@@ -3644,8 +3790,6 @@
           "enunciado",
           "alternativas",
           "gabarito",
-          "dica",
-          "resolucao",
           "fontes"
         ],
         "title": "QuestaoCaderno"
@@ -4063,6 +4207,19 @@
           "fontes"
         ],
         "title": "Secao"
+      },
+      "TextoQuestao": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "TextoQuestao"
       },
       "ValidationError": {
         "properties": {
