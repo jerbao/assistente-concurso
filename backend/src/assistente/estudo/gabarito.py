@@ -113,7 +113,16 @@ def corrigirResposta(usuarioId: str, questaoId: str, resposta: int, dia: date | 
         if cursor.rowcount == 0:
             raise ErroGabarito("Esta questão já foi corrigida.")
     acertou = resposta == gabarito
-    progresso.registrarResposta(usuarioId, topico, acertou, dia or date.today())
+    try:
+        progresso.registrarResposta(usuarioId, topico, acertou, dia or date.today())
+    except Exception:
+        # Sem o progresso, a questão volta a ficar em branco para a correção poder ser refeita.
+        with closing(abrirBanco()) as conexao, conexao:
+            conexao.execute(
+                "UPDATE questoes_chat SET resposta = NULL, respondidaEm = NULL WHERE id = ? AND usuarioId = ?",
+                (questaoId, usuarioId),
+            )
+        raise
     return CorrecaoChat(
         questaoId=questaoId, resposta=resposta, acertou=acertou, gabarito=gabarito, explicacao=explicacao, fonte=fonte
     )
