@@ -28,3 +28,5 @@ export type PerfilEstudo = components['schemas']['Perfil'];
 export type DuracoesPlano = components['schemas']['Duracoes'];
 export type PedidoPlano = components['schemas']['PedidoPlano'];
 export type PreferenciasPlano = components['schemas']['Preferencias'];
+export type AvaliacaoQuestao = components['schemas']['PedidoAvaliacao']['avaliacao'];
+export type ReporteQuestao = components['schemas']['Reporte'];

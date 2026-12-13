@@ -1,5 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
+import { useMateriais } from '../../shared/api/hooks';
+import { FonteCitada } from '../../shared/components/FonteCitada';
 import { Icone } from '../../shared/components/Icone';
 import { TextoRico } from '../../shared/components/TextoRico';
 import { Botao } from '../../shared/components/UI';
@@ -8,6 +10,7 @@ import { apagarResumo, lerResumos, resumoEmTexto, rotuloEstilo } from './resumos
 export function VistaResumo() {
   const { id = '' } = useParams();
   const { usuario, avisar } = useApp();
+  const { data: materiais = [] } = useMateriais(usuario);
   const navegar = useNavigate();
   const resumo = lerResumos(usuario).find((r) => r.id === id);
 
@@ -77,7 +80,7 @@ export function VistaResumo() {
               <span className="sr-only">Fontes:</span>
               {secao.fontes.map((f) => (
                 <span key={`${f.arquivo}-${f.pagina}`} className="fonte-chip" title={f.arquivo}>
-                  {f.arquivo} · p. {f.pagina}
+                  <FonteCitada arquivo={f.arquivo} pagina={f.pagina} materiais={materiais} />
                 </span>
               ))}
             </p>

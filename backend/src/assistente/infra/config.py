@@ -39,7 +39,7 @@ class Settings(BaseSettings):
 
     # -- Modelo e Execução --
     MODELO: str = Field(
-        default="openrouter:google/gemma-4-26b-a4b-it",
+        default="openrouter:qwen/qwen4-35b-a3b",
         description="Modelo de chat (formato provedor:modelo)",
     )
     MODELO_JUIZ: str = Field(

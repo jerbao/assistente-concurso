@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Edital, ItemMaterial } from '../../api/tipos';
 import type { BaseConversa } from '../../lib/conversas';
 import { formatarData } from '../../lib/datas';
+import { comWeb, separarMateriais } from '../../lib/fontesWeb';
 import { Icone } from '../Icone';
 import { Alerta, Botao } from '../UI';
 import './fluxo.css';
@@ -40,14 +41,15 @@ export function EtapaBase({
     inicial ? inicial.materiais : materiais.map((m) => m.arquivo),
   );
   const escolhidos = selecionados.filter((s) => materiais.some((m) => m.arquivo === s));
+  const { pdfs, web } = separarMateriais(materiais);
+  const pdfsEscolhidos = pdfs.filter((p) => escolhidos.includes(p.arquivo));
+  const webMarcadas = web.filter((p) => escolhidos.includes(p.arquivo)).length;
   const editalMarcado = comEdital && Boolean(edital) && usarEdital;
   const podeSeguir = pdfObrigatorio ? escolhidos.length > 0 : escolhidos.length > 0 || editalMarcado;
   const colunas = [comEdital, true, mostrarPesquisa].filter(Boolean).length;
 
   function alternar(arquivo: string) {
-    setSelecionados((lista) =>
-      lista.includes(arquivo) ? lista.filter((x) => x !== arquivo) : [...lista, arquivo],
-    );
+    setSelecionados((lista) => (lista.includes(arquivo) ? lista.filter((x) => x !== arquivo) : [...lista, arquivo]));
   }
 
   return (
@@ -88,21 +90,32 @@ export function EtapaBase({
           <legend className="cartao-base-titulo">
             <Icone nome="documento" /> Meus PDFs{' '}
             <span className="contagem">
-              {escolhidos.length} de {materiais.length}
+              {pdfsEscolhidos.length} de {pdfs.length}
             </span>
           </legend>
-          {materiais.length > 1 && (
+          {pdfs.length > 1 && (
             <div className="fila">
-              <Botao variante="discreto pequeno" onClick={() => setSelecionados(materiais.map((m) => m.arquivo))}>
+              <Botao
+                variante="discreto pequeno"
+                onClick={() =>
+                  setSelecionados(
+                    comWeb(
+                      pdfs.map((m) => m.arquivo),
+                      web,
+                      webMarcadas > 0,
+                    ),
+                  )
+                }
+              >
                 Todos
               </Botao>
-              <Botao variante="discreto pequeno" onClick={() => setSelecionados([])}>
+              <Botao variante="discreto pequeno" onClick={() => setSelecionados(comWeb([], web, webMarcadas > 0))}>
                 Nenhum
               </Botao>
             </div>
           )}
           <div className="lista-pdfs">
-            {materiais.map((item) => (
+            {pdfs.map((item) => (
               <label key={item.arquivo} className="pdf-item">
                 <input
                   type="checkbox"
@@ -112,8 +125,26 @@ export function EtapaBase({
                 <span title={item.arquivo}>{item.arquivo}</span>
               </label>
             ))}
-            {!materiais.length && <small>Nenhum PDF enviado ainda.</small>}
+            {!pdfs.length && <small>Nenhum PDF enviado ainda.</small>}
           </div>
+          {web.length > 0 && (
+            <label className="pdf-item item-fontes-web">
+              <input
+                type="checkbox"
+                checked={webMarcadas === web.length}
+                ref={(el) => {
+                  if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
+                }}
+                onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
+              />
+              <span>
+                <Icone nome="globo" /> Fontes da web{' '}
+                <small>
+                  ({web.length} {web.length === 1 ? 'página' : 'páginas'})
+                </small>
+              </span>
+            </label>
+          )}
         </fieldset>
 
         {mostrarPesquisa && (
@@ -130,7 +161,7 @@ export function EtapaBase({
 
       {!materiais.length && (!comEdital || !edital || pdfObrigatorio) && (
         <Alerta tipo="aviso">
-          {avisoSemMaterial} <Link to="/materiais">Envie um material</Link> para começar.
+          {avisoSemMaterial} <Link to="/materiais">Envie um PDF ou busque o conteúdo na web</Link> para começar.
         </Alerta>
       )}
 

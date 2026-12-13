@@ -4,6 +4,7 @@ import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao } from '../../shared/components/UI';
 import type { BaseConversa } from '../../shared/lib/conversas';
 import { formatarData } from '../../shared/lib/datas';
+import { comWeb, separarMateriais } from '../../shared/lib/fontesWeb';
 
 export function DialogoBase({
   aberto,
@@ -41,11 +42,11 @@ export function DialogoBase({
   }, [aberto, atual, edital, materiais]);
 
   const semNada = !edital && materiais.length === 0;
+  const { pdfs, web } = separarMateriais(materiais);
+  const webMarcadas = web.filter((p) => selecionados.includes(p.arquivo)).length;
 
   function alternarMaterial(arquivo: string) {
-    setSelecionados((lista) =>
-      lista.includes(arquivo) ? lista.filter((x) => x !== arquivo) : [...lista, arquivo],
-    );
+    setSelecionados((lista) => (lista.includes(arquivo) ? lista.filter((x) => x !== arquivo) : [...lista, arquivo]));
   }
 
   return (
@@ -89,17 +90,13 @@ export function DialogoBase({
         <div className="grupo-base">
           {edital ? (
             <label className="opcao-base">
-              <input
-                type="checkbox"
-                checked={usarEdital}
-                onChange={(e) => setUsarEdital(e.target.checked)}
-              />
+              <input type="checkbox" checked={usarEdital} onChange={(e) => setUsarEdital(e.target.checked)} />
               <span className="opcao-texto">
                 <strong>Edital · {edital.cargo}</strong>
                 <small>
                   {edital.banca}
-                  {edital.dataProva ? ` · prova ${formatarData(edital.dataProva)}` : ''} ·{' '}
-                  {edital.disciplinas.length} disciplinas
+                  {edital.dataProva ? ` · prova ${formatarData(edital.dataProva)}` : ''} · {edital.disciplinas.length}{' '}
+                  disciplinas
                 </small>
               </span>
             </label>
@@ -112,10 +109,7 @@ export function DialogoBase({
           <h3>Materiais de estudo</h3>
           {materiais.length > 1 && (
             <div className="fila">
-              <Botao
-                variante="discreto"
-                onClick={() => setSelecionados(materiais.map((m) => m.arquivo))}
-              >
+              <Botao variante="discreto" onClick={() => setSelecionados(materiais.map((m) => m.arquivo))}>
                 Todos
               </Botao>
               <Botao variante="discreto" onClick={() => setSelecionados([])}>
@@ -126,23 +120,40 @@ export function DialogoBase({
         </div>
 
         <div className="grupo-base">
-          {materiais.length > 0 ? (
-            materiais.map((item) => (
-              <label key={item.arquivo} className="opcao-base">
-                <input
-                  type="checkbox"
-                  checked={selecionados.includes(item.arquivo)}
-                  onChange={() => alternarMaterial(item.arquivo)}
-                />
-                <span className="opcao-texto">
-                  <strong>{item.arquivo}</strong>
-                  <small>{item.trechos} trechos</small>
-                </span>
-              </label>
-            ))
-          ) : (
-            <p className="vazio-base">Nenhum material enviado.</p>
+          {pdfs.map((item) => (
+            <label key={item.arquivo} className="opcao-base">
+              <input
+                type="checkbox"
+                checked={selecionados.includes(item.arquivo)}
+                onChange={() => alternarMaterial(item.arquivo)}
+              />
+              <span className="opcao-texto">
+                <strong>{item.arquivo}</strong>
+                <small>{item.trechos} trechos</small>
+              </span>
+            </label>
+          ))}
+          {web.length > 0 && (
+            <label className="opcao-base">
+              <input
+                type="checkbox"
+                checked={webMarcadas === web.length}
+                ref={(el) => {
+                  if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
+                }}
+                onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
+              />
+              <span className="opcao-texto">
+                <strong>
+                  <Icone nome="globo" /> Fontes da web
+                </strong>
+                <small>
+                  {web.length} {web.length === 1 ? 'página' : 'páginas'} buscadas na web
+                </small>
+              </span>
+            </label>
           )}
+          {!materiais.length && <p className="vazio-base">Nenhum material enviado.</p>}
         </div>
 
         <footer className="fila">

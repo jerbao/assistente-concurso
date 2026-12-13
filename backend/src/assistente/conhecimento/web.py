@@ -90,13 +90,37 @@ def criarBuscaTavily(chave: str) -> Provedor:
     return buscarTavily
 
 
-def escolherProvedor() -> Provedor:
-    ajustes = config.get_settings()
-    if ajustes.BUSCA_WEB == "tavily":
-        if ajustes.TAVILY_API_KEY is None:
-            raise ErroBuscaWeb("BUSCA_WEB=tavily exige TAVILY_API_KEY no .env.")
-        return criarBuscaTavily(ajustes.TAVILY_API_KEY.get_secret_value())
-    return buscarDdgs
+def chaveTavily() -> str | None:
+    chave = config.get_settings().TAVILY_API_KEY
+    return chave.get_secret_value() if chave else None
+
+
+def provedoresBusca() -> list[Provedor]:
+    """O provedor de BUSCA_WEB primeiro; o outro fica de reserva (a Tavily só entra se houver chave)."""
+    chave = chaveTavily()
+    tavily = [criarBuscaTavily(chave)] if chave else []
+    if config.get_settings().BUSCA_WEB == "tavily":
+        if not chave:
+            logger.warning("BUSCA_WEB=tavily sem TAVILY_API_KEY; usando só o ddgs")
+        return [*tavily, buscarDdgs]
+    return [buscarDdgs, *tavily]
+
+
+def buscarComReserva(consulta: str, provedores: list[Provedor]) -> list[dict]:
+    """Tenta cada provedor em ordem; crédito esgotado, bloqueio ou lista vazia passam para o próximo."""
+    ultimoErro: Exception | None = None
+    for buscar in provedores:
+        try:
+            itens = buscar(consulta, LIMITE_RESULTADOS)
+        except Exception as erro:
+            logger.warning("Falha na busca web: %s", type(erro).__name__)
+            ultimoErro = erro
+            continue
+        if itens:
+            return itens
+    if ultimoErro is not None:
+        raise ErroBuscaWeb(ERRO_INDISPONIVEL) from ultimoErro
+    return []
 
 
 def limparTexto(valor: object, tamanho: int) -> str:
@@ -118,12 +142,7 @@ def pesquisar(consulta: str, provedor: Provedor | None = None) -> list[Resultado
     consultaLimpa = mascararPII(" ".join(consulta.split()))[:TAMANHO_MAXIMO_CONSULTA]
     if not consultaLimpa:
         raise ErroBuscaWeb("Descreva o que procurar.")
-    buscar = provedor or escolherProvedor()
-    try:
-        itens = buscar(consultaLimpa, LIMITE_RESULTADOS)
-    except Exception as erro:
-        logger.warning("Falha na busca web: %s", type(erro).__name__)
-        raise ErroBuscaWeb(ERRO_INDISPONIVEL) from erro
+    itens = buscarComReserva(consultaLimpa, [provedor] if provedor else provedoresBusca())
     resultados: list[ResultadoWeb] = []
     vistos: set[str] = set()
     for item in itens:

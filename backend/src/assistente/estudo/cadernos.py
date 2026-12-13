@@ -11,14 +11,19 @@ import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from assistente.estudo.questoes import Dificuldade, Questao, TipoQuestao
+from assistente.estudo.questoes import TAMANHO_MAXIMO_ASSUNTO, Dificuldade, Questao, TipoQuestao, resumoAssunto
 from assistente.infra import config
 
 ARQUIVO_BANCO = config.PASTA_DADOS / "estudo.db"
 LIMITE_QUESTOES_CADERNO = 200
+TAMANHO_MAXIMO_COMENTARIO = 1000
+
+Avaliacao = Literal["gostei", "naoGostei"]
+MotivoReporte = Literal["gabaritoErrado", "enunciadoConfuso", "foraDoTopico", "fonteNaoConfere", "outro"]
 
 
 class ErroCaderno(ValueError):
@@ -26,7 +31,7 @@ class ErroCaderno(ValueError):
 
 
 class ConfiguracaoCaderno(BaseModel):
-    assunto: str = Field(min_length=1, max_length=300)
+    assunto: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_ASSUNTO)
     dificuldade: Dificuldade = "medio"
     tipo: TipoQuestao = "multiplaEscolha"
     # None = todo o material; lista = só esses PDFs (mesma regra do Escopo).
@@ -38,6 +43,13 @@ class QuestaoCaderno(Questao):
     resposta: int | None = None
     acertou: bool | None = None
     respondidaEm: str | None = None
+    avaliacao: Avaliacao | None = None
+    reportada: bool = False
+
+
+class Reporte(BaseModel):
+    motivo: MotivoReporte
+    comentario: str = Field(default="", max_length=TAMANHO_MAXIMO_COMENTARIO)
 
 
 class ResumoCaderno(BaseModel):
@@ -95,6 +107,25 @@ def abrirBanco() -> sqlite3.Connection:
         )
         """
     )
+    # Reportes guardam uma cópia da questão: continuam legíveis para revisão mesmo se o caderno for apagado.
+    conexao.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reportes_questao (
+            id TEXT PRIMARY KEY,
+            questaoId TEXT NOT NULL,
+            cadernoId TEXT NOT NULL,
+            usuarioId TEXT NOT NULL,
+            motivo TEXT NOT NULL,
+            comentario TEXT NOT NULL,
+            questao TEXT NOT NULL,
+            criadoEm TEXT NOT NULL
+        )
+        """
+    )
+    colunas = {linha[1] for linha in conexao.execute("PRAGMA table_info(questoes_caderno)")}
+    if "avaliacao" not in colunas:
+        conexao.execute("ALTER TABLE questoes_caderno ADD COLUMN avaliacao TEXT")
+    conexao.execute("CREATE INDEX IF NOT EXISTS idx_reportes_questao ON reportes_questao (questaoId, usuarioId)")
     conexao.execute("CREATE INDEX IF NOT EXISTS idx_cadernos_usuario ON cadernos (usuarioId)")
     conexao.execute("CREATE INDEX IF NOT EXISTS idx_questoes_caderno ON questoes_caderno (cadernoId, usuarioId)")
     return conexao
@@ -105,7 +136,7 @@ def agora() -> str:
 
 
 def nomePadrao(configuracao: ConfiguracaoCaderno) -> str:
-    return " ".join(configuracao.assunto.split())[:120]
+    return resumoAssunto(configuracao.assunto)[:120]
 
 
 RESUMO_SQL = """
@@ -205,8 +236,9 @@ def carregarCaderno(usuarioId: str, cadernoId: str) -> Caderno | None:
         if linha is None:
             return None
         questoes = conexao.execute(
-            "SELECT dados, resposta, acertou, respondidaEm FROM questoes_caderno"
-            " WHERE cadernoId = ? AND usuarioId = ? ORDER BY ordem",
+            "SELECT q.dados, q.resposta, q.acertou, q.respondidaEm, q.avaliacao,"
+            " EXISTS (SELECT 1 FROM reportes_questao r WHERE r.questaoId = q.id AND r.usuarioId = q.usuarioId)"
+            " FROM questoes_caderno q WHERE q.cadernoId = ? AND q.usuarioId = ? ORDER BY q.ordem",
             (cadernoId, usuarioId),
         ).fetchall()
     resumo = paraResumo(linha)
@@ -218,8 +250,10 @@ def carregarCaderno(usuarioId: str, cadernoId: str) -> Caderno | None:
                 resposta=resposta,
                 acertou=None if acertou is None else bool(acertou),
                 respondidaEm=respondidaEm,
+                avaliacao=avaliacao,
+                reportada=bool(reportada),
             )
-            for dados, resposta, acertou, respondidaEm in questoes
+            for dados, resposta, acertou, respondidaEm, avaliacao, reportada in questoes
         ],
     )
 
@@ -257,6 +291,46 @@ def responder(usuarioId: str, cadernoId: str, questaoId: str, alternativa: int) 
             "UPDATE cadernos SET atualizadoEm = ? WHERE id = ? AND usuarioId = ?", (momento, cadernoId, usuarioId)
         )
     return Correcao(questaoId=questaoId, resposta=alternativa, gabarito=gabarito, acertou=acertou)
+
+
+def avaliar(usuarioId: str, cadernoId: str, questaoId: str, avaliacao: Avaliacao | None) -> bool:
+    """Gostei / não gostei; None tira a avaliação. Falso quando a questão não é deste aluno."""
+    with closing(abrirBanco()) as conexao, conexao:
+        cursor = conexao.execute(
+            "UPDATE questoes_caderno SET avaliacao = ? WHERE id = ? AND cadernoId = ? AND usuarioId = ?",
+            (avaliacao, questaoId, cadernoId, usuarioId),
+        )
+        return cursor.rowcount > 0
+
+
+def reportar(usuarioId: str, cadernoId: str, questaoId: str, reporte: Reporte) -> None:
+    """Guarda o erro apontado pelo aluno junto com a questão como estava. Um reporte por questão."""
+    with closing(abrirBanco()) as conexao, conexao:
+        linha = conexao.execute(
+            "SELECT dados FROM questoes_caderno WHERE id = ? AND cadernoId = ? AND usuarioId = ?",
+            (questaoId, cadernoId, usuarioId),
+        ).fetchone()
+        if linha is None:
+            raise LookupError(questaoId)
+        jaReportada = conexao.execute(
+            "SELECT 1 FROM reportes_questao WHERE questaoId = ? AND usuarioId = ?", (questaoId, usuarioId)
+        ).fetchone()
+        if jaReportada:
+            raise ErroCaderno("Você já reportou esta questão.")
+        conexao.execute(
+            "INSERT INTO reportes_questao (id, questaoId, cadernoId, usuarioId, motivo, comentario, questao, criadoEm)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                uuid.uuid4().hex,
+                questaoId,
+                cadernoId,
+                usuarioId,
+                reporte.motivo,
+                " ".join(reporte.comentario.split()),
+                linha[0],
+                agora(),
+            ),
+        )
 
 
 def renomearCaderno(usuarioId: str, cadernoId: str, nome: str) -> bool:

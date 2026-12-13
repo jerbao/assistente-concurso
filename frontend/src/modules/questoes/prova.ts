@@ -4,7 +4,7 @@ export type Dificuldade = 'facil' | 'medio' | 'dificil';
 export type TipoQuestao = 'multiplaEscolha' | 'certoErrado';
 export type Filtro = 'todas' | 'emBranco' | 'erradas' | 'certas';
 
-export const QUANTIDADE_MAXIMA = 10;
+export const QUANTIDADE_MAXIMA = 30;
 export const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export const NOMES_DIFICULDADE: Record<Dificuldade, string> = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
@@ -99,7 +99,20 @@ export function resumoBase(materiais: string[] | null | undefined, usarEdital: b
 
 /** "deeplearning-09_-_Encoder-Decoder_and_Transformers.pdf" -> "Encoder-Decoder and Transformers". */
 export function tituloDoArquivo(arquivo: string): string {
-  const semExtensao = arquivo.replace(/\.pdf$/i, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const semExtensao = arquivo
+    .replace(/\.pdf$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const partes = semExtensao.split(/\s+-\s+/).filter(Boolean);
   return partes[partes.length - 1] ?? semExtensao;
+}
+
+/** Assunto com vários tópicos (um por linha) vira "primeiro tópico e mais N", como o nome padrão do caderno. */
+export function resumoAssunto(assunto: string): string {
+  const topicos = assunto
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter(Boolean);
+  return topicos.length > 1 ? `${topicos[0]} e mais ${topicos.length - 1} tópico(s)` : (topicos[0] ?? '');
 }
