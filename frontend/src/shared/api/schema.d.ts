@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edital/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buscaredital
+         * @description Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url.
+         */
+        post: operations["buscarEdital_edital_buscar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/edital": {
         parameters: {
             query?: never;
@@ -684,6 +704,13 @@ export interface components {
             /** Trechos */
             trechos: number;
         };
+        /** LinkEncontrado */
+        LinkEncontrado: {
+            /** Titulo */
+            titulo: string;
+            /** Url */
+            url: string;
+        };
         /** Modulo */
         Modulo: {
             /** Nome */
@@ -716,6 +743,11 @@ export interface components {
             feito: boolean;
             /** Avaliacao */
             avaliacao?: ("facil" | "ok" | "dificil") | null;
+        };
+        /** PedidoBusca */
+        PedidoBusca: {
+            /** Descricao */
+            descricao: string;
         };
         /** PedidoChat */
         PedidoChat: {
@@ -1175,6 +1207,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaUploadEdital"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buscarEdital_edital_buscar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoBusca"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkEncontrado"][];
                 };
             };
             /** @description Validation Error */

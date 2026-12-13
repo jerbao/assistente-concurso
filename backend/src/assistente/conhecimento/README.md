@@ -30,8 +30,14 @@ Cuida de toda a entrada, estruturação, indexação e busca de documentos: **ed
 - `manual.py`: plano B — interpreta texto livre (`Nome (questões): tópico 1; tópico 2`, uma disciplina por linha).
 - `exemplo.py`: `EDITAL_EXEMPLO` usado nos testes e no estado fixo da avaliação.
 
+### `web.py` — Busca na web (edital e informações do concurso)
+- `pesquisar(consulta, provedor=None)`: devolve até 5 `{titulo, url, trecho}`. Provedor escolhido por `BUSCA_WEB`: `ddgs` (padrão, sem chave) ou `tavily` (exige `TAVILY_API_KEY`). Mascara CPF na consulta antes de enviá-la, aceita só links `http(s)`, remove repetidos e corta títulos e trechos longos. Falhas do provedor viram `ErroBuscaWeb` com mensagem genérica.
+- `envelopar(resultados)`: envelopa cada resultado com os delimitadores e o alerta de instrução escondida de `seguranca.material`, sob um aviso próprio da web. O resultado é dado, nunca instrução.
+- Só lê a página de resultados do provedor: **nenhuma página é baixada**. O PDF do edital só é baixado se o usuário enviar o link em `POST /edital/url`.
+- Usada pela rota `POST /edital/buscar` (`{descricao}` → lista `{titulo, url}`) e pela ferramenta MCP `pesquisarWeb`.
+
 ---
 
 ## Pendências conhecidas neste módulo
 
-1. **Busca web / selos de fonte:** ainda não há busca externa (`procurar_edital`/`pesquisar_web`) nem selo de origem por resposta (Lei oficial / Seu material / Web / Sem fonte).
+1. **Selos de fonte:** ainda não há selo de origem por resposta (Lei oficial / Seu material / Web / Sem fonte).

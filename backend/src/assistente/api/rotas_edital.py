@@ -2,11 +2,13 @@ import asyncio
 import tempfile
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from assistente.api.schemas import RespostaConfirmacaoEdital, RespostaUploadEdital, UsuarioId
+from assistente.conhecimento import web
 from assistente.conhecimento.edital import download, extracao, leitura, manual, repositorio
 from assistente.conhecimento.edital.modelos import Edital, ErroExtracao, Nome, NomeCargo, ResultadoExtracao
 
@@ -15,6 +17,17 @@ roteador = APIRouter(prefix="/edital", tags=["edital"])
 
 class PedidoExtracao(BaseModel):
     cargo: NomeCargo
+
+
+class PedidoBusca(BaseModel):
+    descricao: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=web.TAMANHO_MAXIMO_CONSULTA)
+    ]
+
+
+class LinkEncontrado(BaseModel):
+    titulo: str
+    url: str
 
 
 class PedidoUrl(BaseModel):
@@ -61,6 +74,17 @@ async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> Respos
     finally:
         if caminho and caminho.exists():
             caminho.unlink()
+
+
+@roteador.post("/buscar", response_model=list[LinkEncontrado])
+async def buscarEdital(pedido: PedidoBusca, usuarioId: UsuarioId) -> list[LinkEncontrado]:
+    """Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url."""
+    consulta = pedido.descricao if "edital" in pedido.descricao.lower() else f"{pedido.descricao} edital"
+    try:
+        resultados = await asyncio.to_thread(web.pesquisar, consulta)
+    except web.ErroBuscaWeb as erro:
+        raise HTTPException(status_code=503, detail=str(erro)) from erro
+    return [LinkEncontrado(titulo=r["titulo"], url=r["url"]) for r in resultados]
 
 
 @roteador.get("", response_model=Edital)

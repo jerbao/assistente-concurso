@@ -11,10 +11,11 @@ FERRAMENTAS_ESPERADAS = {
     "consultarDesempenho",
     "revisoesDoDia",
     "apagarProgresso",
+    "pesquisarWeb",
 }
 
 
-def test_servidor_expoe_as_seis_ferramentas():
+def test_servidor_expoe_as_sete_ferramentas():
     ferramentas = asyncio.run(servidor.list_tools())
     assert {f.name for f in ferramentas} == FERRAMENTAS_ESPERADAS
     assert all(f.description for f in ferramentas)

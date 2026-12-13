@@ -58,6 +58,63 @@
         }
       }
     },
+    "/edital/buscar": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Buscaredital",
+        "description": "Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url.",
+        "operationId": "buscarEdital_edital_buscar_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoBusca"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkEncontrado"
+                  },
+                  "title": "Response Buscaredital Edital Buscar Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/edital": {
       "get": {
         "tags": [
@@ -2156,6 +2213,24 @@
         ],
         "title": "ItemMaterial"
       },
+      "LinkEncontrado": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "url"
+        ],
+        "title": "LinkEncontrado"
+      },
       "Modulo": {
         "properties": {
           "nome": {
@@ -2257,6 +2332,21 @@
           "feito"
         ],
         "title": "PedidoBloco"
+      },
+      "PedidoBusca": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Descricao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao"
+        ],
+        "title": "PedidoBusca"
       },
       "PedidoChat": {
         "properties": {
