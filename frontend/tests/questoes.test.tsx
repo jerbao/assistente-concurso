@@ -79,6 +79,13 @@ describe('caderno: lógica', () => {
     expect(aplicarCorrecao(corrigido, { questaoId: 'q3', resposta: 0, gabarito: 1, acertou: false })).toBe(corrigido);
   });
 
+  it('a correção preenche o gabarito de uma questão que chegou sem ele', () => {
+    const oculta = caderno([{ ...questao(3, 1), gabarito: null }]);
+    const corrigido = aplicarCorrecao(oculta, { questaoId: 'q3', resposta: 2, gabarito: 1, acertou: false });
+    expect(oculta.questoes?.[0]?.gabarito).toBeNull();
+    expect(corrigido.questoes?.[0]?.gabarito).toBe(1);
+  });
+
   it('percentual só existe com respostas', () => {
     expect(percentual(0, 0)).toBeNull();
     expect(percentual(2, 3)).toBe(67);

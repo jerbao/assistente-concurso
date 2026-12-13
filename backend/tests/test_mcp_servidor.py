@@ -14,6 +14,8 @@ FERRAMENTAS_ESPERADAS = {
     "apagarProgresso",
     "pesquisarWeb",
     "criarCaderno",
+    "registrarQuestao",
+    "corrigirResposta",
 }
 
 
