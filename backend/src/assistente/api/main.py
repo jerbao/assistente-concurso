@@ -17,14 +17,16 @@ from assistente.api.schemas import (
     ItemMaterial,
     PedidoAprovacao,
     PedidoChat,
+    PedidoMaterialWeb,
     RespostaChat,
     RespostaHealth,
+    RespostaMaterialWeb,
     RespostaRemocaoMaterial,
     RespostaUploadEdital,
     RespostaUploadMaterial,
     UsuarioId,
 )
-from assistente.conhecimento import material
+from assistente.conhecimento import material, material_web
 from assistente.infra import config, observabilidade
 
 _ = config.PASTA_DADOS
@@ -110,9 +112,19 @@ async def enviarMaterial(
             caminhoTemporario.unlink()
 
 
-@app.get("/material", response_model=list[ItemMaterial])
+@app.get("/material", response_model=list[ItemMaterial], response_model_exclude_none=True)
 async def listarMaterial(usuarioId: UsuarioId) -> list[dict]:
     return await asyncio.to_thread(material.listarArquivos, usuarioId)
+
+
+@app.post("/material/web", response_model=RespostaMaterialWeb)
+async def adicionarMaterialDaWeb(pedido: PedidoMaterialWeb, usuarioId: UsuarioId) -> RespostaMaterialWeb:
+    """Ação do aluno: busca o assunto na web, lê até 3 páginas e as indexa como material dele."""
+    try:
+        adicionados = await asyncio.to_thread(material_web.adicionarDaWeb, usuarioId, pedido.assunto)
+    except material_web.ErroMaterialWeb as erro:
+        raise HTTPException(status_code=erro.status, detail=str(erro)) from erro
+    return RespostaMaterialWeb(materiais=[ItemMaterial(**item) for item in adicionados])
 
 
 @app.delete("/material", response_model=RespostaRemocaoMaterial)

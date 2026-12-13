@@ -113,17 +113,54 @@ def test_envelopar_sem_resultados_diz_que_nada_foi_encontrado():
     assert web.envelopar([]) == web.SEM_RESULTADOS
 
 
-def test_provedor_padrao_e_ddgs(monkeypatch):
-    monkeypatch.setattr(web.config, "get_settings", lambda: web.config.Settings(_env_file=None))
-    assert web.escolherProvedor() is web.buscarDdgs
+def usarAjustes(monkeypatch, **valores):
+    monkeypatch.setattr(web.config, "get_settings", lambda: web.config.Settings(_env_file=None, **valores))
 
 
-def test_tavily_sem_chave_falha_com_mensagem_clara(monkeypatch):
-    monkeypatch.setattr(
-        web.config, "get_settings", lambda: web.config.Settings(_env_file=None, BUSCA_WEB="tavily", TAVILY_API_KEY=None)
-    )
-    with pytest.raises(web.ErroBuscaWeb, match="TAVILY_API_KEY"):
-        web.escolherProvedor()
+def test_sem_chave_tavily_so_usa_ddgs(monkeypatch):
+    usarAjustes(monkeypatch)
+    assert web.provedoresBusca() == [web.buscarDdgs]
+
+
+def test_tavily_sem_chave_cai_para_o_ddgs(monkeypatch):
+    usarAjustes(monkeypatch, BUSCA_WEB="tavily", TAVILY_API_KEY=None)
+    assert web.provedoresBusca() == [web.buscarDdgs]
+
+
+def test_com_chave_o_provedor_escolhido_vem_primeiro_e_o_outro_de_reserva(monkeypatch):
+    usarAjustes(monkeypatch, BUSCA_WEB="tavily", TAVILY_API_KEY=SecretStr("tvly-teste"))
+    primeiro, reserva = web.provedoresBusca()
+    assert primeiro.__name__ == "buscarTavily" and reserva is web.buscarDdgs
+
+    usarAjustes(monkeypatch, BUSCA_WEB="ddgs", TAVILY_API_KEY=SecretStr("tvly-teste"))
+    primeiro, reserva = web.provedoresBusca()
+    assert primeiro is web.buscarDdgs and reserva.__name__ == "buscarTavily"
+
+
+def test_credito_esgotado_passa_para_a_reserva(monkeypatch):
+    def tavilySemCredito(consulta, limite):
+        raise RuntimeError("432 plano esgotado")
+
+    reserva = provedorFixo([item(1)])
+    monkeypatch.setattr(web, "provedoresBusca", lambda: [tavilySemCredito, reserva])
+
+    assert [r["url"] for r in web.pesquisar("tjpb")] == ["https://exemplo.gov.br/1"]
+
+
+def test_lista_vazia_tambem_passa_para_a_reserva(monkeypatch):
+    monkeypatch.setattr(web, "provedoresBusca", lambda: [provedorFixo([]), provedorFixo([item(2)])])
+
+    assert [r["url"] for r in web.pesquisar("tjpb")] == ["https://exemplo.gov.br/2"]
+
+
+def test_todos_os_provedores_falhando_viram_erro_proprio(monkeypatch):
+    def falhar(consulta, limite):
+        raise RuntimeError("fora do ar")
+
+    monkeypatch.setattr(web, "provedoresBusca", lambda: [falhar, falhar])
+
+    with pytest.raises(web.ErroBuscaWeb, match="indisponível"):
+        web.pesquisar("tjpb")
 
 
 def test_buscar_ddgs_converte_campos_do_provedor(monkeypatch):
@@ -199,14 +236,10 @@ def test_buscar_tavily_envia_chave_no_cabecalho_e_converte_campos(monkeypatch):
         enviado.update(url=url, json=json, headers=headers)
         return RespostaFalsa()
 
-    monkeypatch.setattr(
-        web.config,
-        "get_settings",
-        lambda: web.config.Settings(_env_file=None, BUSCA_WEB="tavily", TAVILY_API_KEY=SecretStr("tvly-teste")),
-    )
+    usarAjustes(monkeypatch, BUSCA_WEB="tavily", TAVILY_API_KEY=SecretStr("tvly-teste"))
     monkeypatch.setattr(web.httpx, "post", postFalso)
 
-    provedor = web.escolherProvedor()
+    provedor = web.provedoresBusca()[0]
     assert provedor("tjpb", 2) == [{"titulo": "Edital", "url": "https://a.br", "trecho": "resumo"}]
     assert enviado["headers"]["Authorization"] == "Bearer tvly-teste"
     assert enviado["json"]["max_results"] == 2
@@ -214,7 +247,7 @@ def test_buscar_tavily_envia_chave_no_cabecalho_e_converte_campos(monkeypatch):
 
 
 def test_ferramenta_pesquisar_web_devolve_resultados_envelopados(monkeypatch):
-    monkeypatch.setattr(web, "escolherProvedor", lambda: provedorFixo([item(1)]))
+    monkeypatch.setattr(web, "provedoresBusca", lambda: [provedorFixo([item(1)])])
 
     texto = grupoWeb.pesquisarWeb("concurso TJPB")
 
@@ -223,10 +256,10 @@ def test_ferramenta_pesquisar_web_devolve_resultados_envelopados(monkeypatch):
 
 
 def test_ferramenta_pesquisar_web_nao_quebra_quando_busca_falha(monkeypatch):
-    def falhar():
-        raise web.ErroBuscaWeb("Busca na web indisponível no momento.")
+    def falhar(consulta, limite):
+        raise RuntimeError("bloqueado")
 
-    monkeypatch.setattr(web, "escolherProvedor", falhar)
+    monkeypatch.setattr(web, "provedoresBusca", lambda: [falhar])
 
     assert grupoWeb.pesquisarWeb("concurso TJPB") == "Busca na web indisponível no momento."
 

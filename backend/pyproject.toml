@@ -24,6 +24,7 @@ dependencies = [
     "python-dotenv>=1.2,<2",
     "httpx>=0.29,<1",
     "ddgs>=9",
+    "trafilatura>=2",
 ]
 
 [dependency-groups]

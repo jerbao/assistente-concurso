@@ -26,7 +26,11 @@ export type NomeIcone =
   | 'livro'
   | 'editar'
   | 'ler'
-  | 'cronometro';
+  | 'cronometro'
+  | 'globo'
+  | 'lixeira'
+  | 'expandir'
+  | 'bandeira';
 
 const CAMINHOS: Record<NomeIcone, string> = {
   pasta: 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
@@ -57,6 +61,10 @@ const CAMINHOS: Record<NomeIcone, string> = {
   editar: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   ler: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10',
   cronometro: 'M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 10v4l2 2M10 2h4',
+  globo: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z',
+  lixeira: 'M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6 M10 11v6 M14 11v6',
+  expandir: 'M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7',
+  bandeira: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7',
 };
 
 export function Icone({ nome }: { nome: NomeIcone }) {

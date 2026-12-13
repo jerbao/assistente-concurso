@@ -235,3 +235,79 @@ def test_rota_responder_devolve_correcao_mesmo_se_o_desempenho_falhar(cliente, g
 
     assert resposta.status_code == 200
     assert resposta.json()["acertou"] is True
+
+
+def test_rota_mantem_um_topico_por_linha_e_nome_resumido(cliente, geracaoFalsa):
+    corpo = {**CORPO, "assunto": "  Crase  \n\nRegência   verbal ", "quantidade": 30}
+
+    resposta = cliente.post("/cadernos", headers=ANA, json=corpo)
+
+    assert resposta.status_code == 200
+    dados = resposta.json()
+    assert dados["configuracao"]["assunto"] == "Crase\nRegência verbal"
+    assert dados["nome"] == "Crase e mais 1 tópico(s)"
+    assert geracaoFalsa[0]["quantidade"] == 30
+
+
+def test_avaliar_e_desfazer_avaliacao():
+    caderno = cadernos.criarCaderno("ana", CONFIG, [questao(1)], None)
+    questaoId = caderno.questoes[0].id
+
+    assert cadernos.avaliar("ana", caderno.id, questaoId, "gostei")
+    assert cadernos.carregarCaderno("ana", caderno.id).questoes[0].avaliacao == "gostei"
+    assert cadernos.avaliar("ana", caderno.id, questaoId, None)
+    assert cadernos.carregarCaderno("ana", caderno.id).questoes[0].avaliacao is None
+    assert not cadernos.avaliar("bia", caderno.id, questaoId, "naoGostei")
+
+
+def test_reportar_guarda_copia_e_recusa_repetido():
+    caderno = cadernos.criarCaderno("ana", CONFIG, [questao(1)], None)
+    questaoId = caderno.questoes[0].id
+    reporte = cadernos.Reporte(motivo="gabaritoErrado", comentario="  A certa é  a C  ")
+
+    cadernos.reportar("ana", caderno.id, questaoId, reporte)
+
+    assert cadernos.carregarCaderno("ana", caderno.id).questoes[0].reportada
+    with pytest.raises(cadernos.ErroCaderno):
+        cadernos.reportar("ana", caderno.id, questaoId, reporte)
+    with pytest.raises(LookupError):
+        cadernos.reportar("bia", caderno.id, questaoId, reporte)
+    cadernos.apagarCaderno("ana", caderno.id)
+    with cadernos.closing(cadernos.abrirBanco()) as conexao:
+        comentario, copia = conexao.execute("SELECT comentario, questao FROM reportes_questao").fetchone()
+    assert comentario == "A certa é a C"
+    assert "Enunciado 1" in copia
+
+
+def test_rotas_de_avaliacao_e_reporte(cliente):
+    caderno = cadernos.criarCaderno("ana", CONFIG, [questao(1)], None)
+    base = f"/cadernos/{caderno.id}/questoes/{caderno.questoes[0].id}"
+
+    assert cliente.put(f"{base}/avaliacao", headers=ANA, json={"avaliacao": "naoGostei"}).json() == {
+        "avaliacao": "naoGostei"
+    }
+    assert (
+        cliente.put(f"{base}/avaliacao", headers={"X-Usuario": "bia"}, json={"avaliacao": "gostei"}).status_code == 404
+    )
+    assert cliente.put(f"{base}/avaliacao", headers=ANA, json={"avaliacao": "talvez"}).status_code == 422
+
+    resposta = cliente.post(f"{base}/reporte", headers=ANA, json={"motivo": "foraDoTopico", "comentario": "x"})
+    assert resposta.json() == {"status": "reportado"}
+    assert cliente.post(f"{base}/reporte", headers=ANA, json={"motivo": "foraDoTopico"}).status_code == 409
+    assert (
+        cliente.post(f"{base}/reporte", headers=ANA, json={"motivo": "outro", "comentario": "x" * 1001}).status_code
+        == 422
+    )
+
+
+def test_resposta_vai_para_o_desempenho_com_o_topico_da_questao(cliente, monkeypatch):
+    configuracao = cadernos.ConfiguracaoCaderno(assunto="Crase\nRegência", materiais=["dl.pdf"], usarEdital=False)
+    caderno = cadernos.criarCaderno("ana", configuracao, [questao(1).model_copy(update={"topico": "Regência"})], None)
+    registrados = []
+    monkeypatch.setattr(rotas_cadernos.progresso, "registrarResposta", lambda u, t, a, d: registrados.append(t))
+
+    cliente.post(
+        f"/cadernos/{caderno.id}/questoes/{caderno.questoes[0].id}/resposta", headers=ANA, json={"alternativa": 1}
+    )
+
+    assert registrados == ["Regência"]

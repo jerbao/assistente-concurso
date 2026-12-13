@@ -23,7 +23,7 @@ def test_settings_ignora_env_vazio_usando_padroes(monkeypatch):
     monkeypatch.setenv("PRECO_ENTRADA_POR_MILHAO", "")
 
     cfg = config.Settings(_env_file=None)
-    assert cfg.MODELO == "openrouter:google/gemma-4-26b-a4b-it"
+    assert cfg.MODELO == "openrouter:qwen/qwen4-35b-a3b"
     assert cfg.MODELO_EMBEDDING == "openai:openai/text-embedding-3-small"
     assert cfg.ARQUITETURA == "agente"
     assert cfg.MAX_TOKENS_SAIDA == 4096
@@ -69,8 +69,8 @@ def test_env_example_e_valido_para_settings(monkeypatch):
     cfg = config.Settings(_env_file=config.ROOT_DIR / ".env.example")
     assert cfg.ARQUITETURA == "agente"
     assert cfg.MAX_TOKENS_SAIDA == 4096
-    assert cfg.PRECO_ENTRADA_POR_MILHAO == 0.0675
-    assert cfg.PRECO_SAIDA_POR_MILHAO == 0.2025
+    assert cfg.PRECO_ENTRADA_POR_MILHAO == 0.024
+    assert cfg.PRECO_SAIDA_POR_MILHAO == 0.144
     assert cfg.OPENROUTER_API_KEY is None
 
 

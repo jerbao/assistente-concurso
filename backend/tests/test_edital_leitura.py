@@ -131,3 +131,21 @@ def test_pdf_invalido_vira_erro_de_extracao(tmp_path):
 
     with pytest.raises(leitura.ErroExtracao):
         leitura.lerPaginas(caminho)
+
+
+def test_paginas_gerais_trazem_data_da_prova_objetiva_no_singular():
+    paginas = [
+        "EDITAL Nº 01/2026",
+        "3. DOS CARGOS",
+        "4. DAS INSCRIÇÕES",
+        "5. DA ISENÇÃO",
+        "9.1 A Prova Objetiva de múltipla escolha, para todos os cargos/perfis, será realizada no dia "
+        "11 de outubro de 2026, das 13h às 17h.",
+        "6. DAS COTAS",
+        "ANEXO I – CONTEÚDO PROGRAMÁTICO",
+    ]
+
+    trecho = leitura.selecionarPaginasGerais(paginas)
+
+    assert "11 de outubro de 2026" in trecho
+    assert "DAS COTAS" not in trecho

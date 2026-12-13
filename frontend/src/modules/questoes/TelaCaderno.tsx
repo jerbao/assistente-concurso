@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
+import { useMateriais } from '../../shared/api/hooks';
 import type { Caderno } from '../../shared/api/tipos';
 import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao } from '../../shared/components/UI';
@@ -25,10 +26,12 @@ import {
   percentual,
   QUANTIDADE_MAXIMA,
   questoesDe,
+  resumoAssunto,
   resumoBase,
   type Dificuldade,
   type TipoQuestao,
 } from './prova';
+import { AvaliacaoQuestao } from './AvaliacaoQuestao';
 import { VistaProva } from './VistaProva';
 
 type Aba = 'resolver' | 'questoes';
@@ -158,6 +161,7 @@ export function TelaCaderno({ id }: { id: string }) {
   const cliente = useQueryClient();
   const navegar = useNavigate();
   const { data: caderno, error, isPending } = useCaderno(usuario, id);
+  const { data: materiais = [] } = useMateriais(usuario);
   const [parametros, setParametros] = useSearchParams();
   const [dicas, setDicas] = useState<ReadonlySet<string>>(new Set());
   const [resolucoes, setResolucoes] = useState<ReadonlySet<string>>(new Set());
@@ -225,7 +229,10 @@ export function TelaCaderno({ id }: { id: string }) {
       avisar(resultado.erro, 'alerta');
       return;
     }
-    cliente.setQueryData<Caderno>(chaveCaderno(usuario, id), (atual) => atual && { ...atual, nome: resultado.dados.nome });
+    cliente.setQueryData<Caderno>(
+      chaveCaderno(usuario, id),
+      (atual) => atual && { ...atual, nome: resultado.dados.nome },
+    );
     void cliente.invalidateQueries({ queryKey: chaveCadernos(usuario), exact: true });
   }
 
@@ -263,6 +270,10 @@ export function TelaCaderno({ id }: { id: string }) {
   }
 
   const c = caderno.configuracao;
+  const topicosDoCaderno = c.assunto
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter(Boolean);
   return (
     <div className="tela-caderno">
       <Link to="/questoes" className="voltar">
@@ -274,7 +285,7 @@ export function TelaCaderno({ id }: { id: string }) {
             <h2 id="tituloCaderno">{caderno.nome}</h2>
             <p className="nota sem-topo">
               {[
-                c.assunto,
+                resumoAssunto(c.assunto),
                 resumoBase(c.materiais, c.usarEdital),
                 caderno.banca ? `estilo ${caderno.banca}` : null,
                 NOMES_TIPO[c.tipo as TipoQuestao],
@@ -333,6 +344,13 @@ export function TelaCaderno({ id }: { id: string }) {
               aoDica={() => questoes[atual] && setDicas((d) => new Set(d).add(questoes[atual]!.id))}
               aoResolucao={() => questoes[atual] && setResolucoes((r) => alternar(r, questoes[atual]!.id))}
               aoVerLista={() => navegarPara({ aba: 'questoes' })}
+              topicoPadrao={topicosDoCaderno.length === 1 ? topicosDoCaderno[0] : null}
+              materiais={materiais}
+              avaliacao={
+                questoes[atual] && (
+                  <AvaliacaoQuestao key={questoes[atual]!.id} cadernoId={caderno.id} questao={questoes[atual]!} />
+                )
+              }
             />
           ) : (
             <ListaQuestoes questoes={questoes} aoAbrir={(indice) => navegarPara({ aba: 'resolver', indice })} />

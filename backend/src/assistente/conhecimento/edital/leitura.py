@@ -25,6 +25,8 @@ PADROES_PAGINA_GERAL = (
     re.compile(r"ser[ãa]o\s+realizad", re.IGNORECASE),
     re.compile(r"data\s+d[ae]\s+(?:aplica|realiza)", re.IGNORECASE),
     re.compile(r"cronograma", re.IGNORECASE),
+    # "A Prova Objetiva [...] será realizada no dia 11 de outubro": a data da prova pode estar sozinha na página.
+    re.compile(r"prova\s+objetiva[^.]{0,250}realizad", re.IGNORECASE),
 )
 
 

@@ -3,7 +3,15 @@ import type { ResumoCaderno } from '../../shared/api/tipos';
 import { Icone } from '../../shared/components/Icone';
 import { Alerta } from '../../shared/components/UI';
 import { formatarData } from '../../shared/lib/datas';
-import { NOMES_DIFICULDADE, NOMES_TIPO, percentual, resumoBase, type Dificuldade, type TipoQuestao } from './prova';
+import {
+  NOMES_DIFICULDADE,
+  NOMES_TIPO,
+  percentual,
+  resumoAssunto,
+  resumoBase,
+  type Dificuldade,
+  type TipoQuestao,
+} from './prova';
 
 function CartaoCaderno({ caderno }: { caderno: ResumoCaderno }) {
   const { configuracao: c, total, respondidas, acertos } = caderno;
@@ -20,7 +28,7 @@ function CartaoCaderno({ caderno }: { caderno: ResumoCaderno }) {
           </span>
         </span>
         <span className="cartao-caderno-meta">
-          {c.assunto !== caderno.nome && <>{c.assunto} · </>}
+          {resumoAssunto(c.assunto) !== caderno.nome && <>{resumoAssunto(c.assunto)} · </>}
           {resumoBase(c.materiais, c.usarEdital)}
           {caderno.banca ? ` · estilo ${caderno.banca}` : ''}
         </span>

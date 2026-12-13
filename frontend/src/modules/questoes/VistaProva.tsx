@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import type { QuestaoCaderno } from '../../shared/api/tipos';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { ItemMaterial, QuestaoCaderno } from '../../shared/api/tipos';
+import { FonteCitada, SelosFonte } from '../../shared/components/FonteCitada';
 import { Icone } from '../../shared/components/Icone';
 import { TextoRico } from '../../shared/components/TextoRico';
 import { Botao } from '../../shared/components/UI';
@@ -18,6 +19,9 @@ export function VistaProva({
   aoDica,
   aoResolucao,
   aoVerLista,
+  topicoPadrao = null,
+  avaliacao,
+  materiais = [],
 }: {
   questoes: QuestaoCaderno[];
   tipo: string;
@@ -30,6 +34,12 @@ export function VistaProva({
   aoDica: () => void;
   aoResolucao: () => void;
   aoVerLista: () => void;
+  /** Tópico mostrado quando a questão não traz o seu (caderno de um tópico só). */
+  topicoPadrao?: string | null;
+  /** Gostei / não gostei / reportar, montado por quem tem o caderno. */
+  avaliacao?: ReactNode;
+  /** Material do aluno, para citar página da web pelo título e site. */
+  materiais?: ItemMaterial[];
 }) {
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const vereditoRef = useRef<HTMLParagraphElement>(null);
@@ -88,9 +98,20 @@ export function VistaProva({
           Questão {atual + 1} <span>de {total}</span>
         </h2>
         {questao.respondidaEm && (
-          <span className="nota sem-topo">Respondida em {new Date(questao.respondidaEm).toLocaleDateString('pt-BR')}</span>
+          <span className="nota sem-topo">
+            Respondida em {new Date(questao.respondidaEm).toLocaleDateString('pt-BR')}
+          </span>
         )}
       </header>
+
+      <div className="meta-questao">
+        {(questao.topico || topicoPadrao) && (
+          <p className="topico-questao">
+            <span className="topico-rotulo">Tópico</span> {questao.topico || topicoPadrao}
+          </p>
+        )}
+        <SelosFonte fontes={questao.fontes} materiais={materiais} />
+      </div>
 
       <p className="enunciado">
         <TextoRico emLinha>{questao.enunciado}</TextoRico>
@@ -150,7 +171,7 @@ export function VistaProva({
               <ul>
                 {questao.fontes.map((f) => (
                   <li key={`${f.arquivo}-${f.pagina}`}>
-                    {f.arquivo}, p. {f.pagina}
+                    <FonteCitada arquivo={f.arquivo} pagina={f.pagina} materiais={materiais} />
                   </li>
                 ))}
               </ul>
@@ -167,6 +188,8 @@ export function VistaProva({
           {resolucaoAberta ? 'Esconder resolução' : 'Mostrar resolução'}
         </Botao>
       </div>
+
+      {avaliacao}
 
       <nav className="paginacao" aria-label="Questões do caderno">
         <button

@@ -95,6 +95,20 @@ async def consultarEdital(usuarioId: UsuarioId) -> Edital:
     return edital
 
 
+class RespostaRemocaoEdital(BaseModel):
+    status: str
+
+
+@roteador.delete("", response_model=RespostaRemocaoEdital)
+async def removerEdital(usuarioId: UsuarioId) -> RespostaRemocaoEdital:
+    """Apaga o edital confirmado e o PDF lido ainda sem confirmar; o material de estudo continua."""
+    removido = await asyncio.to_thread(repositorio.apagarEdital, usuarioId)
+    await asyncio.to_thread(repositorio.apagarRascunho, usuarioId)
+    if not removido:
+        raise HTTPException(status_code=404, detail="Nenhum edital cadastrado.")
+    return RespostaRemocaoEdital(status="removido")
+
+
 @roteador.post("/extrair", response_model=ResultadoExtracao)
 async def extrairEdital(
     pedido: PedidoExtracao,
