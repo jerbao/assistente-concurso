@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     # -- Provedores / Segredos --
     OPENROUTER_API_KEY: SecretStr | None = Field(default=None, description="Chave da API OpenRouter")
     OPENAI_API_KEY: SecretStr | None = Field(default=None, description="Chave da API OpenAI (opcional)")
+    TAVILY_API_KEY: SecretStr | None = Field(default=None, description="Chave da Tavily (só com BUSCA_WEB=tavily)")
+
+    # -- Busca na web --
+    BUSCA_WEB: Literal["ddgs", "tavily"] = Field(
+        default="ddgs",
+        description="Provedor da busca na web: ddgs (sem chave) ou tavily (exige TAVILY_API_KEY)",
+    )
 
     # -- Modelo e Execução --
     MODELO: str = Field(
