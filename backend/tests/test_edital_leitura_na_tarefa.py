@@ -36,7 +36,7 @@ def leituraSegura(monkeypatch):
     liberar = threading.Event()
     iniciou = threading.Event()
 
-    def segurar(caminho):
+    def segurar(caminho, parar=None):
         iniciou.set()
         assert liberar.wait(10)
         return ["texto do edital"]
@@ -97,7 +97,7 @@ def test_temporario_existe_durante_a_leitura_e_some_depois(cliente, extracaoFals
 
 
 def test_upload_de_edital_valido_apaga_o_temporario(cliente, extracaoFalsa, pastaTemporaria, monkeypatch):
-    monkeypatch.setattr(leitura, "lerPaginas", lambda caminho: [caminho.read_bytes()[:4].decode()])
+    monkeypatch.setattr(leitura, "lerPaginas", lambda caminho, parar=None: [caminho.read_bytes()[:4].decode()])
     estado = aguardar(cliente, enviarEdital(cliente))
 
     assert estado["status"] == "pronta"
@@ -144,7 +144,7 @@ def test_edital_por_link_valido_apaga_o_temporario(cliente, extracaoFalsa, monke
         return pdfDoExemplo()
 
     monkeypatch.setattr(download, "baixarPdf", baixarFalso)
-    monkeypatch.setattr(leitura, "lerPaginas", lambda caminho: [caminho.read_bytes()[:4].decode()])
+    monkeypatch.setattr(leitura, "lerPaginas", lambda caminho, parar=None: [caminho.read_bytes()[:4].decode()])
 
     resposta = cliente.post("/edital/url", json={"url": "https://exemplo.gov.br/e.pdf"}, headers=CABECALHO)
 
