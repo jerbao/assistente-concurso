@@ -219,3 +219,17 @@ def test_edital_por_link_recusa_endereco_interno_de_ponta_a_ponta(cliente):
 
     assert resposta.status_code == 422
     assert "não é permitido" in resposta.json()["detail"]
+
+
+def test_remover_edital_apaga_so_o_do_aluno(cliente):
+    corpo = {"banca": "FGV", "cargo": "Analista", "disciplinas": "Português: Crase"}
+    cliente.post("/edital/manual", headers=CABECALHO, json=corpo)
+    cliente.post("/edital/manual", headers={"X-Usuario": "bruno"}, json=corpo)
+
+    resposta = cliente.delete("/edital", headers=CABECALHO)
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"status": "removido"}
+    assert cliente.get("/edital", headers=CABECALHO).status_code == 404
+    assert cliente.get("/edital", headers={"X-Usuario": "bruno"}).status_code == 200
+    assert cliente.delete("/edital", headers=CABECALHO).status_code == 404

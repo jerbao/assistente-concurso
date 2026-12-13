@@ -26,6 +26,7 @@ function questao(n: number, gabarito: number, resposta: number | null = null): Q
     fontes: [{ arquivo: 'dl.pdf', pagina: 77 }],
     resposta,
     acertou: resposta === null ? null : resposta === gabarito,
+    reportada: false,
   };
 }
 
@@ -36,7 +37,13 @@ function caderno(questoes = QUESTOES): Caderno {
   return {
     id: 'c1',
     nome: 'Transformers',
-    configuracao: { assunto: 'Transformers', dificuldade: 'medio', tipo: 'multiplaEscolha', materiais: ['dl.pdf'], usarEdital: false },
+    configuracao: {
+      assunto: 'Transformers',
+      dificuldade: 'medio',
+      tipo: 'multiplaEscolha',
+      materiais: ['dl.pdf'],
+      usarEdital: false,
+    },
     criadoEm: '2026-12-12T00:00:00Z',
     atualizadoEm: '2026-12-12T00:00:00Z',
     total: questoes.length,
@@ -116,6 +123,16 @@ describe('vista de prova', () => {
     return fn;
   }
 
+  it('mostra o tópico da questão ou o do caderno', () => {
+    renderizar(0, { questoes: [{ ...QUESTOES[0]!, topico: 'Crase' }], topicoPadrao: 'Outro' });
+    expect(screen.getByText('Crase')).toBeInTheDocument();
+  });
+
+  it('sem tópico na questão usa o do caderno', () => {
+    renderizar(0, { topicoPadrao: 'Transformers' });
+    expect(screen.getByText('Transformers')).toBeInTheDocument();
+  });
+
   it('mostra "Questão N de M" e responde ao clicar na alternativa', () => {
     const fn = renderizar(2);
     expect(screen.getByRole('heading', { name: /Questão 3 de 3/ })).toBeInTheDocument();
@@ -132,7 +149,9 @@ describe('vista de prova', () => {
   it('resolução aberta mostra a fonte com arquivo e página', () => {
     renderizar(0, { resolucoes: new Set(['q1']) });
     expect(screen.getByText('Resolução 1')).toBeInTheDocument();
-    expect(screen.getByText('dl.pdf, p. 77')).toBeInTheDocument();
+    // Uma vez no selo acima do enunciado e outra na lista de fontes da resolução.
+    expect(screen.getAllByText('dl.pdf, p. 77')).toHaveLength(2);
+    expect(screen.getByLabelText('PDF: dl.pdf, p. 77')).toBeInTheDocument();
   });
 
   it('paginação leva à questão escolhida', () => {

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from assistente.conhecimento.edital.modelos import Edital, ResumoEdital
 from assistente.conhecimento.material import USUARIO_BASE
@@ -58,6 +58,17 @@ class RespostaHealth(BaseModel):
 class ItemMaterial(BaseModel):
     arquivo: str
     trechos: int
+    url: str | None = Field(default=None, description="Link de origem, só para material vindo da web")
+    titulo: str | None = Field(default=None, description="Título da página, só para material vindo da web")
+    assunto: str | None = Field(default=None, description="Assunto buscado que trouxe a página")
+
+
+class PedidoMaterialWeb(BaseModel):
+    assunto: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class RespostaMaterialWeb(BaseModel):
+    materiais: list[ItemMaterial]
 
 
 class RespostaRemocaoMaterial(BaseModel):

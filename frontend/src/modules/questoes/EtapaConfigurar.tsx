@@ -1,6 +1,19 @@
 import { useState } from 'react';
+import type { Disciplina } from '../../shared/api/tipos';
 import { Botao, Segmentado } from '../../shared/components/UI';
+import { DialogoTopicos, TAMANHO_MAXIMO_ASSUNTO } from './DialogoTopicos';
 import { QUANTIDADE_MAXIMA, type ConfiguracaoProva, type Dificuldade, type TipoQuestao } from './prova';
+
+const ATALHOS_QUANTIDADE = [5, 10, 20, 30];
+const LINHAS_MINIMAS = 2;
+const LINHAS_MAXIMAS = 8;
+
+function linhasDoAssunto(assunto: string): string[] {
+  return assunto
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter(Boolean);
+}
 
 const DIFICULDADES: Record<string, Dificuldade> = { Fácil: 'facil', Médio: 'medio', Difícil: 'dificil' };
 const TIPOS: Record<string, TipoQuestao> = { 'Múltipla escolha': 'multiplaEscolha', 'Certo ou errado': 'certoErrado' };
@@ -11,10 +24,13 @@ function rotuloDe<T>(mapa: Record<string, T>, valor: T): string {
 
 export function EtapaConfigurar({
   inicial,
+  disciplinas = [],
   aoVoltar,
   aoGerar,
 }: {
   inicial: ConfiguracaoProva;
+  /** Disciplinas do edital para escolher tópicos (o aluno ainda pode digitar qualquer assunto). */
+  disciplinas?: Disciplina[];
   aoVoltar: () => void;
   aoGerar: (configuracao: ConfiguracaoProva) => void;
 }) {
@@ -23,8 +39,12 @@ export function EtapaConfigurar({
   const [dificuldade, setDificuldade] = useState<Dificuldade>(inicial.dificuldade);
   const [tipo, setTipo] = useState<TipoQuestao>(inicial.tipo);
   const [nome, setNome] = useState(inicial.nome);
+  const [escolhendo, setEscolhendo] = useState(false);
 
-  const assuntoLimpo = assunto.trim();
+  const topicos = linhasDoAssunto(assunto);
+  const assuntoLimpo = topicos.join('\n');
+  const linhasVisiveis = Math.min(LINHAS_MAXIMAS, Math.max(LINHAS_MINIMAS, assunto.split('\n').length + 1));
+  const temEdital = disciplinas.length > 0;
 
   return (
     <section className="cartao" aria-labelledby="tituloEtapaConfigurar">
@@ -38,18 +58,29 @@ export function EtapaConfigurar({
         }}
       >
         <div className="grupo-campo">
-          <label className="rotulo-campo" htmlFor="provaAssunto">
-            Assunto
-          </label>
-          <input
+          <div className="titulo-grupo">
+            <label className="rotulo-campo" htmlFor="provaAssunto">
+              Assunto {topicos.length > 1 && <span className="opcional">({topicos.length} tópicos)</span>}
+            </label>
+            {temEdital && (
+              <Botao variante="discreto pequeno" icone="livro" onClick={() => setEscolhendo(true)}>
+                Escolher tópicos do edital
+              </Botao>
+            )}
+          </div>
+          <textarea
             id="provaAssunto"
-            className="campo"
-            placeholder="Ex.: encoder, decoder e transformers"
-            maxLength={300}
-            autoComplete="off"
+            className="campo campo-assunto"
+            placeholder={'Ex.: encoder, decoder e transformers\nPara vários tópicos, um por linha'}
+            maxLength={TAMANHO_MAXIMO_ASSUNTO}
+            rows={linhasVisiveis}
             value={assunto}
             onChange={(e) => setAssunto(e.target.value)}
           />
+          <small className="nota">
+            Um tópico por linha; as questões se dividem entre eles.
+            {temEdital && ' Ou escolha direto dos tópicos do edital.'}
+          </small>
         </div>
 
         <div className="grupo-campo">
@@ -59,7 +90,11 @@ export function EtapaConfigurar({
           <input
             id="provaNome"
             className="campo"
-            placeholder={assuntoLimpo || 'Igual ao assunto'}
+            placeholder={
+              topicos.length > 1
+                ? `${topicos[0]} e mais ${topicos.length - 1} tópico(s)`
+                : assuntoLimpo || 'Igual ao assunto'
+            }
             maxLength={120}
             autoComplete="off"
             value={nome}
@@ -95,6 +130,19 @@ export function EtapaConfigurar({
                 +
               </button>
             </div>
+            <div className="atalhos-quantidade" role="group" aria-label="Atalhos de quantidade">
+              {ATALHOS_QUANTIDADE.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={n === quantidade ? 'ativo' : undefined}
+                  aria-pressed={n === quantidade}
+                  onClick={() => setQuantidade(n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
             <small className="nota">até {QUANTIDADE_MAXIMA} por prova</small>
           </div>
           <Segmentado
@@ -118,6 +166,19 @@ export function EtapaConfigurar({
           </Botao>
         </div>
       </form>
+      {/* Fora do <form>: o popup tem o próprio form, e form dentro de form envia os dois. */}
+      {temEdital && (
+        <DialogoTopicos
+          aberto={escolhendo}
+          disciplinas={disciplinas}
+          selecionados={topicos}
+          aoFechar={() => setEscolhendo(false)}
+          aoConfirmar={(escolhidos) => {
+            setAssunto(escolhidos.join('\n'));
+            setEscolhendo(false);
+          }}
+        />
+      )}
     </section>
   );
 }

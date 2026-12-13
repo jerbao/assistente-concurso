@@ -42,7 +42,7 @@ systemctl restart docker
 install -d -o "$USUARIO" -g "$USUARIO" "$PASTA"
 cat > "$PASTA/.env" <<ENV
 OPENROUTER_API_KEY=
-MODELO=openrouter:google/gemma-4-26b-a4b-it
+MODELO=openrouter:qwen/qwen4-35b-a3b
 ARQUITETURA=agente
 MAX_TOKENS_SAIDA=4096
 PORTA_HTTP=80

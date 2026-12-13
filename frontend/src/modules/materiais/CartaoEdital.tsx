@@ -11,6 +11,7 @@ import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao, SeletorArquivos } from '../../shared/components/UI';
 import { formatarData } from '../../shared/lib/datas';
+import { EditalSalvo } from './EditalSalvo';
 
 function disciplinasEmTexto(disciplinas: Disciplina[] = []): string {
   return disciplinas
@@ -148,9 +149,7 @@ export function CartaoEdital({
   return (
     <div>
       {edital ? (
-        <p className="nota">
-          Atual: {edital.cargo} · {edital.banca} · prova {formatarData(edital.dataProva)}
-        </p>
+        <EditalSalvo edital={edital} aoExcluir={aoSalvar} />
       ) : (
         <p className="nota">Nenhum edital cadastrado ainda.</p>
       )}

@@ -11,7 +11,7 @@ Concentra a infraestrutura compartilhada pelo backend: **configuração e fábri
 ### `config.py` — Única fonte de configuração (`pydantic-settings`)
 Centraliza todas as variáveis de ambiente na classe imutável `Settings(BaseSettings)` (`frozen=True`, `env_ignore_empty=True`, acessada via `get_settings()` / `settings`), validando tipos no boot:
 - `OPENROUTER_API_KEY` / `OPENAI_API_KEY` (`SecretStr | None`): chaves dos provedores (mascaradas em logs/`repr`).
-- `MODELO`: padrão `openrouter:google/gemma-4-26b-a4b-it`.
+- `MODELO`: padrão `openrouter:qwen/qwen4-35b-a3b`.
 - `MODELO_EMBEDDING`: padrão `openai:openai/text-embedding-3-small`.
 - `ARQUITETURA`: `agente | workflow | multiagente` (padrão `agente`).
 - `DATA_DIR` (`PASTA_DADOS`): padrão `ROOT_DIR / "dados"` (no Docker: `/data`).

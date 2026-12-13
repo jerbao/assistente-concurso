@@ -15,6 +15,7 @@ PASTA_LEIS = Path(__file__).with_name("leis_base")
 TAMANHO_TRECHO = 1200
 SOBREPOSICAO = 200
 NOME_COLECAO = "material"
+TAMANHO_MAXIMO_METADADO = 300
 PASTA_CHROMA = config.PASTA_DADOS / "chroma"
 
 
@@ -66,6 +67,9 @@ def dividirTexto(texto: str) -> list[str]:
 
 
 LIMITE_ARTIGOS_EXATOS = 3
+# Distância (L2 ao quadrado, embeddings normalizados) acima da qual o trecho não tem relação com a consulta.
+# Medido no material real: trechos do assunto ficam entre 0,55 e 0,90; assuntos sem relação, de 1,09 para cima.
+DISTANCIA_MAXIMA_RELEVANTE = 1.0
 
 
 def lerPaginasPdf(caminho: Path) -> list[str]:
@@ -89,7 +93,18 @@ def listarArquivos(usuarioId: str, usarLeis: bool = False) -> list[dict]:
     filtro = filtroBusca(usuarioId, None, usarLeis)
     metadados = obterColecao().get(where=filtro, include=["metadatas"])["metadatas"]
     contagem = Counter(metadado["arquivo"] for metadado in metadados)
-    return [{"arquivo": arquivo, "trechos": total} for arquivo, total in sorted(contagem.items())]
+    # Páginas da web levam link, título e o assunto buscado; PDFs não têm esses campos.
+    web = {m["arquivo"]: m for m in metadados if m.get("url")}
+    itens = []
+    for arquivo, total in sorted(contagem.items()):
+        item = {"arquivo": arquivo, "trechos": total}
+        if arquivo in web:
+            origem = web[arquivo]
+            item["url"] = origem["url"]
+            item["titulo"] = origem.get("titulo") or None
+            item["assunto"] = origem.get("assunto") or None
+        itens.append(item)
+    return itens
 
 
 def prepararLeisBase() -> int:
@@ -207,6 +222,36 @@ def indexarPdf(usuarioId: str, caminho: Path, nome: str | None = None) -> int:
     return len(ids)
 
 
+def indexarTexto(
+    usuarioId: str, arquivo: str, trechos: list[str], url: str, titulo: str = "", assunto: str = ""
+) -> int:
+    """Indexa texto já dividido (página da web) como um material do usuário; link, título e assunto ficam nos metadados."""
+    ids = [f"{usuarioId}-{arquivo}-{indice}" for indice in range(len(trechos))]
+    documentos = [mascararPII(trecho) for trecho in trechos]
+    metadados = [
+        {
+            "usuarioId": usuarioId,
+            "leiBase": False,
+            "arquivo": arquivo,
+            "pagina": 1,
+            "artigo": "",
+            "parte": indice,
+            "url": url,
+            "titulo": titulo[:TAMANHO_MAXIMO_METADADO],
+            "assunto": assunto[:TAMANHO_MAXIMO_METADADO],
+        }
+        for indice in range(len(trechos))
+    ]
+    if not ids:
+        return 0
+    # Embeddings antes de apagar: se falharem, a versão anterior da página continua no índice.
+    vetores = config.criarEmbeddings().embed_documents(documentos)
+    colecao = obterColecao()
+    colecao.delete(where={"$and": [{"usuarioId": usuarioId}, {"arquivo": arquivo}]})
+    colecao.upsert(ids=ids, documents=documentos, embeddings=vetores, metadatas=metadados)
+    return len(ids)
+
+
 def paraTrecho(texto: str, metadado: dict) -> Trecho:
     return {
         "arquivo": mascararPII(str(metadado["arquivo"])),
@@ -246,9 +291,18 @@ def buscarArtigosCitados(colecao, filtro: dict, consulta: str) -> list[Trecho]:
 
 
 def buscarTrechos(
-    usuarioId: str, consulta: str, k: int = 4, arquivos: list[str] | None = None, usarLeis: bool = False
+    usuarioId: str,
+    consulta: str,
+    k: int = 4,
+    arquivos: list[str] | None = None,
+    usarLeis: bool = False,
+    distanciaMaxima: float | None = DISTANCIA_MAXIMA_RELEVANTE,
 ) -> list[Trecho]:
-    """Sem `arquivos`, busca em todo o material do usuário; com lista, só nesses arquivos."""
+    """Sem `arquivos`, busca em todo o material do usuário; com lista, só nesses arquivos.
+
+    Trechos sem relação com a consulta (acima de `distanciaMaxima`) ficam de fora: sem eles, resumo e
+    resposta citavam uma fonte que não fala do assunto. Artigo citado pelo número entra sempre.
+    """
     if k <= 0 or (arquivos == [] and not usarLeis):
         return []
     colecao = obterColecao()
@@ -262,11 +316,54 @@ def buscarTrechos(
         query_embeddings=[vetor],
         n_results=k,
         where=filtro,
-        include=["documents", "metadatas"],
+        include=["documents", "metadatas", "distances"],
     )
     documentos = (resultado.get("documents") or [[]])[0]
     metadados = (resultado.get("metadatas") or [[]])[0]
-    semanticos = [paraTrecho(texto, metadado) for texto, metadado in zip(documentos, metadados)]
+    distancias = (resultado.get("distances") or [[]])[0] or [0.0] * len(documentos)
+    semanticos = [
+        paraTrecho(texto, metadado)
+        for texto, metadado, distancia in zip(documentos, metadados, distancias)
+        if distanciaMaxima is None or distancia <= distanciaMaxima
+    ]
     vistos = {(t["arquivo"], t["pagina"], t["texto"]) for t in exatos}
     juntos = exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos]
     return juntos[: max(k, len(exatos))]
+
+
+def buscarVarios(
+    usuarioId: str,
+    consultas: list[str],
+    k: int,
+    arquivos: list[str] | None = None,
+    distanciaMaxima: float | None = DISTANCIA_MAXIMA_RELEVANTE,
+) -> list[list[Trecho]]:
+    """Uma lista de trechos por consulta, com um só pedido de embeddings e uma só busca no índice.
+
+    Trechos mais distantes que `distanciaMaxima` ficam de fora: lista vazia quer dizer que o material
+    não fala daquela consulta. Artigos citados pelo número (ex.: "art. 5º da CF") entram sempre.
+    """
+    if not consultas or k <= 0 or arquivos == []:
+        return [[] for _ in consultas]
+    colecao = obterColecao()
+    filtro = filtroBusca(usuarioId, arquivos, False)
+    if not colecao.get(where=filtro, limit=1, include=[])["ids"]:
+        return [[] for _ in consultas]
+    limpas = [mascararPII(consulta) for consulta in consultas]
+    vetores = config.criarEmbeddings().embed_documents(limpas)
+    resultado = colecao.query(
+        query_embeddings=vetores, n_results=k, where=filtro, include=["documents", "metadatas", "distances"]
+    )
+    listas = []
+    for indice, consulta in enumerate(limpas):
+        exatos = buscarArtigosCitados(colecao, filtro, consulta)
+        vistos = {(t["arquivo"], t["pagina"], t["texto"]) for t in exatos}
+        semanticos = [
+            paraTrecho(texto, metadado)
+            for texto, metadado, distancia in zip(
+                resultado["documents"][indice], resultado["metadatas"][indice], resultado["distances"][indice]
+            )
+            if distanciaMaxima is None or distancia <= distanciaMaxima
+        ]
+        listas.append(exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos])
+    return listas

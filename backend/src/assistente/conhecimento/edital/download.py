@@ -87,6 +87,7 @@ async def seguirLink(
     cliente: httpx.AsyncClient,
     urlInicial: httpx.URL,
     resolvedor: Resolvedor,
+    aceitar: str = "application/pdf",
 ) -> bytes:
     url = urlInicial
     for _ in range(LIMITE_REDIRECIONAMENTOS + 1):
@@ -95,7 +96,7 @@ async def seguirLink(
         async with cliente.stream(
             "GET",
             url.copy_with(host=ip),
-            headers={"Host": url.host, "Accept": "application/pdf", "Accept-Encoding": "identity"},
+            headers={"Host": url.host, "Accept": aceitar, "Accept-Encoding": "identity"},
             extensions={"sni_hostname": url.host},
         ) as resposta:
             if resposta.status_code in REDIRECIONAMENTOS:
@@ -110,9 +111,10 @@ async def seguirLink(
     raise ErroDownload("O link redireciona vezes demais.", 502)
 
 
-async def baixarPdf(
+async def baixar(
     url: str,
     *,
+    aceitar: str,
     resolvedor: Resolvedor = resolverDns,
     transporte: httpx.AsyncBaseTransport | None = None,
 ) -> bytes:
@@ -130,11 +132,30 @@ async def baixarPdf(
                 trust_env=False,
                 timeout=TEMPO_TOTAL_SEGUNDOS,
             ) as cliente:
-                conteudo = await seguirLink(cliente, urlInicial, resolvedor)
+                return await seguirLink(cliente, urlInicial, resolvedor, aceitar)
     except TimeoutError as erro:
         raise ErroDownload("O link demorou demais para responder.", 502) from erro
     except httpx.HTTPError as erro:
         raise ErroDownload("Não foi possível baixar o arquivo do link.", 502) from erro
+
+
+async def baixarPdf(
+    url: str,
+    *,
+    resolvedor: Resolvedor = resolverDns,
+    transporte: httpx.AsyncBaseTransport | None = None,
+) -> bytes:
+    conteudo = await baixar(url, aceitar="application/pdf", resolvedor=resolvedor, transporte=transporte)
     if not conteudo.startswith(b"%PDF"):
         raise ErroDownload("O link não aponta para um PDF.")
     return conteudo
+
+
+async def baixarPagina(
+    url: str,
+    *,
+    resolvedor: Resolvedor = resolverDns,
+    transporte: httpx.AsyncBaseTransport | None = None,
+) -> bytes:
+    """Página HTML ou PDF de um link escolhido pelo usuário, com as mesmas regras contra SSRF."""
+    return await baixar(url, aceitar="text/html,application/pdf;q=0.9", resolvedor=resolvedor, transporte=transporte)

@@ -3,9 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { enviarPdf, removerMaterial } from '../../shared/api/cliente';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
 import { useApp } from '../../app/AppContext';
+import { BuscarNaWeb } from '../../shared/components/BuscarNaWeb';
 import { Icone } from '../../shared/components/Icone';
 import { Botao, CabecalhoTela, SeletorArquivos, TopoCartao } from '../../shared/components/UI';
+import { separarMateriais, tituloDaPagina } from '../../shared/lib/fontesWeb';
 import { CartaoEdital } from './CartaoEdital';
+import { FontesWeb } from './FontesWeb';
 
 export function TelaMateriais() {
   const { usuario, avisar } = useApp();
@@ -18,17 +21,20 @@ export function TelaMateriais() {
   const [progressoUpload, setProgressoUpload] = useState('');
 
   const [removendo, setRemovendo] = useState('');
+  const { pdfs, web } = separarMateriais(materiais);
 
   async function remover(arquivo: string) {
+    const pagina = web.find((p) => p.arquivo === arquivo);
+    const nome = pagina ? tituloDaPagina(pagina) : arquivo;
     const confirmou = window.confirm(
-      `Remover "${arquivo}" do seu material? As respostas e questões deixam de usar esse PDF. Para usá-lo de novo, envie outra vez.`,
+      `Remover "${nome}" do seu material? As respostas e questões deixam de usar esse conteúdo. Para usá-lo de novo, envie ou busque outra vez.`,
     );
     if (!confirmou) return;
     setRemovendo(arquivo);
     const resultado = await removerMaterial(arquivo);
     setRemovendo('');
-    if (resultado.ok) avisar(`${arquivo} removido.`, 'certo');
-    else avisar(`${arquivo}: ${resultado.erro}`, 'alerta');
+    if (resultado.ok) avisar(`${nome} removido.`, 'certo');
+    else avisar(`${nome}: ${resultado.erro}`, 'alerta');
     queryClient.invalidateQueries({ queryKey: ['materiais', usuario] });
   }
 
@@ -115,9 +121,9 @@ export function TelaMateriais() {
                 Enviar conteúdo
               </Botao>
             </div>
-            {materiais.length > 0 ? (
-              <ul className="lista-arquivos" aria-label="Material enviado">
-                {materiais.map((item) => (
+            {pdfs.length > 0 ? (
+              <ul className="lista-arquivos" aria-label="PDFs enviados">
+                {pdfs.map((item) => (
                   <li key={item.arquivo}>
                     <span>
                       <Icone nome="documento" />
@@ -140,10 +146,14 @@ export function TelaMateriais() {
                 ))}
               </ul>
             ) : (
-              <p className="nota">
-                {erroMateriais ? erroMateriais.message : 'Nenhum material enviado ainda.'}
-              </p>
+              <p className="nota">{erroMateriais ? erroMateriais.message : 'Nenhum PDF enviado ainda.'}</p>
             )}
+            <h3 className="subtitulo-cartao">Sem PDF? Busque na web</h3>
+            <p className="nota sem-topo">
+              Tem só os tópicos do edital? Digite um assunto e eu guardo o conteúdo de páginas da web como material.
+            </p>
+            <BuscarNaWeb />
+            <FontesWeb paginas={web} removendo={removendo} aoRemover={(arquivo) => void remover(arquivo)} />
           </section>
 
           <section className="cartao">

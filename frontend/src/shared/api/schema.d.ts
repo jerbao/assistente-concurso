@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edital/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buscaredital
+         * @description Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url.
+         */
+        post: operations["buscarEdital_edital_buscar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/edital": {
         parameters: {
             query?: never;
@@ -35,7 +55,11 @@ export interface paths {
         get: operations["consultarEdital_edital_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Removeredital
+         * @description Apaga o edital confirmado e o PDF lido ainda sem confirmar; o material de estudo continua.
+         */
+        delete: operations["removerEdital_edital_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -113,6 +137,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cadernos/cobertura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferircobertura
+         * @description Antes de gerar: quais tópicos do assunto o material escolhido cobre. Só embeddings, sem chamar o modelo.
+         */
+        post: operations["conferirCobertura_cadernos_cobertura_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cadernos/{cadernoId}": {
         parameters: {
             query?: never;
@@ -160,9 +204,46 @@ export interface paths {
         put?: never;
         /**
          * Responderquestao
-         * @description Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno).
+         * @description Corrige no servidor, trava a questão e registra no desempenho (tópico da questão ou do caderno).
          */
         post: operations["responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}/questoes/{questaoId}/avaliacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Avaliarquestao
+         * @description Gostei / não gostei da questão; `null` desfaz.
+         */
+        put: operations["avaliarQuestao_cadernos__cadernoId__questoes__questaoId__avaliacao_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cadernos/{cadernoId}/questoes/{questaoId}/reporte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reportarquestao */
+        post: operations["reportarQuestao_cadernos__cadernoId__questoes__questaoId__reporte_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -341,6 +422,26 @@ export interface paths {
          * @description Tira um PDF do índice do usuário; as respostas deixam de citar esse arquivo.
          */
         delete: operations["removerMaterial_material_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/material/web": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adicionarmaterialdaweb
+         * @description Ação do aluno: busca o assunto na web, lê até 3 páginas e as indexa como material dele.
+         */
+        post: operations["adicionarMaterialDaWeb_material_web_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -543,6 +644,19 @@ export interface components {
             /** Questoes */
             questoes?: components["schemas"]["QuestaoCaderno"][];
         };
+        /** Cobertura */
+        Cobertura: {
+            /**
+             * Cobertos
+             * @description Tópicos com trechos relacionados no material escolhido
+             */
+            cobertos: string[];
+            /**
+             * Semmaterial
+             * @description Tópicos que o material não cobre: ficariam fora da prova
+             */
+            semMaterial: string[];
+        };
         /** ConfiguracaoCaderno */
         ConfiguracaoCaderno: {
             /** Assunto */
@@ -683,6 +797,28 @@ export interface components {
             arquivo: string;
             /** Trechos */
             trechos: number;
+            /**
+             * Url
+             * @description Link de origem, só para material vindo da web
+             */
+            url?: string | null;
+            /**
+             * Titulo
+             * @description Título da página, só para material vindo da web
+             */
+            titulo?: string | null;
+            /**
+             * Assunto
+             * @description Assunto buscado que trouxe a página
+             */
+            assunto?: string | null;
+        };
+        /** LinkEncontrado */
+        LinkEncontrado: {
+            /** Titulo */
+            titulo: string;
+            /** Url */
+            url: string;
         };
         /** Modulo */
         Modulo: {
@@ -710,12 +846,22 @@ export interface components {
             /** Aprovado */
             aprovado: boolean;
         };
+        /** PedidoAvaliacao */
+        PedidoAvaliacao: {
+            /** Avaliacao */
+            avaliacao?: ("gostei" | "naoGostei") | null;
+        };
         /** PedidoBloco */
         PedidoBloco: {
             /** Feito */
             feito: boolean;
             /** Avaliacao */
             avaliacao?: ("facil" | "ok" | "dificil") | null;
+        };
+        /** PedidoBusca */
+        PedidoBusca: {
+            /** Descricao */
+            descricao: string;
         };
         /** PedidoChat */
         PedidoChat: {
@@ -735,6 +881,13 @@ export interface components {
             conversaId: string;
             /** Mensagem */
             mensagem: string;
+        };
+        /** PedidoCobertura */
+        PedidoCobertura: {
+            /** Assunto */
+            assunto: string;
+            /** Materiais */
+            materiais?: string[] | null;
         };
         /** PedidoCriarCaderno */
         PedidoCriarCaderno: {
@@ -799,6 +952,11 @@ export interface components {
             orgao?: string | null;
             /** Disciplinas */
             disciplinas: string;
+        };
+        /** PedidoMaterialWeb */
+        PedidoMaterialWeb: {
+            /** Assunto */
+            assunto: string;
         };
         /** PedidoPlano */
         PedidoPlano: {
@@ -994,12 +1152,34 @@ export interface components {
             resolucao: string;
             /** Fontes */
             fontes: components["schemas"]["Fonte"][];
+            /** Topico */
+            topico?: string | null;
             /** Resposta */
             resposta?: number | null;
             /** Acertou */
             acertou?: boolean | null;
             /** Respondidaem */
             respondidaEm?: string | null;
+            /** Avaliacao */
+            avaliacao?: ("gostei" | "naoGostei") | null;
+            /**
+             * Reportada
+             * @default false
+             */
+            reportada: boolean;
+        };
+        /** Reporte */
+        Reporte: {
+            /**
+             * Motivo
+             * @enum {string}
+             */
+            motivo: "gabaritoErrado" | "enunciadoConfuso" | "foraDoTopico" | "fonteNaoConfere" | "outro";
+            /**
+             * Comentario
+             * @default
+             */
+            comentario: string;
         };
         /** RespostaChat */
         RespostaChat: {
@@ -1032,12 +1212,27 @@ export interface components {
             /** Arquitetura */
             arquitetura: string;
         };
+        /** RespostaMaterialWeb */
+        RespostaMaterialWeb: {
+            /** Materiais */
+            materiais: components["schemas"]["ItemMaterial"][];
+        };
+        /** RespostaRemocaoEdital */
+        RespostaRemocaoEdital: {
+            /** Status */
+            status: string;
+        };
         /** RespostaRemocaoMaterial */
         RespostaRemocaoMaterial: {
             /** Arquivo */
             arquivo: string;
             /** Trechosremovidos */
             trechosRemovidos: number;
+        };
+        /** RespostaReporte */
+        RespostaReporte: {
+            /** Status */
+            status: string;
         };
         /** RespostaUploadEdital */
         RespostaUploadEdital: {
@@ -1188,6 +1383,41 @@ export interface operations {
             };
         };
     };
+    buscarEdital_edital_buscar_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoBusca"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkEncontrado"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     consultarEdital_edital_get: {
         parameters: {
             query?: never;
@@ -1206,6 +1436,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Edital"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removerEdital_edital_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaRemocaoEdital"];
                 };
             };
             /** @description Validation Error */
@@ -1390,6 +1651,41 @@ export interface operations {
             };
         };
     };
+    conferirCobertura_cadernos_cobertura_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoCobertura"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cobertura"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     abrirCaderno_cadernos__cadernoId__get: {
         parameters: {
             query?: never;
@@ -1553,6 +1849,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Correcao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    avaliarQuestao_cadernos__cadernoId__questoes__questaoId__avaliacao_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+                questaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoAvaliacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoAvaliacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reportarQuestao_cadernos__cadernoId__questoes__questaoId__reporte_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                cadernoId: string;
+                questaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reporte"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaReporte"];
                 };
             };
             /** @description Validation Error */
@@ -2020,6 +2392,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaRemocaoMaterial"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adicionarMaterialDaWeb_material_web_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoMaterialWeb"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaMaterialWeb"];
                 };
             };
             /** @description Validation Error */
