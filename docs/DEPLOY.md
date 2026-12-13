@@ -1,78 +1,69 @@
-# Deploy na EC2 (instância dedicada, temporária)
+# Deploy no Kubernetes
 
-Desenho: **uma instância só para o projeto**, com Docker. A máquina não instala Python nem constrói imagens: baixa as prontas do GHCR (repositório público, sem login).
+Desenho: o CI publica as imagens no GHCR (público, o cluster baixa sem credencial) e troca os
+digests num repositório GitOps separado, de onde o ArgoCD aplica no cluster. Nenhum acesso ao
+cluster sai do GitHub.
 
-## 1. Criar a instância (console AWS)
+```mermaid
+flowchart LR
+    P[push na main] --> CI[ci.yml: lint, testes, imagens, gitleaks]
+    P --> CD[cd.yml: publica no GHCR]
+    CD --> M[commit do digest no repositório de manifestos]
+    M --> A[ArgoCD]
+    A --> K[namespace assistente-concurso]
+    U[navegador] --> F[frontend nginx] --> B[backend FastAPI]
+```
 
-| Item | Valor |
+## O que roda no cluster
+
+| Recurso | O quê |
 |---|---|
-| AMI | Ubuntu Server 24.04 LTS |
-| Tipo | `t3.medium` (2 vCPU, 4 GB) |
-| Disco | 20 GB gp3 |
-| Par de chaves | o seu (para o SSH de manutenção) |
-| Security Group | 80 (HTTP) de qualquer lugar; 22 (SSH) de qualquer lugar **enquanto o CD usar SSH** |
-| Dados do usuário | colar o conteúdo de [`infra/ec2-user-data.sh`](../infra/ec2-user-data.sh) |
+| `Deployment/frontend` + `Service/frontend:80` | nginx com a SPA; repassa `/api/` para o backend, como no compose |
+| `Deployment/backend` + `Service/backend:8000` | FastAPI, 1 réplica, `strategy: Recreate` |
+| `PersistentVolumeClaim/dados` (5Gi) | SQLite e Chroma em `/data`; sobrevive a cada deploy |
+| `NetworkPolicy` | só o frontend fala com o backend; o backend sai só para a internet (sem rede local nem cluster) |
+| `Secret/assistente-concurso` | `OPENROUTER_API_KEY` e as outras chaves do `.env.example` |
 
-Depois de criada, associe um **Elastic IP** (o endereço não muda se a máquina reiniciar).
+O backend roda uma réplica só porque SQLite e Chroma não aceitam dois processos escrevendo no mesmo
+arquivo. Sem o Secret o pod sobe e o `/api/health` responde; só as chamadas ao modelo falham.
 
-O script instala Docker e o Compose, cria 2 GB de swap, limita os logs dos containers e cria `~/assistente-concurso/.env`. Acompanhe com `sudo tail -f /var/log/bootstrap-assistente.log`.
+## Secrets do GitHub (environment `producao`)
 
-## 2. Chave do modelo (uma vez, por SSH)
+| Nome | Valor |
+|---|---|
+| `MANIFESTOS_REPO` | `dono/repositorio` dos manifestos |
+| `MANIFESTOS_DEPLOY_KEY` | chave SSH privada com escrita só nesse repositório |
 
-```bash
-ssh ubuntu@<ELASTIC_IP>
-nano ~/assistente-concurso/.env     # preencher OPENROUTER_API_KEY
-```
+Defina um **limite de gasto** na conta do OpenRouter: o app é público e sem login.
 
-A chave fica só nesse arquivo (modo 600). Defina também um **limite de gasto** na conta do OpenRouter: o app é público e sem login.
-
-## 3. Chave de deploy e secrets do GitHub
-
-Crie uma chave SSH **só para o deploy**:
-
-```bash
-ssh-keygen -t ed25519 -f deploy_key -N "" -C "deploy-assistente"
-ssh-copy-id -i deploy_key.pub ubuntu@<ELASTIC_IP>     # ou cole deploy_key.pub em ~/.ssh/authorized_keys
-```
-
-No GitHub: Settings → Environments → **producao** → adicionar:
-
-| Tipo | Nome | Valor |
-|---|---|---|
-| Secret | `EC2_HOST` | o Elastic IP |
-| Secret | `EC2_USER` | `ubuntu` |
-| Secret | `EC2_SSH_KEY` | conteúdo de `deploy_key` (privada) |
-
-Para a avaliação manual, adicione o secret de repositório `OPENROUTER_API_KEY`.
-
-Se os pacotes do GHCR nascerem privados, abra cada um (perfil → Packages → Package settings) e mude a visibilidade para **Public**.
-
-## 4. O que acontece a cada push na `main`
+## O que acontece a cada push na `main`
 
 1. O CI roda (`ci.yml`): lint, testes, build das imagens, gitleaks.
 2. O `cd.yml` publica `backend` e `frontend` no GHCR (tags `latest` e SHA do commit).
-3. Copia o `docker-compose.yml` para a EC2 e roda `docker compose pull && up -d` com a tag do commit.
-4. Smoke test em `http://127.0.0.1/api/health`; o deploy falha se não responder.
+3. Troca as linhas `digest:` em `assistente-concurso/kustomization.yaml` do repositório de
+   manifestos e faz o commit lá.
+4. O ArgoCD aplica; o pod novo só recebe tráfego depois que `/health` responde.
 
-A aplicação fica em `http://<ELASTIC_IP>/`.
+Rollback: `git revert` do commit `chore(assistente-concurso): image …` no repositório de manifestos.
 
-## 5. Operação
+## Limites conhecidos
+
+- A extração de edital é síncrona e pode levar minutos. Um proxy na frente com timeout menor (a
+  Cloudflare corta em 100 s) devolve erro antes de ela terminar.
+- O `limit_req` do nginx (10 req/s em `/api/`) conta pelo IP de quem conecta nele. Atrás de um
+  proxy reverso, é um limite só, somado entre todos os usuários.
+
+## Operação
 
 ```bash
-cd ~/assistente-concurso
-docker compose ps
-docker compose logs -f backend
-TAG=<sha-anterior> docker compose up -d           # rollback para um commit anterior
+kubectl -n assistente-concurso get pods
+kubectl -n assistente-concurso logs deploy/backend -f
+kubectl -n assistente-concurso exec deploy/backend -- tar czf - -C /data . > dados.tgz   # backup
 ```
 
-Dados (SQLite e Chroma) ficam no volume `dados` e sobrevivem às atualizações. Backup:
+## Rodar local com as imagens publicadas
 
 ```bash
-docker run --rm -v assistente-concurso_dados:/data -v "$PWD":/bak alpine tar czf /bak/dados.tgz -C /data .
+cp .env.example .env        # preencha OPENROUTER_API_KEY
+docker compose pull && docker compose up -d
 ```
-
-## 6. Encerramento (depois da apresentação)
-
-1. Baixar o backup dos dados, se quiserem guardar.
-2. Terminar a instância e **liberar o Elastic IP** (IP sem uso é cobrado).
-3. Apagar a chave de deploy do GitHub (secret `EC2_SSH_KEY`) e revogar a chave da conta do OpenRouter.
