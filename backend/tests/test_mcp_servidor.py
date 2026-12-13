@@ -7,15 +7,17 @@ from assistente.ferramentas.mcp_servidor import servidor
 FERRAMENTAS_ESPERADAS = {
     "buscarNoMaterial",
     "listarTopicos",
+    "listarTopicosDoMaterial",
     "registrarResposta",
     "consultarDesempenho",
     "revisoesDoDia",
     "apagarProgresso",
     "pesquisarWeb",
+    "criarCaderno",
 }
 
 
-def test_servidor_expoe_as_sete_ferramentas():
+def test_servidor_expoe_as_ferramentas():
     ferramentas = asyncio.run(servidor.list_tools())
     assert {f.name for f in ferramentas} == FERRAMENTAS_ESPERADAS
     assert all(f.description for f in ferramentas)

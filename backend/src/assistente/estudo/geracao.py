@@ -48,7 +48,9 @@ async def buscarOuErro(usuarioId: str, consulta: str, k: int, arquivos: list[str
 
 async def chamarEstruturado(modelo, esquema: type[Esquema], mensagens: list, maxTokens: int) -> Esquema:
     """Uma chamada com saída estruturada; `modelo` é injetado nos testes."""
-    modeloUsado = modelo or config.criarModelo(maxTokens=maxTokens)
+    # Raciocínio desligado por padrão: ele saía da mesma cota de tokens e o modelo terminava sem responder.
+    raciocinio = None if config.get_settings().RACIOCINIO_PLANO_RESUMO else False
+    modeloUsado = modelo or config.criarModelo(maxTokens=maxTokens, raciocinio=raciocinio)
     try:
         resultado = await modeloUsado.with_structured_output(esquema).ainvoke(mensagens)
         if isinstance(resultado, dict):

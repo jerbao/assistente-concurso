@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   cabecalhoUsuario,
   clienteApi,
@@ -8,8 +9,9 @@ import {
 import { useEdital, useMateriais } from '../../shared/api/hooks';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
-import { Alerta, Botao } from '../../shared/components/UI';
+import { Botao } from '../../shared/components/UI';
 import {
+  encerrarAprovacao,
   gravarFio,
   lerFio,
   novoFio,
@@ -19,6 +21,8 @@ import {
   type ModoId,
 } from '../../shared/lib/conversas';
 import { DialogoBase } from './DialogoBase';
+import { FormularioCaderno, type ConfiguracaoCadernoChat } from './FormularioCaderno';
+import { ResumoAprovacao } from './ResumoAprovacao';
 import { BoasVindas, Digitando, MensagemChat, RespostasRapidas } from './MensagemChat';
 import './chat.css';
 
@@ -45,6 +49,7 @@ export const PainelChat = forwardRef<
   const { usuario, avisar } = useApp();
   const { data: edital = null } = useEdital(usuario);
   const { data: materiais = [] } = useMateriais(usuario);
+  const queryClient = useQueryClient();
 
   const [fio, setFio] = useState<FioConversa>(() => lerFio(usuario, modo));
   const [textoEntrada, setTextoEntrada] = useState(textoInicial);
@@ -52,6 +57,8 @@ export const PainelChat = forwardRef<
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
+  const formularioRef = useRef<HTMLDivElement>(null);
+  const pedeCaderno = fio.aprovacao?.ferramenta === 'criarCaderno';
 
   useEffect(() => {
     const carregado = lerFio(usuario, modo);
@@ -60,10 +67,20 @@ export const PainelChat = forwardRef<
   }, [usuario, modo, aoMudarMensagens]);
 
   useEffect(() => {
-    if (listaRef.current) {
+    // Com o formulário do caderno aberto, quem rola é o efeito abaixo (até o topo do formulário).
+    if (listaRef.current && !pedeCaderno) {
       listaRef.current.scrollTop = listaRef.current.scrollHeight;
     }
-  }, [fio.mensagens, enviando]);
+  }, [fio.mensagens, enviando, pedeCaderno]);
+
+  // O formulário do caderno é alto: mostra o começo dele, não o fim da conversa.
+  useEffect(() => {
+    const lista = listaRef.current;
+    const formulario = formularioRef.current;
+    if (!pedeCaderno || !lista || !formulario) return;
+    // Rola só a lista (não a página), deixando o título do formulário no topo.
+    lista.scrollTop += formulario.getBoundingClientRect().top - lista.getBoundingClientRect().top - 12;
+  }, [pedeCaderno]);
 
   function atualizarFio(proximo: FioConversa) {
     setFio(proximo);
@@ -108,9 +125,11 @@ export const PainelChat = forwardRef<
             ferramentas: data.ferramentas,
             agentes: data.agentes,
             bloqueio: data.bloqueio,
+            cartoes: data.cartoes,
           },
         ],
       });
+      if (data.cartoes?.length) void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
     } catch (erro) {
       const demorou = erro instanceof Error && erro.name === 'TimeoutError';
       avisar(
@@ -135,7 +154,7 @@ export const PainelChat = forwardRef<
     void enviarComBase(texto, fio.base, fio);
   }
 
-  async function responderAprovacao(aprovado: boolean) {
+  async function responderAprovacao(aprovado: boolean, argumentos?: ConfiguracaoCadernoChat) {
     if (!fio.base || enviando) return;
     setEnviando(true);
     try {
@@ -144,6 +163,7 @@ export const PainelChat = forwardRef<
         body: {
           conversaId: fio.id,
           aprovado,
+          ...(argumentos ? { argumentos: { ...argumentos } } : {}),
           materiais: fio.base.materiais,
           usarEdital: fio.base.usarEdital,
           usarLeis: fio.base.usarLeis ?? false,
@@ -165,11 +185,20 @@ export const PainelChat = forwardRef<
             ferramentas: data.ferramentas,
             agentes: data.agentes,
             bloqueio: data.bloqueio,
+            cartoes: data.cartoes,
           },
         ],
       });
-    } catch {
-      avisar('Não consegui falar com a API. Ela está rodando?', 'alerta');
+      if (data.cartoes?.length) void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
+    } catch (erro) {
+      const demorou = erro instanceof Error && erro.name === 'TimeoutError';
+      if (demorou) atualizarFio(encerrarAprovacao(fio));
+      avisar(
+        demorou
+          ? 'A geração demorou demais. Confira em Questões se o caderno apareceu antes de pedir de novo.'
+          : 'Não consegui falar com a API. Ela está rodando?',
+        'alerta',
+      );
     } finally {
       setEnviando(false);
     }
@@ -229,6 +258,17 @@ export const PainelChat = forwardRef<
         {fio.mensagens.map((msg, indice) => (
           <MensagemChat key={indice} msg={msg} aoCopiar={(texto) => void copiar(texto)} />
         ))}
+        {pedeCaderno && fio.aprovacao && (
+          <div ref={formularioRef} className="formulario-caderno-chat">
+            <FormularioCaderno
+              argumentos={fio.aprovacao.argumentos ?? {}}
+              disciplinas={fio.base?.usarEdital ? (edital?.disciplinas ?? []) : []}
+              ocupado={enviando}
+              aoGerar={(configuracao) => void responderAprovacao(true, configuracao)}
+              aoCancelar={() => void responderAprovacao(false)}
+            />
+          </div>
+        )}
         {enviando ? (
           <Digitando />
         ) : (
@@ -239,18 +279,11 @@ export const PainelChat = forwardRef<
         )}
       </div>
 
-      {fio.aprovacao && (
+      {fio.aprovacao && !pedeCaderno && (
         <div className="aprovacao-caixa">
-          <Alerta tipo="aviso">
-            Ação pendente de aprovação: <strong>{fio.aprovacao.ferramenta}</strong>. Deseja autorizar?
-          </Alerta>
+          <ResumoAprovacao aprovacao={fio.aprovacao} />
           <div className="fila espaco-topo">
-            <Botao
-              variante="primario"
-              icone="certo"
-              ocupado={enviando}
-              onClick={() => responderAprovacao(true)}
-            >
+            <Botao variante="primario" icone="certo" ocupado={enviando} onClick={() => responderAprovacao(true)}>
               Aprovar
             </Botao>
             <Botao icone="fechar" ocupado={enviando} onClick={() => responderAprovacao(false)}>
