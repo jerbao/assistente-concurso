@@ -1,5 +1,11 @@
+import logging
+
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.types import interrupt
+
+FALHA_ACAO = "Não consegui concluir a ação com essa configuração. Confira os valores e peça de novo."
+
+logger = logging.getLogger(__name__)
 
 
 def camposVisiveis(ferramenta: BaseTool) -> set[str]:
@@ -37,7 +43,13 @@ def exigirAprovacao(ferramenta: BaseTool) -> BaseTool:
         )
         aprovado, argumentosFinais = argumentosAprovados(argumentos, resposta, permitidos)
         if aprovado:
-            return await ferramenta.ainvoke(argumentosFinais)
+            # Depois do interrupt: uma falha aqui (valor editado inválido, modelo fora do ar) virava 500 em
+            # /aprovar e deixava a conversa com a interrupção pendurada.
+            try:
+                return await ferramenta.ainvoke(argumentosFinais)
+            except Exception:
+                logger.exception("Falha ao executar %s depois de aprovada", ferramenta.name)
+                return FALHA_ACAO
         return "ação recusada pelo usuário"
 
     return StructuredTool.from_function(

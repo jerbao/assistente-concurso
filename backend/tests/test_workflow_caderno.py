@@ -123,3 +123,16 @@ async def test_workflow_caderno_sem_campos_ja_abre_o_formulario_com_padroes():
 
     argumentos = pausado["__interrupt__"][0].value["argumentos"]
     assert argumentos == {"assunto": "", "quantidade": 10, "tipo": "multiplaEscolha", "dificuldade": "medio"}
+
+
+async def test_workflow_falha_ao_gerar_vira_texto_e_nao_derruba_a_aprovacao():
+    async def criarCaderno(assunto: str, quantidade: int, tipo: str = "", dificuldade: str = "") -> str:
+        raise RuntimeError("modelo fora do ar")
+
+    quebrada = StructuredTool.from_function(coroutine=criarCaderno, name="criarCaderno", description="caderno")
+    grafo = workflow.construirGrafo(ModeloFalso(COMPLETO), [quebrada], InMemorySaver())
+
+    final = await grafo.ainvoke(entrada("caderno de atos"), config={"configurable": {"thread_id": "t6"}})
+
+    assert final["rascunho"] == workflow.FALHA_CADERNO
+    assert not final.get("cartoes")

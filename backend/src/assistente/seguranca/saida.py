@@ -67,7 +67,8 @@ def verificarSaida(texto: str, trechos: list[Trecho]) -> str:
     if contemVazamentoPrompt(texto):
         return MENSAGEM_VAZAMENTO
 
-    texto = mascararPII(texto)
+    # NUL nunca é texto útil e é o separador das citações guardadas abaixo: sai antes de tudo.
+    texto = mascararPII(texto).replace("\x00", "")
     validos: set[tuple[str, int]] = set()
     for trecho in trechos:
         arquivo = str(trecho["arquivo"]).strip().lower()
@@ -100,7 +101,11 @@ def verificarSaida(texto: str, trechos: list[Trecho]) -> str:
     padraoEspeciais = padraoNomesComEspaco(trechos)
     resultado = padraoEspeciais.sub(guardar, texto) if padraoEspeciais else texto
     resultado = PADRAO_CITACAO.sub(substituirCitacao, resultado)
-    resultado = re.sub(r"\x00(\d+)\x00", lambda m: guardadas[int(m.group(1))], resultado)
+    resultado = re.sub(
+        r"\x00(\d+)\x00",
+        lambda m: guardadas[int(m.group(1))] if int(m.group(1)) < len(guardadas) else "",
+        resultado,
+    )
     resultado, removidosUsuario = PADRAO_USUARIO_ID.subn("", resultado)
 
     if not houveCitacaoInvalida and removidosUsuario == 0:
