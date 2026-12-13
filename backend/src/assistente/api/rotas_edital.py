@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
+from assistente.api import tarefas
 from assistente.api.schemas import RespostaConfirmacaoEdital, RespostaUploadEdital, UsuarioId
 from assistente.conhecimento import web
 from assistente.conhecimento.edital import download, extracao, leitura, manual, repositorio
@@ -46,11 +47,16 @@ def erroParaHttp(erro: Exception) -> HTTPException:
     return HTTPException(status_code=422, detail=str(erro))
 
 
-async def processarEnvioEdital(usuarioId: str, caminho: Path) -> RespostaUploadEdital:
-    """Lê o PDF, guarda as páginas como rascunho e devolve os cargos encontrados. Nada é salvo como edital."""
-    await asyncio.to_thread(repositorio.apagarRascunho, usuarioId)
+def _lerPdf(conteudo: bytes) -> list[str]:
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as temporario:
+        temporario.write(conteudo)
+        temporario.flush()
+        return leitura.lerPaginas(Path(temporario.name))
+
+
+async def resumirEdital(usuarioId: str, conteudo: bytes) -> RespostaUploadEdital:
     try:
-        paginas = await asyncio.to_thread(leitura.lerPaginas, caminho)
+        paginas = await asyncio.to_thread(_lerPdf, conteudo)
         resumo = await extracao.extrairResumo(paginas)
     except ErroExtracao as erro:
         raise erroParaHttp(erro) from erro
@@ -58,22 +64,22 @@ async def processarEnvioEdital(usuarioId: str, caminho: Path) -> RespostaUploadE
     return RespostaUploadEdital(tipo="edital", resumo=resumo)
 
 
-@roteador.post("/url", response_model=RespostaUploadEdital)
-async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> RespostaUploadEdital:
+async def processarEnvioEdital(usuarioId: str, conteudo: bytes) -> tarefas.RespostaTarefa:
+    """Responde na hora; ler o PDF e achar os cargos fica na tarefa. Nada é salvo como edital."""
+    tarefas.exigirLivre(usuarioId)
+    await asyncio.to_thread(repositorio.apagarRascunho, usuarioId)
+    return tarefas.iniciar(usuarioId, resumirEdital(usuarioId, conteudo))
+
+
+@roteador.post("/url", response_model=tarefas.RespostaTarefa, status_code=202)
+async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> tarefas.RespostaTarefa:
     """Baixa o PDF do link (só ação do usuário, nunca do agente) e segue o mesmo fluxo do upload."""
+    tarefas.exigirLivre(usuarioId)
     try:
         conteudo = await download.baixarPdf(pedido.url)
     except download.ErroDownload as erro:
         raise HTTPException(status_code=erro.status, detail=str(erro)) from erro
-    caminho = None
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temporario:
-            temporario.write(conteudo)
-            caminho = Path(temporario.name)
-        return await processarEnvioEdital(usuarioId, caminho)
-    finally:
-        if caminho and caminho.exists():
-            caminho.unlink()
+    return await processarEnvioEdital(usuarioId, conteudo)
 
 
 @roteador.post("/buscar", response_model=list[LinkEncontrado])
@@ -109,18 +115,23 @@ async def removerEdital(usuarioId: UsuarioId) -> RespostaRemocaoEdital:
     return RespostaRemocaoEdital(status="removido")
 
 
-@roteador.post("/extrair", response_model=ResultadoExtracao)
+async def extrairCargo(paginas: list[str], cargo: str) -> ResultadoExtracao:
+    try:
+        return await extracao.extrairCargo(paginas, cargo)
+    except ErroExtracao as erro:
+        raise erroParaHttp(erro) from erro
+
+
+@roteador.post("/extrair", response_model=tarefas.RespostaTarefa, status_code=202)
 async def extrairEdital(
     pedido: PedidoExtracao,
     usuarioId: UsuarioId,
-) -> ResultadoExtracao:
+) -> tarefas.RespostaTarefa:
+    """A extração do cargo passa de minuto; o resultado sai em GET /tarefas/{id} (ResultadoExtracao)."""
     paginas = await asyncio.to_thread(repositorio.carregarRascunho, usuarioId)
     if paginas is None:
         raise HTTPException(status_code=404, detail="Envie o PDF do edital antes de escolher o cargo.")
-    try:
-        return await extracao.extrairCargo(paginas, pedido.cargo)
-    except ErroExtracao as erro:
-        raise erroParaHttp(erro) from erro
+    return tarefas.iniciar(usuarioId, extrairCargo(paginas, pedido.cargo))
 
 
 @roteador.post("/confirmar", response_model=RespostaConfirmacaoEdital)

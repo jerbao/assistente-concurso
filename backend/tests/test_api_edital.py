@@ -1,42 +1,28 @@
-from datetime import date
+import time
 
 import pytest
-from fastapi.testclient import TestClient
 
-from assistente.api import main as api
 from assistente.conhecimento.edital import extracao
-from assistente.conhecimento.edital.modelos import Disciplina, Edital, ResultadoExtracao, ResumoEdital
+from assistente.conhecimento.edital.modelos import Disciplina, Edital
 from tests.conftest import CAMINHO_EDITAL_EXEMPLO
 
 CABECALHO = {"X-Usuario": "ana"}
 
 
-@pytest.fixture
-def cliente(bancoTemporario):
-    return TestClient(api.app)
+def esperar(cliente, tarefa, usuario="ana"):
+    fim = time.monotonic() + 30  # a leitura do PDF de exemplo (~3 s) roda dentro da tarefa
+    while time.monotonic() < fim:
+        estado = cliente.get(f"/tarefas/{tarefa}", headers={"X-Usuario": usuario})
+        assert estado.status_code == 200
+        if estado.json()["status"] != "rodando":
+            return estado.json()
+        time.sleep(0.01)
+    raise AssertionError("tarefa não terminou em 5s")
 
 
-@pytest.fixture
-def extracaoFalsa(monkeypatch):
-    chamadas = {}
-
-    async def resumoFalso(paginas, modelo=None):
-        chamadas["resumo"] = len(paginas)
-        return ResumoEdital(banca="FGV", orgao="TJPB", dataProva=date(2027, 1, 24), cargos=["Analista Judiciário"])
-
-    async def cargoFalso(paginas, cargo, modelo=None):
-        chamadas["cargo"] = cargo
-        edital = Edital(
-            banca="FGV",
-            cargo=cargo,
-            dataProva=date(2027, 1, 24),
-            disciplinas=[Disciplina(nome="Português", topicos=["Crase"])],
-        )
-        return ResultadoExtracao(edital=edital, avisos=["confira a data"])
-
-    monkeypatch.setattr(extracao, "extrairResumo", resumoFalso)
-    monkeypatch.setattr(extracao, "extrairCargo", cargoFalso)
-    return chamadas
+def aguardar(cliente, resposta):
+    assert resposta.status_code == 202
+    return esperar(cliente, resposta.json()["tarefa"])
 
 
 def enviarEdital(cliente):
@@ -50,10 +36,10 @@ def enviarEdital(cliente):
 
 
 def test_envio_do_edital_devolve_cargos_sem_salvar(cliente, extracaoFalsa):
-    resposta = enviarEdital(cliente)
+    estado = aguardar(cliente, enviarEdital(cliente))
 
-    assert resposta.status_code == 200
-    corpo = resposta.json()
+    assert estado["status"] == "pronta"
+    corpo = estado["resultado"]
     assert corpo["tipo"] == "edital"
     assert corpo["resumo"]["cargos"] == ["Analista Judiciário"]
     assert extracaoFalsa["resumo"] == 55
@@ -67,14 +53,17 @@ def test_extrair_sem_rascunho_da_404(cliente, extracaoFalsa):
 
 
 def test_fluxo_extrair_confirmar_e_consultar(cliente, extracaoFalsa):
-    enviarEdital(cliente)
+    aguardar(cliente, enviarEdital(cliente))
 
-    rascunho = cliente.post("/edital/extrair", headers=CABECALHO, json={"cargo": "Analista Judiciário"})
-    assert rascunho.status_code == 200
-    assert rascunho.json()["avisos"] == ["confira a data"]
+    extraido = aguardar(
+        cliente, cliente.post("/edital/extrair", headers=CABECALHO, json={"cargo": "Analista Judiciário"})
+    )
+    assert extraido["status"] == "pronta"
+    rascunho = extraido["resultado"]
+    assert rascunho["avisos"] == ["confira a data"]
     assert cliente.get("/edital", headers=CABECALHO).status_code == 404
 
-    confirmado = cliente.post("/edital/confirmar", headers=CABECALHO, json=rascunho.json()["edital"])
+    confirmado = cliente.post("/edital/confirmar", headers=CABECALHO, json=rascunho["edital"])
     assert confirmado.status_code == 200
 
     salvo = cliente.get("/edital", headers=CABECALHO).json()
@@ -88,10 +77,11 @@ def test_erro_de_extracao_vira_422(cliente, monkeypatch):
 
     monkeypatch.setattr(extracao, "extrairResumo", falhar)
 
-    resposta = enviarEdital(cliente)
+    estado = aguardar(cliente, enviarEdital(cliente))
 
-    assert resposta.status_code == 422
-    assert "cargos" in resposta.json()["detail"]
+    assert estado["status"] == "erro"
+    assert estado["codigo"] == 422
+    assert "cargos" in estado["erro"]
 
 
 def test_confirmar_valida_o_edital(cliente):
@@ -128,13 +118,13 @@ def test_cadastro_manual_vazio_da_422(cliente):
 
 
 def test_novo_pdf_com_falha_apaga_rascunho_antigo(cliente, extracaoFalsa, monkeypatch):
-    enviarEdital(cliente)
+    aguardar(cliente, enviarEdital(cliente))
 
     async def falhar(paginas, modelo=None):
         raise extracao.ErroExtracao("não achei os cargos")
 
     monkeypatch.setattr(extracao, "extrairResumo", falhar)
-    enviarEdital(cliente)
+    assert aguardar(cliente, enviarEdital(cliente))["status"] == "erro"
 
     resposta = cliente.post("/edital/extrair", headers=CABECALHO, json={"cargo": "Analista"})
     assert resposta.status_code == 404
@@ -183,9 +173,10 @@ def test_edital_por_link_segue_o_mesmo_fluxo_do_upload(cliente, extracaoFalsa, m
 
     resposta = cliente.post("/edital/url", json={"url": "https://exemplo.gov.br/edital.pdf"}, headers=CABECALHO)
 
-    assert resposta.status_code == 200
-    assert resposta.json()["tipo"] == "edital"
-    assert resposta.json()["resumo"]["cargos"]
+    estado = aguardar(cliente, resposta)
+    assert estado["status"] == "pronta"
+    assert estado["resultado"]["tipo"] == "edital"
+    assert estado["resultado"]["resumo"]["cargos"]
     assert pedidas == ["https://exemplo.gov.br/edital.pdf"]
     assert cliente.get("/edital", headers=CABECALHO).status_code == 404  # só vira edital depois de confirmar
 

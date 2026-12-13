@@ -35,12 +35,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RespostaUploadEdital"
+                  "$ref": "#/components/schemas/RespostaTarefa"
                 }
               }
             }
@@ -204,6 +204,7 @@
           "edital"
         ],
         "summary": "Extrairedital",
+        "description": "A extração do cargo passa de minuto; o resultado sai em GET /tarefas/{id} (ResultadoExtracao).",
         "operationId": "extrairEdital_edital_extrair_post",
         "parameters": [
           {
@@ -227,12 +228,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResultadoExtracao"
+                  "$ref": "#/components/schemas/RespostaTarefa"
                 }
               }
             }
@@ -1596,6 +1597,57 @@
         }
       }
     },
+    "/tarefas/{tarefaId}": {
+      "get": {
+        "tags": [
+          "tarefas"
+        ],
+        "summary": "Consultartarefa",
+        "operationId": "consultarTarefa_tarefas__tarefaId__get",
+        "parameters": [
+          {
+            "name": "tarefaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tarefaid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoTarefa"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1617,6 +1669,7 @@
     "/material": {
       "post": {
         "summary": "Enviarmaterial",
+        "description": "Material é indexado na hora. Edital devolve 202 com a tarefa; os cargos saem em GET /tarefas/{id}.",
         "operationId": "enviarMaterial_material_post",
         "parameters": [
           {
@@ -1647,7 +1700,7 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/RespostaUploadEdital"
+                      "$ref": "#/components/schemas/RespostaTarefa"
                     },
                     {
                       "$ref": "#/components/schemas/RespostaUploadMaterial"
@@ -2685,6 +2738,61 @@
           "disciplinas"
         ],
         "title": "Edital"
+      },
+      "EstadoTarefa": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "fila",
+              "rodando",
+              "pronta",
+              "erro"
+            ],
+            "title": "Status"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RespostaUploadEdital"
+              },
+              {
+                "$ref": "#/components/schemas/ResultadoExtracao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultado"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "EstadoTarefa"
       },
       "Fonte": {
         "properties": {
@@ -3971,6 +4079,19 @@
           "status"
         ],
         "title": "RespostaReporte"
+      },
+      "RespostaTarefa": {
+        "properties": {
+          "tarefa": {
+            "type": "string",
+            "title": "Tarefa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tarefa"
+        ],
+        "title": "RespostaTarefa"
       },
       "RespostaUploadEdital": {
         "properties": {
