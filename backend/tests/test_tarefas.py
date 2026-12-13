@@ -5,7 +5,7 @@ import time
 import pytest
 
 from assistente.api import tarefas
-from assistente.conhecimento.edital import extracao
+from assistente.conhecimento.edital import extracao, leitura
 from tests.conftest import CAMINHO_EDITAL_EXEMPLO
 from tests.test_api_edital import CABECALHO, aguardar, enviarEdital, esperar
 
@@ -101,7 +101,7 @@ def test_timeout_vira_erro_504(cliente, monkeypatch):
 
 def test_tarefa_pronta_e_nao_lida_some_depois_de_GUARDAR_PRONTA_SEGUNDOS(cliente, extracaoFalsa, monkeypatch):
     velha = enviarEdital(cliente).json()["tarefa"]
-    fim = time.monotonic() + 5
+    fim = time.monotonic() + 30  # a leitura do PDF de exemplo (~3 s) roda dentro da tarefa
     while "fim" not in tarefas._tarefas[velha] and time.monotonic() < fim:
         time.sleep(0.01)
     monkeypatch.setattr(tarefas, "GUARDAR_PRONTA_SEGUNDOS", -1)
@@ -125,7 +125,7 @@ def status(cliente, resposta, usuario):
 
 
 def esperarStatus(cliente, resposta, usuario, aceitos):
-    fim = time.monotonic() + 5
+    fim = time.monotonic() + 30  # a leitura do PDF de exemplo (~3 s) roda dentro da tarefa
     while time.monotonic() < fim:
         atual = status(cliente, resposta, usuario)
         if atual in aceitos:
@@ -157,10 +157,18 @@ def vagasOcupadas(cliente, extracaoFalsa, monkeypatch):
 
 
 def test_com_vagas_ocupadas_fica_na_fila_sem_504_e_depois_roda(vagasOcupadas, monkeypatch):
-    monkeypatch.setattr(tarefas, "TEMPO_MAXIMO_SEGUNDOS", 0.05)
+    # a leitura do PDF conta no prazo da tarefa: 0,2 s de leitura cabem em 1 s, a fila (1,6 s) não cabe
+    paginas = leitura.lerPaginas(CAMINHO_EDITAL_EXEMPLO)
+
+    def lerDevagar(caminho):
+        time.sleep(0.2)
+        return paginas
+
+    monkeypatch.setattr(leitura, "lerPaginas", lerDevagar)
+    monkeypatch.setattr(tarefas, "TEMPO_MAXIMO_SEGUNDOS", 1.0)
     ana = enviarComo(vagasOcupadas, "ana")
 
-    time.sleep(0.3)
+    time.sleep(1.6)
     assert status(vagasOcupadas, ana, "ana") == "fila"
 
     vagasOcupadas.liberar()
