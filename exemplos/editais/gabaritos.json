@@ -1,0 +1,175 @@
+{
+  "maua-educacao-2024": {
+    "banca": [
+      "IBAM",
+      "Instituto Brasileiro de Administração Municipal"
+    ],
+    "cargo": [
+      "Auxiliar de Desenvolvimento Infantil",
+      "Auxiliar de Desenvolvimento Infantil – ADI"
+    ],
+    "dataProva": [
+      "2024-08-25"
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Matemática",
+      "Conhecimentos Específicos"
+    ],
+    "totalQuestoes": 40
+  },
+  "ufgd-tecnicos-2024": {
+    "banca": [
+      "FAPEC",
+      "Fundação de Apoio à Pesquisa, ao Ensino e à Cultura"
+    ],
+    "cargo": [
+      "Assistente em Administração"
+    ],
+    "dataProva": [
+      "2025-01-26"
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Administração Pública, Legislação Relativa ao Servidor e Ética no Serviço Público",
+      "Informática",
+      "Legislação Educacional e Normativas da UFGD",
+      "Conhecimentos Gerais sobre a cidade de Dourados/MS",
+      "Conhecimentos Específicos"
+    ],
+    "totalQuestoes": 50,
+    "variantesDisciplinas": {
+      "Assistente em Administração": "Conhecimentos Específicos"
+    }
+  },
+  "dataprev-2026": {
+    "banca": [
+      "FGV",
+      "Fundação Getulio Vargas"
+    ],
+    "cargo": [
+      "Analista de Tecnologia da Informação – Desenvolvimento de Software",
+      "Desenvolvimento de Software",
+      "Perfil 3: Desenvolvimento de Software",
+      "Analista de Tecnologia da Informação – Perfil 3: Desenvolvimento de Software"
+    ],
+    "dataProva": [
+      "2026-10-11"
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Língua Inglesa",
+      "Raciocínio Lógico Matemático",
+      "Atualidades e Inteligência Artificial",
+      "Legislação Acerca de Segurança da Informação e Proteção de Dados",
+      "Desenvolvimento de Sistemas",
+      "Inteligência de Negócios (Business Intelligence)",
+      "Segurança da Informação",
+      "Banco de Dados",
+      "Gestão e Governança de Tecnologia da Informação"
+    ],
+    "totalQuestoes": 70,
+    "variantesDisciplinas": {
+      "Raciocínio Lógico": "Raciocínio Lógico Matemático"
+    }
+  },
+  "agu-advogado-uniao-2022": {
+    "banca": [
+      "Cebraspe",
+      "Centro Brasileiro de Pesquisa em Avaliação e Seleção e de Promoção de Eventos"
+    ],
+    "cargo": [
+      "Advogado da União"
+    ],
+    "dataProva": [
+      "2023-04-30"
+    ],
+    "disciplinas": [
+      "Direito Constitucional",
+      "Direito Administrativo",
+      "Direito Tributário",
+      "Legislação da Advocacia-Geral da União, Gestão de Conflito e Governança",
+      "Direito Financeiro e Econômico",
+      "Direito Ambiental",
+      "Direito Civil",
+      "Direito Processual Civil",
+      "Direito Empresarial",
+      "Direito Internacional Público e Privado",
+      "Direito Penal e Direito Processual Penal",
+      "Direito do Trabalho e Direito Processual do Trabalho",
+      "Direito da Seguridade Social",
+      "Direito Eleitoral"
+    ],
+    "totalQuestoes": 100,
+    "variantesDisciplinas": {
+      "Legislação da AGU, Gestão de Conflitos e Governança": "Legislação da Advocacia-Geral da União, Gestão de Conflito e Governança",
+      "Direito Penal e Processual Penal": "Direito Penal e Direito Processual Penal",
+      "Direito do Trabalho e Processual do Trabalho": "Direito do Trabalho e Direito Processual do Trabalho"
+    }
+  },
+  "sefaz-sp-2025": {
+    "banca": [
+      "FCC",
+      "Fundação Carlos Chagas"
+    ],
+    "cargo": [
+      "Auditor Fiscal da Receita Estadual – Tecnologia da Informação e Comunicação",
+      "Auditor Fiscal da Receita Estadual – Tecnologia da Informação e Comunicação – TIC",
+      "Tecnologia da Informação e Comunicação – TIC",
+      "Auditor Fiscal da Receita Estadual – Nível I – SQC-III – Tecnologia da Informação e Comunicação – TIC"
+    ],
+    "dataProva": [
+      "2026-02-28",
+      "2026-03-01"
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Matemática Financeira / Estatística",
+      "Raciocínio Crítico",
+      "Inglês",
+      "Administração Geral e Pública",
+      "Economia e Finanças Públicas",
+      "Direito: Constitucional, Administrativo, Civil, Empresarial, Financeiro e Penal",
+      "Direito Tributário",
+      "Legislação Tributária",
+      "Contabilidade Geral",
+      "Auditoria",
+      "Direito Tributário Avançado",
+      "Legislação Tributária Avançada",
+      "Contabilidade Avançada e de Custos",
+      "Tecnologia da Informação e Comunicação – TIC"
+    ],
+    "totalQuestoes": 260
+  },
+  "cgu-auditor-2026": {
+    "banca": [
+      "Cebraspe",
+      "Centro Brasileiro de Pesquisa em Avaliação e Seleção e de Promoção de Eventos"
+    ],
+    "cargo": [
+      "Auditor Federal de Finanças e Controle (AFFC) – Especialidade: Tecnologia da Informação – Desenvolvimento de Sistemas",
+      "Auditor Federal de Finanças e Controle – Tecnologia da Informação – Desenvolvimento de Sistemas",
+      "Tecnologia da Informação – Desenvolvimento de Sistemas",
+      "Cargo 4: Auditor Federal de Finanças e Controle (AFFC) – Especialidade: Tecnologia da Informação – Desenvolvimento de Sistemas"
+    ],
+    "dataProva": [
+      "2026-12-13"
+    ],
+    "disciplinas": [
+      "Estado, Democracia, Direitos E Ciência Política",
+      "Sociedade Brasileira, Desigualdades, Diversidade E Desenvolvimento",
+      "Ética Pública E Responsabilidade Profissional",
+      "Administração Pública E Fundamentos De Políticas Públicas",
+      "Fundamentos De Governança, Riscos E Integridade Pública E Privada",
+      "Fundamentos De Transparência, Ouvidoria E Participação Social",
+      "Fundamentos De Direito Público Aplicado, Controle E Responsabilização",
+      "Fundamentos De Evidências, Dados E Inteligência Artificial",
+      "Fundamentos De Auditoria Governamental E Atuação Integrada Da Cgu",
+      "Engenharia De Software E Programação",
+      "Arquitetura E Integração De Sistemas",
+      "Persistência, Integração E Proteção De Dados",
+      "Desenvolvimento Seguro, Qualidade E Gestão Da Entrega"
+    ],
+    "totalQuestoes": 170
+  }
+}
