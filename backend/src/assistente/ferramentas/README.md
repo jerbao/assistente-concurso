@@ -18,6 +18,8 @@ Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (
 | `registrarResposta` | `estudo.progresso` | Grava acerto/erro de um tópico e atualiza/agenda revisões. |
 | `consultarDesempenho` | `estudo.progresso` | Taxa de acerto acumulada por tópico. |
 | `revisoesDoDia` | `estudo.progresso` | Lista revisões pendentes até a data informada. |
+| `registrarQuestao` | `estudo.gabarito` | Guarda a questão do chat com gabarito, explicação e fonte; devolve `questaoId`, enunciado e alternativas, sem gabarito. |
+| `corrigirResposta` | `estudo.gabarito` | Corrige em código, registra no progresso e só então devolve `acertou`, gabarito, explicação e fonte. Questão de outro usuário não é achada. |
 | `apagarProgresso` | `estudo.progresso` | Apaga respostas e revisões do usuário (**exige aprovação humana**). |
 | `pesquisarWeb` | `conhecimento.web` | Até 5 resultados de busca na web (título, link, trecho) envelopados como dado, com alerta de instrução escondida. Não abre os links. |
 
@@ -34,4 +36,4 @@ Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (
 ## Pendências conhecidas neste módulo
 
 1. **Reaproveitamento de conexão MCP:** hoje `carregarFerramentas` sobe 2 subprocessos Python a cada `/chat` e `/aprovar`. Se a latência/memória incomodar em produção, vale manter o cliente vivo no ciclo de vida da API ou migrar para transporte HTTP.
-2. **Ferramentas previstas no plano ainda ausentes:** `salvar_plano`, `calcular_cronograma`, `registrar_questao` (gabarito oculto no servidor).
+2. **Ferramentas previstas no plano ainda ausentes:** `salvar_plano`, `calcular_cronograma`.
