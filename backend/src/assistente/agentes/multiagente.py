@@ -11,6 +11,7 @@ from langgraph.types import Command
 from assistente.agentes import revisor
 from assistente.agentes.base import (
     Resposta,
+    comGabaritoRegistrado,
     concluirAprovacao,
     extrairAprovacaoPendente,
     extrairCartoes,
@@ -276,7 +277,8 @@ def construirElaborador(
     async def revisar(estado: EstadoElaborador):
         questao = extrairTexto(estado["mensagens"][-1].content)
         trechos = extrairTrechos(estado["mensagens"])
-        resultadoRevisao = await revisor.revisarQuestao(questao, trechos)
+        paraRevisao, guardada = comGabaritoRegistrado(questao, estado["mensagens"])
+        resultadoRevisao = await revisor.revisarQuestao(paraRevisao, trechos)
         if resultadoRevisao.aprovada or estado["revisoes"] >= MAX_REVISOES:
             return {"aprovada": True}
         aviso = (
@@ -284,6 +286,8 @@ def construirElaborador(
             "Refaça a questão corrigindo o problema, usando apenas os trechos recuperados "
             "e citando arquivo e página."
         )
+        if guardada:
+            aviso += " Guarde a versão corrigida com registrarQuestao antes de entregá-la."
         return {
             "aprovada": False,
             "revisoes": estado["revisoes"] + 1,

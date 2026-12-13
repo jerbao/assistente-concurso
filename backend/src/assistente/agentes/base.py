@@ -188,3 +188,25 @@ def limitarChamada(resposta: BaseMessage, nome: str, anteriores: list[BaseMessag
     # Sem a cópia bruta: o cliente reenviaria as chamadas removidas, que não têm resposta de ferramenta.
     extras = {k: v for k, v in resposta.additional_kwargs.items() if k != "tool_calls"}
     return resposta.model_copy(update={"tool_calls": mantidas, "additional_kwargs": extras})
+
+
+FERRAMENTA_REGISTRAR_QUESTAO = "registrarQuestao"
+
+
+def comGabaritoRegistrado(texto: str, mensagens: list[BaseMessage]) -> tuple[str, bool]:
+    """Com gabarito oculto o texto não o traz: acrescenta, só para o revisor, o que foi guardado.
+
+    Devolve o texto para revisão e se houve registro no turno.
+    """
+    for mensagem in reversed(mensagens):
+        for chamada in reversed(getattr(mensagem, "tool_calls", None) or []):
+            if chamada["name"] != FERRAMENTA_REGISTRAR_QUESTAO:
+                continue
+            argumentos = chamada.get("args") or {}
+            alternativas = argumentos.get("alternativas") or []
+            gabarito = argumentos.get("gabarito")
+            if not isinstance(gabarito, int) or not 0 <= gabarito < len(alternativas):
+                return texto, True
+            fonte = argumentos.get("fonte", "")
+            return f"{texto}\n\nGabarito declarado: {alternativas[gabarito]}\nFonte: {fonte}", True
+    return texto, False

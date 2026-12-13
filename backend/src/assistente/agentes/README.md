@@ -96,8 +96,12 @@ flowchart TD
 ### `revisor.py` — Revisor de questões (Reflexão)
 Define `Revisao(aprovada: bool, motivo: str)` e `revisarQuestao(questao, trechos)`.
 
-> [!WARNING]
-> **Atualmente é um STUB.** `revisarQuestao()` sempre retorna `aprovada=True` sem chamar o LLM nem validar gabarito/citação.
+Resolve a questão **sem ver o gabarito** e reprova quando não bate (reflexão):
+1. extrai enunciado, alternativas e gabarito declarado (saída estruturada);
+2. confere em código a fonte: precisa haver trecho, a questão precisa citá-lo e não pode citar arquivo/página que não veio;
+3. uma segunda chamada resolve a questão só com os trechos (tratados como dado) e o resultado é comparado: reprova se divergir, se nenhuma ou mais de uma alternativa estiver sustentada.
+
+Reprovada, a arquitetura refaz (até 2 vezes). Com gabarito oculto, o agente e o multiagente enviam ao revisor o que foi guardado em `registrarQuestao`. Se o modelo da revisão falhar, a questão é aceita com aviso no log. São duas chamadas a mais por questão do chat (os cadernos não passam por aqui).
 
 ---
 
@@ -113,6 +117,5 @@ Define `Revisao(aprovada: bool, motivo: str)` e `revisarQuestao(questao, trechos
 
 ## Pendências conhecidas neste módulo
 
-1. **Implementar `revisor.py` de verdade** (reflexão: resolver/validar a questão contra os trechos recuperados com saída estruturada).
-2. **Revisar o roteamento do `multiagente.py`** (melhorar prompts/descrições das tools do supervisor e avaliar handoff direto entre especialistas).
-3. **Levar busca obrigatória antes de elaborar questão para o `agente.py`** (ponto onde o `workflow` superou o `agente`).
+1. **Revisar o roteamento do `multiagente.py`** (melhorar prompts/descrições das tools do supervisor e avaliar handoff direto entre especialistas).
+2. **Levar busca obrigatória antes de elaborar questão para o `agente.py`** (ponto onde o `workflow` superou o `agente`).
