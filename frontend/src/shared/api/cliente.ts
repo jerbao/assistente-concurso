@@ -1,13 +1,15 @@
 import createClient from 'openapi-fetch';
 import type { paths } from './schema';
-import type { RespostaUploadEdital, RespostaUploadMaterial } from './tipos';
+import type { RespostaUploadMaterial } from './tipos';
 import { lerUsuario } from '../lib/usuario';
 
 export const BASE_API = '/api';
 export const TIMEOUT_CONSULTA_MS = 30_000;
 // Gerar um caderno pelo chat (agente + geração em lotes) pode passar de 3 min; o nginx corta em 330 s.
 export const TIMEOUT_CHAT_MS = 300_000;
-export const TIMEOUT_EXTRACAO_MS = 300_000;
+// folga sobre os 300 s do backend, que viram 504: a tela não desiste antes dele
+export const TIMEOUT_EXTRACAO_MS = 330_000;
+export const INTERVALO_TAREFA_MS = 2_000;
 
 export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: string };
 
@@ -29,7 +31,7 @@ export function cabecalhoUsuario(): { 'X-Usuario': string } {
 export async function enviarPdf(
   arquivo: File,
   tipo: 'edital',
-): Promise<Resultado<RespostaUploadEdital>>;
+): Promise<Resultado<{ tarefa: string }>>;
 export async function enviarPdf(
   arquivo: File,
   tipo: 'material',
@@ -37,7 +39,7 @@ export async function enviarPdf(
 export async function enviarPdf(
   arquivo: File,
   tipo: 'edital' | 'material',
-): Promise<Resultado<RespostaUploadEdital | RespostaUploadMaterial>> {
+): Promise<Resultado<{ tarefa: string } | RespostaUploadMaterial>> {
   const form = new FormData();
   form.append('arquivo', arquivo);
   form.append('tipo', tipo);
@@ -69,7 +71,37 @@ export async function enviarPdf(
   if (!resposta.ok) {
     return { ok: false, erro: extrairErro(dados, resposta.status) };
   }
-  return { ok: true, dados: dados as RespostaUploadEdital | RespostaUploadMaterial };
+  return { ok: true, dados: dados as { tarefa: string } | RespostaUploadMaterial };
+}
+
+export async function aguardarTarefa<T>(
+  tarefa: string,
+  limiteMs = TIMEOUT_EXTRACAO_MS,
+  intervaloMs = INTERVALO_TAREFA_MS,
+  aoMudar?: (status: 'fila' | 'rodando') => void,
+): Promise<Resultado<T>> {
+  const fim0 = () => Date.now() + limiteMs;
+  let fim = fim0();
+  while (Date.now() < fim) {
+    await new Promise((pronto) => setTimeout(pronto, intervaloMs));
+    try {
+      const { data, error, response } = await clienteApi.GET('/tarefas/{tarefaId}', {
+        params: { header: cabecalhoUsuario(), path: { tarefaId: tarefa } },
+        signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
+      });
+      if (response.status === 429 || response.status === 503) continue;
+      if (error || !data) return { ok: false, erro: extrairErro(error, response.status) };
+      // como no backend, o prazo só corre depois que a tarefa sai da fila
+      if (data.status === 'fila') fim = fim0();
+      if (data.status === 'fila' || data.status === 'rodando') aoMudar?.(data.status);
+      if (data.status === 'pronta') return { ok: true, dados: data.resultado as T };
+      if (data.status === 'erro') return { ok: false, erro: data.erro || extrairErro(null, data.codigo ?? undefined) };
+    } catch {
+      // a tarefa segue no backend: um soluço de rede não pode fazer o usuário perdê-la
+      continue;
+    }
+  }
+  return { ok: false, erro: 'A API demorou demais para responder. Tente de novo.' };
 }
 
 export async function removerMaterial(arquivo: string): Promise<Resultado<{ arquivo: string; trechosRemovidos: number }>> {

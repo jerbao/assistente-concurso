@@ -74,7 +74,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Extrairedital */
+        /**
+         * Extrairedital
+         * @description A extração do cargo passa de minuto; o resultado sai em GET /tarefas/{id} (ResultadoExtracao).
+         */
         post: operations["extrairEdital_edital_extrair_post"];
         delete?: never;
         options?: never;
@@ -388,6 +391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarefas/{tarefaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultartarefa */
+        get: operations["consultarTarefa_tarefas__tarefaId__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -415,7 +435,10 @@ export interface paths {
         /** Listarmaterial */
         get: operations["listarMaterial_material_get"];
         put?: never;
-        /** Enviarmaterial */
+        /**
+         * Enviarmaterial
+         * @description Material é indexado na hora. Edital devolve 202 com a tarefa; os cargos saem em GET /tarefas/{id}.
+         */
         post: operations["enviarMaterial_material_post"];
         /**
          * Removermaterial
@@ -799,6 +822,20 @@ export interface components {
             totalQuestoes?: number | null;
             /** Modulos */
             modulos?: components["schemas"]["Modulo"][];
+        };
+        /** EstadoTarefa */
+        EstadoTarefa: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fila" | "rodando" | "pronta" | "erro";
+            /** Resultado */
+            resultado?: components["schemas"]["RespostaUploadEdital"] | components["schemas"]["ResultadoExtracao"] | null;
+            /** Erro */
+            erro?: string | null;
+            /** Codigo */
+            codigo?: number | null;
         };
         /** Fonte */
         Fonte: {
@@ -1267,6 +1304,11 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** RespostaTarefa */
+        RespostaTarefa: {
+            /** Tarefa */
+            tarefa: string;
+        };
         /** RespostaUploadEdital */
         RespostaUploadEdital: {
             /**
@@ -1397,12 +1439,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RespostaUploadEdital"];
+                    "application/json": components["schemas"]["RespostaTarefa"];
                 };
             };
             /** @description Validation Error */
@@ -1529,12 +1571,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResultadoExtracao"];
+                    "application/json": components["schemas"]["RespostaTarefa"];
                 };
             };
             /** @description Validation Error */
@@ -2319,6 +2361,39 @@ export interface operations {
             };
         };
     };
+    consultarTarefa_tarefas__tarefaId__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path: {
+                tarefaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoTarefa"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -2391,7 +2466,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RespostaUploadEdital"] | components["schemas"]["RespostaUploadMaterial"];
+                    "application/json": components["schemas"]["RespostaTarefa"] | components["schemas"]["RespostaUploadMaterial"];
                 };
             };
             /** @description Validation Error */
