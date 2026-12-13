@@ -86,3 +86,17 @@ def tarefasLimpas():
     tarefas._tarefas.clear()
     yield
     tarefas._tarefas.clear()
+
+
+@pytest.fixture(autouse=True)
+def revisorSemModelo(monkeypatch):
+    """Nenhum teste chama o modelo de verdade pelo revisor: sem ele, a questão é aceita.
+
+    Os testes do revisor trocam este `criarModelo` por um modelo simulado.
+    """
+    from assistente.agentes import revisor
+
+    def indisponivel():
+        raise RuntimeError("sem modelo nos testes")
+
+    monkeypatch.setattr(revisor, "criarModelo", indisponivel)
