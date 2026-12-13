@@ -3,7 +3,7 @@ import json
 import re
 from dataclasses import dataclass, field, replace
 
-from langchain_core.messages import BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from assistente.conhecimento.material import Trecho
 from assistente.infra import memoria
@@ -166,3 +166,25 @@ def extrairAprovacaoPendente(interrupcoes) -> dict | None:
         argumentos = valor.get("argumentos") if "argumentos" in valor else valor.get("args", {})
         return {"ferramenta": nome, "argumentos": argumentos}
     return {"ferramenta": str(valor), "argumentos": {}}
+
+
+def limitarChamada(resposta: BaseMessage, nome: str, anteriores: list[BaseMessage]) -> BaseMessage:
+    """Mantém no máximo uma chamada de `nome` por turno.
+
+    Cada chamada de criarCaderno abre uma aprovação; com duas, a tela mostra só a primeira e um único
+    "aprovar" valeria para todas. As chamadas a mais saem da resposta antes de rodar.
+    """
+    chamadas = getattr(resposta, "tool_calls", None) or []
+    jaChamou = any(c.get("name") == nome for m in anteriores if isinstance(m, AIMessage) for c in (m.tool_calls or []))
+    mantidas, viu = [], jaChamou
+    for chamada in chamadas:
+        if chamada.get("name") == nome:
+            if viu:
+                continue
+            viu = True
+        mantidas.append(chamada)
+    if len(mantidas) == len(chamadas):
+        return resposta
+    # Sem a cópia bruta: o cliente reenviaria as chamadas removidas, que não têm resposta de ferramenta.
+    extras = {k: v for k, v in resposta.additional_kwargs.items() if k != "tool_calls"}
+    return resposta.model_copy(update={"tool_calls": mantidas, "additional_kwargs": extras})

@@ -765,6 +765,22 @@ export interface components {
              */
             pausa: number;
         };
+        /**
+         * EdicaoCaderno
+         * @description Campos do formulário do caderno no chat; qualquer outro (usuário, base) é recusado.
+         */
+        EdicaoCaderno: {
+            /** Assunto */
+            assunto?: string | null;
+            /** Quantidade */
+            quantidade?: number | null;
+            /** Tipo */
+            tipo?: ("multiplaEscolha" | "certoErrado") | null;
+            /** Dificuldade */
+            dificuldade?: ("facil" | "medio" | "dificil") | null;
+            /** Nome */
+            nome?: string | null;
+        };
         /** Edital */
         Edital: {
             /** Banca */
@@ -859,10 +875,7 @@ export interface components {
             conversaId: string;
             /** Aprovado */
             aprovado: boolean;
-            /** Argumentos */
-            argumentos?: {
-                [key: string]: unknown;
-            } | null;
+            argumentos?: components["schemas"]["EdicaoCaderno"] | null;
         };
         /** PedidoAvaliacao */
         PedidoAvaliacao: {

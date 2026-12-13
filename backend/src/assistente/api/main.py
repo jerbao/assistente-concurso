@@ -164,6 +164,6 @@ async def aprovar(
         pedido.conversaId,
         pedido.aprovado,
         pedido.escopo(),
-        argumentos=pedido.argumentos,
+        argumentos=pedido.argumentos.model_dump(exclude_none=True) if pedido.argumentos else None,
     )
     return asdict(resposta)
