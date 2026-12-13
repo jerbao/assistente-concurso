@@ -335,7 +335,9 @@ h2 { font-size: 1.05rem; font-weight: 700; margin: 0; line-height: 1.3; }
 /* ---------- Cartões e campos ---------- */
 .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.1rem 1.2rem; }
 .cartao + .cartao { margin-top: 1rem; }
-.grade-materiais { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; align-items: start; }
+/* minmax(0, …): texto longo sem quebra não pode esticar a coluna além da tela */
+.grade-materiais { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.grade-materiais > * { min-width: 0; }
 .cartao-topo { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: .9rem; }
 .cartao-topo p { color: var(--suave); font-size: .87rem; margin: .15rem 0 0; line-height: 1.45; }
 .passo {
@@ -489,7 +491,7 @@ details.recolhido[open] summary { margin-bottom: .6rem; }
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 900px) {
-  .grade-materiais { grid-template-columns: 1fr; }
+  .grade-materiais { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .barra-topo {
@@ -782,3 +784,123 @@ html { scroll-behavior: smooth; }
 .campo-data-prova { max-width: 320px; }
 .campo-data-prova small { display: block; margin-top: .35rem; }
 a.botao { text-decoration: none; }
+
+/* Buscar conteúdo na web (sem PDF sobre o assunto) */
+.buscar-web { margin-top: .9rem; }
+.buscar-web .botao { max-width: 100%; }
+.subtitulo-cartao { font-size: .95rem; margin: 1.2rem 0 .2rem; padding-top: 1rem; border-top: 1px solid var(--borda); }
+.lista-arquivos a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Diálogo do edital (Materiais): conteúdo programático com busca */
+.dialogo-edital { width: min(760px, calc(100vw - 2rem)); }
+.dialogo-edital-corpo { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; max-height: calc(100vh - 2rem); }
+.dialogo-edital header h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.3rem; margin: 0; }
+.dialogo-edital header h2 .ic { width: 22px; height: 22px; color: var(--primaria); flex: none; }
+.dialogo-edital header p { color: var(--suave); margin: .3rem 0 0; }
+.dialogo-edital .sobre-edital { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--primaria); margin: 0 0 .2rem; }
+.modulos-edital { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: .6rem 0 0; }
+.modulos-edital li { border: 1px solid var(--borda); border-radius: 999px; padding: .15rem .65rem; font-size: .8rem; }
+.modulos-edital small { color: var(--suave); }
+.busca-edital .campo { width: 100%; }
+.resumo-busca-edital { justify-content: space-between; align-items: center; margin-top: .4rem; }
+.lista-disciplinas { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .5rem; padding-right: .25rem; }
+.disciplina-edital { border: 1px solid var(--borda); border-radius: var(--raio-p); background: var(--painel); }
+.disciplina-edital[open] { border-color: var(--primaria-borda); }
+.disciplina-edital summary {
+  display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+  min-height: 44px; padding: .55rem .85rem; cursor: pointer; font-weight: 600;
+}
+.disciplina-edital summary:hover { background: var(--suave-fundo); }
+.disciplina-edital summary:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.nome-disciplina { min-width: 0; overflow-wrap: anywhere; }
+.meta-disciplina { display: flex; gap: .6rem; color: var(--suave); font-size: .8rem; font-weight: 500; white-space: nowrap; }
+.disciplina-edital > .nota { padding: 0 .85rem; }
+.topicos-edital { margin: .25rem 0 .85rem; padding: 0 1rem 0 2.4rem; display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; line-height: 1.45; }
+.topicos-edital li::marker { color: var(--suave); font-size: .8rem; }
+.dialogo-edital footer { justify-content: flex-end; border-top: 1px solid var(--borda); padding-top: 1rem; }
+
+/* Card do edital cadastrado (Materiais) */
+.edital-salvo {
+  display: flex; flex-direction: column; gap: .6rem; margin: .6rem 0 1rem;
+  border: 1px solid var(--primaria-borda); border-radius: var(--raio);
+  background: linear-gradient(180deg, var(--primaria-clara), var(--painel) 70%);
+  padding: .85rem; box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  transition: box-shadow var(--rapido), border-color var(--rapido);
+}
+.edital-salvo:hover { border-color: var(--primaria); box-shadow: 0 6px 18px rgba(37, 99, 235, .1); }
+.edital-salvo-corpo {
+  display: flex; gap: .75rem; align-items: flex-start; width: 100%; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  border-radius: var(--raio-p);
+}
+.edital-salvo-corpo:focus-visible { outline: 2px solid var(--primaria); outline-offset: 3px; }
+.edital-salvo-icone {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px;
+  border-radius: var(--raio-p); background: var(--primaria); color: #fff;
+}
+.edital-salvo-icone .ic { width: 20px; height: 20px; }
+.edital-salvo-texto { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.edital-salvo-texto strong { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.edital-salvo-texto small { color: var(--suave); font-size: .82rem; }
+.edital-salvo-numeros { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.edital-salvo-numeros span {
+  border: 1px solid var(--borda); border-radius: 999px; background: var(--painel);
+  padding: .1rem .55rem; font-size: .75rem; color: var(--suave); white-space: nowrap;
+}
+.edital-salvo-acoes { display: flex; justify-content: flex-end; gap: .4rem; border-top: 1px solid var(--borda); padding-top: .55rem; }
+.botao.excluir-edital:hover:not(:disabled) { color: var(--erro); background: var(--erro-claro); }
+@media (prefers-reduced-motion: reduce) { .edital-salvo { transition: none; } }
+
+
+/* Assunto com vários tópicos e escolha de tópicos do edital (Questões) */
+.campo-assunto { resize: vertical; min-height: 3.2rem; max-height: 18rem; line-height: 1.5; font: inherit; field-sizing: content; }
+.atalhos-quantidade { display: flex; gap: .3rem; margin-top: .45rem; }
+.atalhos-quantidade button {
+  min-width: 40px; min-height: 32px; border: 1px solid var(--borda); border-radius: 999px;
+  background: var(--painel); color: var(--suave); font: inherit; font-size: .8rem; cursor: pointer;
+  transition: border-color var(--rapido), color var(--rapido), background var(--rapido);
+}
+.atalhos-quantidade button:hover { border-color: var(--primaria-borda); color: var(--texto); }
+.atalhos-quantidade button.ativo { border-color: var(--primaria); background: var(--primaria-clara); color: var(--primaria); font-weight: 600; }
+.atalhos-quantidade button:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.opcao-topico {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .45rem .85rem; cursor: pointer;
+  font-size: .9rem; line-height: 1.45; border-top: 1px solid var(--borda);
+}
+.opcao-topico:hover { background: var(--suave-fundo); }
+.opcao-topico:has(input:checked) { background: var(--primaria-clara); }
+.opcao-topico input { width: 18px; height: 18px; margin-top: .1rem; flex: none; accent-color: var(--primaria); }
+.opcao-topico:focus-within { outline: 2px solid var(--primaria); outline-offset: -2px; }
+.opcao-todos { font-weight: 600; color: var(--primaria); }
+.marcados-disciplina { color: var(--primaria); font-weight: 600; }
+.rodape-topicos { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+@media (prefers-reduced-motion: reduce) { .atalhos-quantidade button { transition: none; } }
+
+/* Fontes da web (Materiais): páginas buscadas, separadas dos PDFs e agrupadas por assunto */
+.fontes-web-lista { margin-top: 1rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--suave-fundo); }
+.fontes-web-lista > summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .55rem .9rem; cursor: pointer; list-style: none; border-radius: var(--raio); }
+.fontes-web-lista > summary::-webkit-details-marker { display: none; }
+.fontes-web-lista > summary::after { content: ''; margin-left: auto; width: .5rem; height: .5rem; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(45deg); transition: transform var(--rapido); }
+.fontes-web-lista[open] > summary::after { transform: rotate(-135deg); }
+.fontes-web-lista > summary:hover { background: color-mix(in srgb, var(--primaria) 5%, transparent); }
+.fontes-web-lista > summary:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.fontes-web-lista > summary .ic { width: 18px; height: 18px; color: var(--primaria); flex: none; }
+.fontes-web-titulo { font-weight: 700; }
+.fontes-web-resumo { color: var(--suave); font-size: .84rem; }
+.fontes-web-lista > .nota { padding: 0 .9rem; }
+.grupo-fontes-web { margin: .75rem .9rem .9rem; padding: .6rem .8rem; background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio-p); }
+.grupo-fontes-web h4 { margin: 0 0 .3rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; line-height: 1.4; color: var(--primaria); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.grupo-fontes-web ul { list-style: none; margin: 0; padding: 0; }
+.grupo-fontes-web li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .35rem 0; border-top: 1px solid var(--borda); }
+.grupo-fontes-web li:first-child { border-top: 0; }
+.pagina-web { display: flex; flex-direction: column; min-width: 0; font-size: .88rem; }
+.pagina-web a, .pagina-web > span { color: var(--texto); font-weight: 600; overflow-wrap: anywhere; text-decoration: none; }
+.pagina-web a:hover { color: var(--primaria); text-decoration: underline; text-underline-offset: 2px; }
+.pagina-web small { color: var(--suave); font-size: .78rem; }
+.item-fontes-web { margin-top: .4rem; padding-top: .45rem; border-top: 1px dashed var(--borda-forte); }
+.item-fontes-web .ic { width: 15px; height: 15px; vertical-align: -2px; color: var(--primaria); }
+.fonte-web { color: inherit; text-decoration: underline; text-decoration-color: var(--borda-forte); text-underline-offset: 2px; }
+.fonte-web:hover { color: var(--primaria); text-decoration-color: currentColor; }
+.fonte-site { color: var(--suave); }
+@media (prefers-reduced-motion: reduce) { .fontes-web-lista > summary::after { transition: none; } }
+

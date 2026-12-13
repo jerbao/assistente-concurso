@@ -8,7 +8,7 @@ import {
   type Resultado,
 } from '../../shared/api/cliente';
 import { chamar, erroDeRede, sinal } from '../../shared/api/requisicao';
-import type { Caderno, Correcao, ResumoCaderno } from '../../shared/api/tipos';
+import type { AvaliacaoQuestao, Caderno, Correcao, ReporteQuestao, ResumoCaderno } from '../../shared/api/tipos';
 import type { BaseConversa } from '../../shared/lib/conversas';
 import type { ConfiguracaoProva } from './prova';
 
@@ -20,7 +20,10 @@ export function useCadernos(usuario: string) {
     queryKey: chaveCadernos(usuario),
     queryFn: async () => {
       const r = await chamar(() =>
-        clienteApi.GET('/cadernos', { params: { header: cabecalhoUsuario() }, signal: sinal(undefined, TIMEOUT_CONSULTA_MS) }),
+        clienteApi.GET('/cadernos', {
+          params: { header: cabecalhoUsuario() },
+          signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+        }),
       );
       if (!r.ok) throw new Error(r.erro);
       return r.dados;
@@ -55,6 +58,28 @@ export function criarCaderno(
         params: { header: cabecalhoUsuario() },
         body: { ...configuracao, materiais: base.materiais, usarEdital: base.usarEdital },
         signal: sinal(cancelar, TIMEOUT_CHAT_MS),
+      }),
+    cancelar,
+  );
+}
+
+export interface Cobertura {
+  cobertos: string[];
+  semMaterial: string[];
+}
+
+/** Antes de gerar: quais tópicos o material marcado cobre (só busca, sem chamar o modelo). */
+export function conferirCobertura(
+  base: BaseConversa,
+  assunto: string,
+  cancelar: AbortSignal,
+): Promise<Resultado<Cobertura>> {
+  return chamar(
+    () =>
+      clienteApi.POST('/cadernos/cobertura', {
+        params: { header: cabecalhoUsuario() },
+        body: { assunto, materiais: base.materiais },
+        signal: sinal(cancelar, TIMEOUT_CONSULTA_MS),
       }),
     cancelar,
   );
@@ -103,4 +128,32 @@ export async function apagarCaderno(id: string): Promise<Resultado<null>> {
   } catch (erro) {
     return { ok: false, erro: erroDeRede(erro, false) };
   }
+}
+
+export function avaliarQuestao(
+  id: string,
+  questaoId: string,
+  avaliacao: AvaliacaoQuestao,
+): Promise<Resultado<{ avaliacao?: AvaliacaoQuestao }>> {
+  return chamar(() =>
+    clienteApi.PUT('/cadernos/{cadernoId}/questoes/{questaoId}/avaliacao', {
+      params: { header: cabecalhoUsuario(), path: { cadernoId: id, questaoId } },
+      body: { avaliacao },
+      signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+    }),
+  );
+}
+
+export function reportarQuestao(
+  id: string,
+  questaoId: string,
+  reporte: ReporteQuestao,
+): Promise<Resultado<{ status: string }>> {
+  return chamar(() =>
+    clienteApi.POST('/cadernos/{cadernoId}/questoes/{questaoId}/reporte', {
+      params: { header: cabecalhoUsuario(), path: { cadernoId: id, questaoId } },
+      body: reporte,
+      signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+    }),
+  );
 }

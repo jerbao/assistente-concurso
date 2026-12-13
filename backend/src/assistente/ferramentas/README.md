@@ -9,7 +9,7 @@ Expõe as ferramentas de estudo do sistema via **Model Context Protocol (MCP)** 
 ## Arquivos do módulo
 
 ### `mcp_servidor.py` — Servidor MCP próprio (`FastMCP`)
-Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (transporte `stdio`). Ele só cria o `FastMCP` e chama o `registrar(servidor)` de cada módulo em `grupos/` (`material.py`, `edital.py`, `progresso.py`). **Para adicionar ferramentas, crie um módulo novo em `grupos/` e inclua-o no laço de `mcp_servidor.py`**, sem editar os grupos existentes. Expõe 6 ferramentas:
+Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (transporte `stdio`). Ele só cria o `FastMCP` e chama o `registrar(servidor)` de cada módulo em `grupos/` (`material.py`, `edital.py`, `progresso.py`, `web.py`). **Para adicionar ferramentas, crie um módulo novo em `grupos/` e inclua-o no laço de `mcp_servidor.py`**, sem editar os grupos existentes. Expõe 7 ferramentas:
 
 | Ferramenta | Origem dos dados | O que faz |
 |---|---|---|
@@ -19,6 +19,7 @@ Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (
 | `consultarDesempenho` | `estudo.progresso` | Taxa de acerto acumulada por tópico. |
 | `revisoesDoDia` | `estudo.progresso` | Lista revisões pendentes até a data informada. |
 | `apagarProgresso` | `estudo.progresso` | Apaga respostas e revisões do usuário (**exige aprovação humana**). |
+| `pesquisarWeb` | `conhecimento.web` | Até 5 resultados de busca na web (título, link, trecho) envelopados como dado, com alerta de instrução escondida. Não abre os links. |
 
 ### `cliente.py` — Cliente MCP + isolamento de argumentos
 `carregarFerramentas(usuarioId, escopo=None) -> list[BaseTool]`:
@@ -33,4 +34,4 @@ Executado como subprocesso via `python -m assistente.ferramentas.mcp_servidor` (
 ## Pendências conhecidas neste módulo
 
 1. **Reaproveitamento de conexão MCP:** hoje `carregarFerramentas` sobe 2 subprocessos Python a cada `/chat` e `/aprovar`. Se a latência/memória incomodar em produção, vale manter o cliente vivo no ciclo de vida da API ou migrar para transporte HTTP.
-2. **Ferramentas previstas no plano ainda ausentes:** `salvar_plano`, `calcular_cronograma`, `registrar_questao` (gabarito oculto no servidor) e `pesquisar_web`.
+2. **Ferramentas previstas no plano ainda ausentes:** `salvar_plano`, `calcular_cronograma`, `registrar_questao` (gabarito oculto no servidor).

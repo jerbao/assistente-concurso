@@ -8,6 +8,13 @@ export interface BaseConversa {
   usarLeis?: boolean;
 }
 
+/** Nova base com os materiais acrescentados (sem repetir); sem base, começa uma só com eles. */
+export function comMateriais(base: BaseConversa | null, novos: { arquivo: string }[]): BaseConversa {
+  const atual = base ?? { materiais: [], usarEdital: false };
+  const materiais = [...new Set([...atual.materiais, ...novos.map((m) => m.arquivo)])];
+  return { ...atual, materiais };
+}
+
 export interface MensagemChat {
   papel: 'usuario' | 'assistente';
   texto: string;

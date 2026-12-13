@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/AppContext';
 import { useMateriais } from '../../shared/api/hooks';
+import { faltouMaterial } from '../../shared/api/materialWeb';
+import { BuscarNaWeb } from '../../shared/components/BuscarNaWeb';
 import { EtapaBase } from '../../shared/components/fluxo/EtapaBase';
 import { EtapaGerando, Passos } from '../../shared/components/fluxo/EtapaGerando';
 import { Alerta, Botao } from '../../shared/components/UI';
-import type { BaseConversa } from '../../shared/lib/conversas';
+import { comMateriais, type BaseConversa } from '../../shared/lib/conversas';
 import { baseDoPedido, lerPedidoDoPlano } from '../../shared/lib/pedidoDoPlano';
 import { gerarResumo } from './api';
 import { ESTILOS, guardarResumo, type EstiloResumo } from './resumos';
@@ -34,13 +36,13 @@ export function NovoResumo() {
 
   useEffect(() => () => cancelarRef.current?.abort(), []);
 
-  async function gerar() {
-    if (cancelarRef.current || !base || !assunto.trim()) return;
+  async function gerar(baseUsada: BaseConversa | null = base) {
+    if (cancelarRef.current || !baseUsada || !assunto.trim()) return;
     setErro('');
     setEtapa('gerando');
     const controle = new AbortController();
     cancelarRef.current = controle;
-    const resultado = await gerarResumo(base, { assunto: assunto.trim(), estilo }, controle.signal);
+    const resultado = await gerarResumo(baseUsada, { assunto: assunto.trim(), estilo }, controle.signal);
     if (controle.signal.aborted) return;
     cancelarRef.current = null;
     if (!resultado.ok) {
@@ -90,6 +92,16 @@ export function NovoResumo() {
             Novo resumo
           </h2>
           {erro && <Alerta tipo="erro">{erro}</Alerta>}
+          {erro && faltouMaterial(erro) && assunto.trim() && (
+            <BuscarNaWeb
+              assuntoFixo={assunto.trim()}
+              aoAdicionar={(novos) => {
+                const novaBase = comMateriais(base, novos);
+                setBase(novaBase);
+                void gerar(novaBase);
+              }}
+            />
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

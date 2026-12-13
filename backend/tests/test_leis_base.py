@@ -28,8 +28,10 @@ def test_leis_opcionais_com_pdfs_reais(tmp_path, monkeypatch):
     monkeypatch.setattr(material, "lerPaginasPdf", lambda _: ["Notas de matemática."])
     material.indexarPdf("ana", tmp_path / "aula.pdf")
     material.indexarPdf("bia", tmp_path / "segredo.pdf")
-    assert {t["arquivo"] for t in material.buscarTrechos("ana", pergunta, arquivos=["aula.pdf"])} == {"aula.pdf"}
-    mistos = material.buscarTrechos("ana", pergunta, arquivos=["aula.pdf"], usarLeis=True)
+    assert {
+        t["arquivo"] for t in material.buscarTrechos("ana", pergunta, arquivos=["aula.pdf"], distanciaMaxima=None)
+    } == {"aula.pdf"}
+    mistos = material.buscarTrechos("ana", pergunta, arquivos=["aula.pdf"], usarLeis=True, distanciaMaxima=None)
     assert mistos[0]["arquivo"] == "constituicao.pdf"
     assert all(t["arquivo"] != "segredo.pdf" for t in mistos)
 

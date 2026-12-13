@@ -24,6 +24,16 @@ class PedidoCriarCaderno(cadernos.ConfiguracaoCaderno):
     materiais: list[str] | None = Field(default=None, max_length=200)
 
 
+class PedidoCobertura(BaseModel):
+    assunto: str = Field(min_length=1, max_length=cadernos.TAMANHO_MAXIMO_ASSUNTO)
+    materiais: list[str] | None = Field(default=None, max_length=200)
+
+
+class Cobertura(BaseModel):
+    cobertos: list[str] = Field(description="Tópicos com trechos relacionados no material escolhido")
+    semMaterial: list[str] = Field(description="Tópicos que o material não cobre: ficariam fora da prova")
+
+
 class PedidoMaisQuestoes(BaseModel):
     quantidade: int = Field(ge=1, le=questoes.QUANTIDADE_MAXIMA)
 
@@ -32,15 +42,24 @@ class PedidoResposta(BaseModel):
     alternativa: int = Field(ge=0, le=10)
 
 
+class PedidoAvaliacao(BaseModel):
+    avaliacao: cadernos.Avaliacao | None = None
+
+
+class RespostaReporte(BaseModel):
+    status: str
+
+
 class PedidoRenomear(BaseModel):
     nome: str = Field(min_length=1, max_length=120)
 
 
-def configuracaoLimpa(pedido: PedidoCriarCaderno) -> cadernos.ConfiguracaoCaderno:
+def configuracaoLimpa(pedido: cadernos.ConfiguracaoCaderno) -> cadernos.ConfiguracaoCaderno:
     # Mesmo cuidado do PedidoEscopo: só o nome do arquivo, nunca um caminho.
     materiais = None if pedido.materiais is None else [PurePath(nome).name for nome in pedido.materiais]
     return cadernos.ConfiguracaoCaderno(
-        assunto=" ".join(pedido.assunto.split()),
+        # Espaços repetidos saem, mas a quebra de linha separa os tópicos.
+        assunto="\n".join(" ".join(linha.split()) for linha in pedido.assunto.splitlines() if linha.strip()),
         dificuldade=pedido.dificuldade,
         tipo=pedido.tipo,
         materiais=materiais,
@@ -73,6 +92,18 @@ def abrirOu404(usuarioId: str, cadernoId: str) -> cadernos.Caderno:
 @roteador.get("", response_model=list[cadernos.ResumoCaderno])
 async def listarCadernos(usuarioId: UsuarioId) -> list[cadernos.ResumoCaderno]:
     return await asyncio.to_thread(cadernos.listarCadernos, usuarioId)
+
+
+@roteador.post("/cobertura", response_model=Cobertura)
+async def conferirCobertura(pedido: PedidoCobertura, usuarioId: UsuarioId) -> Cobertura:
+    """Antes de gerar: quais tópicos do assunto o material escolhido cobre. Só embeddings, sem chamar o modelo."""
+    limpa = configuracaoLimpa(cadernos.ConfiguracaoCaderno(assunto=pedido.assunto, materiais=pedido.materiais))
+    try:
+        busca = await asyncio.to_thread(questoes.buscarPorTopicos, usuarioId, limpa.assunto, 1, limpa.materiais)
+    except Exception as erro:
+        logger.exception("Falha ao conferir a cobertura do material")
+        raise HTTPException(status_code=503, detail="Não consegui consultar seu material agora.") from erro
+    return Cobertura(cobertos=busca.cobertos, semMaterial=busca.semMaterial)
 
 
 @roteador.post("", response_model=cadernos.Caderno)
@@ -112,7 +143,7 @@ async def gerarMaisQuestoes(cadernoId: IdHex, pedido: PedidoMaisQuestoes, usuari
 async def responderQuestao(
     cadernoId: IdHex, questaoId: IdHex, pedido: PedidoResposta, usuarioId: UsuarioId
 ) -> cadernos.Correcao:
-    """Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno)."""
+    """Corrige no servidor, trava a questão e registra no desempenho (tópico da questão ou do caderno)."""
     caderno = await asyncio.to_thread(abrirOu404, usuarioId, cadernoId)
     try:
         correcao = await asyncio.to_thread(cadernos.responder, usuarioId, cadernoId, questaoId, pedido.alternativa)
@@ -120,14 +151,37 @@ async def responderQuestao(
         raise HTTPException(status_code=404, detail="Questão não encontrada.") from erro
     except cadernos.ErroCaderno as erro:
         raise HTTPException(status_code=409, detail=str(erro)) from erro
+    questao = next((q for q in caderno.questoes if q.id == questaoId), None)
+    topico = (questao.topico if questao else None) or questoes.resumoAssunto(caderno.configuracao.assunto)
     # A questão já está travada; se o registro no desempenho falhar, a correção ainda volta para o aluno.
     try:
-        await asyncio.to_thread(
-            progresso.registrarResposta, usuarioId, caderno.configuracao.assunto, correcao.acertou, date.today()
-        )
+        await asyncio.to_thread(progresso.registrarResposta, usuarioId, topico, correcao.acertou, date.today())
     except Exception:
         logger.exception("Falha ao registrar resposta do caderno %s no desempenho", cadernoId)
     return correcao
+
+
+@roteador.put("/{cadernoId}/questoes/{questaoId}/avaliacao", response_model=PedidoAvaliacao)
+async def avaliarQuestao(
+    cadernoId: IdHex, questaoId: IdHex, pedido: PedidoAvaliacao, usuarioId: UsuarioId
+) -> PedidoAvaliacao:
+    """Gostei / não gostei da questão; `null` desfaz."""
+    if not await asyncio.to_thread(cadernos.avaliar, usuarioId, cadernoId, questaoId, pedido.avaliacao):
+        raise HTTPException(status_code=404, detail="Questão não encontrada.")
+    return pedido
+
+
+@roteador.post("/{cadernoId}/questoes/{questaoId}/reporte", response_model=RespostaReporte)
+async def reportarQuestao(
+    cadernoId: IdHex, questaoId: IdHex, pedido: cadernos.Reporte, usuarioId: UsuarioId
+) -> RespostaReporte:
+    try:
+        await asyncio.to_thread(cadernos.reportar, usuarioId, cadernoId, questaoId, pedido)
+    except LookupError as erro:
+        raise HTTPException(status_code=404, detail="Questão não encontrada.") from erro
+    except cadernos.ErroCaderno as erro:
+        raise HTTPException(status_code=409, detail=str(erro)) from erro
+    return RespostaReporte(status="reportado")
 
 
 @roteador.patch("/{cadernoId}", response_model=cadernos.ResumoCaderno)

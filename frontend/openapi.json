@@ -58,6 +58,63 @@
         }
       }
     },
+    "/edital/buscar": {
+      "post": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Buscaredital",
+        "description": "Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url.",
+        "operationId": "buscarEdital_edital_buscar_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoBusca"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkEncontrado"
+                  },
+                  "title": "Response Buscaredital Edital Buscar Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/edital": {
       "get": {
         "tags": [
@@ -83,6 +140,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Edital"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "edital"
+        ],
+        "summary": "Removeredital",
+        "description": "Apaga o edital confirmado e o PDF lido ainda sem confirmar; o material de estudo continua.",
+        "operationId": "removerEdital_edital_delete",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaRemocaoEdital"
                 }
               }
             }
@@ -353,6 +451,59 @@
         }
       }
     },
+    "/cadernos/cobertura": {
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Conferircobertura",
+        "description": "Antes de gerar: quais tópicos do assunto o material escolhido cobre. Só embeddings, sem chamar o modelo.",
+        "operationId": "conferirCobertura_cadernos_cobertura_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCobertura"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cobertura"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cadernos/{cadernoId}": {
       "get": {
         "tags": [
@@ -576,7 +727,7 @@
           "cadernos"
         ],
         "summary": "Responderquestao",
-        "description": "Corrige no servidor, trava a questão e registra no desempenho (tópico = assunto do caderno).",
+        "description": "Corrige no servidor, trava a questão e registra no desempenho (tópico da questão ou do caderno).",
         "operationId": "responderQuestao_cadernos__cadernoId__questoes__questaoId__resposta_post",
         "parameters": [
           {
@@ -626,6 +777,151 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Correcao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}/questoes/{questaoId}/avaliacao": {
+      "put": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Avaliarquestao",
+        "description": "Gostei / não gostei da questão; `null` desfaz.",
+        "operationId": "avaliarQuestao_cadernos__cadernoId__questoes__questaoId__avaliacao_put",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "questaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Questaoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoAvaliacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoAvaliacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cadernos/{cadernoId}/questoes/{questaoId}/reporte": {
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Reportarquestao",
+        "operationId": "reportarQuestao_cadernos__cadernoId__questoes__questaoId__reporte_post",
+        "parameters": [
+          {
+            "name": "cadernoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Cadernoid"
+            }
+          },
+          {
+            "name": "questaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Questaoid"
+            }
+          },
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reporte"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaReporte"
                 }
               }
             }
@@ -1340,6 +1636,56 @@
         }
       }
     },
+    "/material/web": {
+      "post": {
+        "summary": "Adicionarmaterialdaweb",
+        "description": "Ação do aluno: busca o assunto na web, lê até 3 páginas e as indexa como material dele.",
+        "operationId": "adicionarMaterialDaWeb_material_web_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoMaterialWeb"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaMaterialWeb"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/chat": {
       "post": {
         "summary": "Chat",
@@ -1794,11 +2140,37 @@
         ],
         "title": "Caderno"
       },
+      "Cobertura": {
+        "properties": {
+          "cobertos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cobertos",
+            "description": "Tópicos com trechos relacionados no material escolhido"
+          },
+          "semMaterial": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Semmaterial",
+            "description": "Tópicos que o material não cobre: ficariam fora da prova"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cobertos",
+          "semMaterial"
+        ],
+        "title": "Cobertura"
+      },
       "ConfiguracaoCaderno": {
         "properties": {
           "assunto": {
             "type": "string",
-            "maxLength": 300,
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Assunto"
           },
@@ -2147,6 +2519,42 @@
           "trechos": {
             "type": "integer",
             "title": "Trechos"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Link de origem, só para material vindo da web"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo",
+            "description": "Título da página, só para material vindo da web"
+          },
+          "assunto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assunto",
+            "description": "Assunto buscado que trouxe a página"
           }
         },
         "type": "object",
@@ -2155,6 +2563,24 @@
           "trechos"
         ],
         "title": "ItemMaterial"
+      },
+      "LinkEncontrado": {
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titulo",
+          "url"
+        ],
+        "title": "LinkEncontrado"
       },
       "Modulo": {
         "properties": {
@@ -2229,6 +2655,27 @@
         ],
         "title": "PedidoAprovacao"
       },
+      "PedidoAvaliacao": {
+        "properties": {
+          "avaliacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gostei",
+                  "naoGostei"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao"
+          }
+        },
+        "type": "object",
+        "title": "PedidoAvaliacao"
+      },
       "PedidoBloco": {
         "properties": {
           "feito": {
@@ -2257,6 +2704,21 @@
           "feito"
         ],
         "title": "PedidoBloco"
+      },
+      "PedidoBusca": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Descricao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao"
+        ],
+        "title": "PedidoBusca"
       },
       "PedidoChat": {
         "properties": {
@@ -2305,11 +2767,41 @@
         ],
         "title": "PedidoChat"
       },
+      "PedidoCobertura": {
+        "properties": {
+          "assunto": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Assunto"
+          },
+          "materiais": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Materiais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assunto"
+        ],
+        "title": "PedidoCobertura"
+      },
       "PedidoCriarCaderno": {
         "properties": {
           "assunto": {
             "type": "string",
-            "maxLength": 300,
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Assunto"
           },
@@ -2360,7 +2852,7 @@
           },
           "quantidade": {
             "type": "integer",
-            "maximum": 10.0,
+            "maximum": 30.0,
             "minimum": 1.0,
             "title": "Quantidade"
           }
@@ -2417,7 +2909,7 @@
         "properties": {
           "quantidade": {
             "type": "integer",
-            "maximum": 10.0,
+            "maximum": 30.0,
             "minimum": 1.0,
             "title": "Quantidade"
           }
@@ -2479,6 +2971,21 @@
           "disciplinas"
         ],
         "title": "PedidoManual"
+      },
+      "PedidoMaterialWeb": {
+        "properties": {
+          "assunto": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Assunto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assunto"
+        ],
+        "title": "PedidoMaterialWeb"
       },
       "PedidoPlano": {
         "properties": {
@@ -2951,6 +3458,17 @@
             "type": "array",
             "title": "Fontes"
           },
+          "topico": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topico"
+          },
           "resposta": {
             "anyOf": [
               {
@@ -2983,6 +3501,26 @@
               }
             ],
             "title": "Respondidaem"
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gostei",
+                  "naoGostei"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avaliacao"
+          },
+          "reportada": {
+            "type": "boolean",
+            "title": "Reportada",
+            "default": false
           }
         },
         "type": "object",
@@ -2996,6 +3534,32 @@
           "fontes"
         ],
         "title": "QuestaoCaderno"
+      },
+      "Reporte": {
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "enum": [
+              "gabaritoErrado",
+              "enunciadoConfuso",
+              "foraDoTopico",
+              "fonteNaoConfere",
+              "outro"
+            ],
+            "title": "Motivo"
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Comentario",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "motivo"
+        ],
+        "title": "Reporte"
       },
       "RespostaChat": {
         "properties": {
@@ -3082,6 +3646,35 @@
         ],
         "title": "RespostaHealth"
       },
+      "RespostaMaterialWeb": {
+        "properties": {
+          "materiais": {
+            "items": {
+              "$ref": "#/components/schemas/ItemMaterial"
+            },
+            "type": "array",
+            "title": "Materiais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "materiais"
+        ],
+        "title": "RespostaMaterialWeb"
+      },
+      "RespostaRemocaoEdital": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "RespostaRemocaoEdital"
+      },
       "RespostaRemocaoMaterial": {
         "properties": {
           "arquivo": {
@@ -3099,6 +3692,19 @@
           "trechosRemovidos"
         ],
         "title": "RespostaRemocaoMaterial"
+      },
+      "RespostaReporte": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "RespostaReporte"
       },
       "RespostaUploadEdital": {
         "properties": {

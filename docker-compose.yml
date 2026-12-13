@@ -7,6 +7,7 @@ services:
     env_file: .env
     environment:
       ROOT_PATH: /api
+      BUSCA_WEB: ${BUSCA_WEB:-ddgs} # ddgs (sem chave) ou tavily (TAVILY_API_KEY no .env)
     volumes:
       - dados:/data # SQLite e Chroma
     healthcheck:

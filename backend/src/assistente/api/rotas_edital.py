@@ -2,11 +2,13 @@ import asyncio
 import tempfile
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from assistente.api.schemas import RespostaConfirmacaoEdital, RespostaUploadEdital, UsuarioId
+from assistente.conhecimento import web
 from assistente.conhecimento.edital import download, extracao, leitura, manual, repositorio
 from assistente.conhecimento.edital.modelos import Edital, ErroExtracao, Nome, NomeCargo, ResultadoExtracao
 
@@ -15,6 +17,17 @@ roteador = APIRouter(prefix="/edital", tags=["edital"])
 
 class PedidoExtracao(BaseModel):
     cargo: NomeCargo
+
+
+class PedidoBusca(BaseModel):
+    descricao: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=web.TAMANHO_MAXIMO_CONSULTA)
+    ]
+
+
+class LinkEncontrado(BaseModel):
+    titulo: str
+    url: str
 
 
 class PedidoUrl(BaseModel):
@@ -63,12 +76,37 @@ async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> Respos
             caminho.unlink()
 
 
+@roteador.post("/buscar", response_model=list[LinkEncontrado])
+async def buscarEdital(pedido: PedidoBusca, usuarioId: UsuarioId) -> list[LinkEncontrado]:
+    """Procura o edital na web e devolve só título e link; o PDF só é baixado se o usuário enviar o link em /edital/url."""
+    consulta = pedido.descricao if "edital" in pedido.descricao.lower() else f"{pedido.descricao} edital"
+    try:
+        resultados = await asyncio.to_thread(web.pesquisar, consulta)
+    except web.ErroBuscaWeb as erro:
+        raise HTTPException(status_code=503, detail=str(erro)) from erro
+    return [LinkEncontrado(titulo=r["titulo"], url=r["url"]) for r in resultados]
+
+
 @roteador.get("", response_model=Edital)
 async def consultarEdital(usuarioId: UsuarioId) -> Edital:
     edital = await asyncio.to_thread(repositorio.carregarEdital, usuarioId)
     if edital is None:
         raise HTTPException(status_code=404, detail="Nenhum edital cadastrado.")
     return edital
+
+
+class RespostaRemocaoEdital(BaseModel):
+    status: str
+
+
+@roteador.delete("", response_model=RespostaRemocaoEdital)
+async def removerEdital(usuarioId: UsuarioId) -> RespostaRemocaoEdital:
+    """Apaga o edital confirmado e o PDF lido ainda sem confirmar; o material de estudo continua."""
+    removido = await asyncio.to_thread(repositorio.apagarEdital, usuarioId)
+    await asyncio.to_thread(repositorio.apagarRascunho, usuarioId)
+    if not removido:
+        raise HTTPException(status_code=404, detail="Nenhum edital cadastrado.")
+    return RespostaRemocaoEdital(status="removido")
 
 
 @roteador.post("/extrair", response_model=ResultadoExtracao)
