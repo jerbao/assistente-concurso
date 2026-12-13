@@ -16,9 +16,11 @@ from assistente.agentes.base import (
     concluirAprovacao,
     extrairAprovacaoPendente,
     extrairCartoes,
+    extrairLinks,
     extrairTexto,
     extrairTrechos,
     limitarChamada,
+    montarFontes,
     obterMemoria,
     textoAprovacao,
     threadIdUsuario,
@@ -289,7 +291,7 @@ def construirGrafo(
     return grafo.compile(checkpointer=checkpointer)
 
 
-async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta:
+async def montarResposta(grafo, configuracao: dict, resultado: dict, usuarioId: str = "") -> Resposta:
     interrupcoes = resultado.get("__interrupt__")
     if not interrupcoes:
         estado = await grafo.aget_state(configuracao)
@@ -319,6 +321,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
         aprovacaoPendente=None,
         bloqueio=None,
         cartoes=extrairCartoes(mensagensTurno),
+        fontes=montarFontes(textoFinal, trechos, extrairLinks(mensagensTurno), usuarioId),
     )
 
 
@@ -355,7 +358,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
         },
         config=configuracao,
     )
-    return await montarResposta(grafo, configuracao, resultado)
+    return await montarResposta(grafo, configuracao, resultado, usuarioId)
 
 
 async def aprovar(
@@ -381,4 +384,4 @@ async def aprovar(
             bloqueio=None,
         )
     resultado = await grafo.ainvoke(Command(resume=valorRetomada(aprovado, argumentos)), config=configuracao)
-    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado))
+    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado, usuarioId))

@@ -2,11 +2,14 @@ import asyncio
 import json
 import re
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
+from assistente.conhecimento import material
 from assistente.conhecimento.material import Trecho
 from assistente.infra import memoria
+from assistente.seguranca import saida
 
 
 @dataclass
@@ -18,6 +21,8 @@ class Resposta:
     bloqueio: str | None = None
     # Atalhos para o que a conversa criou (hoje: cadernos), mostrados como cards no chat.
     cartoes: list[dict] = field(default_factory=list)
+    # De onde veio a informação: {origem, arquivo, pagina, artigo, url}. Só o que o texto cita.
+    fontes: list[dict] = field(default_factory=list)
 
 
 _MEMORIA_CACHE = None
@@ -210,3 +215,75 @@ def comGabaritoRegistrado(texto: str, mensagens: list[BaseMessage]) -> tuple[str
             fonte = argumentos.get("fonte", "")
             return f"{texto}\n\nGabarito declarado: {alternativas[gabarito]}\nFonte: {fonte}", True
     return texto, False
+
+
+PADRAO_ARTIGO = re.compile(r"^\s*Art\.?\s*(\d+(?:\s?[º°o])?(?:-[A-Z])?)", re.MULTILINE)
+PADRAO_LINK = re.compile(r"https?://[^\s\[\]()<>\"'`]+")
+PADRAO_LINK_WEB = re.compile(r"\[web:\s*(https?://[^\s\]]+)\]")
+FERRAMENTA_WEB = "pesquisarWeb"
+PONTUACAO_FINAL = ".,;:!?*_"
+
+
+def linksDaBusca(texto: str) -> list[str]:
+    """Links que a busca na web devolveu; só eles podem virar fonte."""
+    return list(dict.fromkeys(PADRAO_LINK_WEB.findall(texto)))
+
+
+def extrairLinks(mensagens: list[BaseMessage]) -> list[str]:
+    links: list[str] = []
+    for mensagem in mensagens:
+        if isinstance(mensagem, ToolMessage) and mensagem.name == FERRAMENTA_WEB:
+            links += linksDaBusca(extrairTexto(mensagem.content))
+    return list(dict.fromkeys(links))
+
+
+def fonte(origem: str, arquivo: str | None = None, pagina: int | None = None, artigo=None, url=None) -> dict:
+    return {"origem": origem, "arquivo": arquivo, "pagina": pagina, "artigo": artigo, "url": url}
+
+
+def citacoesNoTexto(texto: str, trechos: list[Trecho]) -> dict[tuple[str, int], list[Trecho]]:
+    """(arquivo, página) citados no texto e sustentados por algum trecho, na ordem em que aparecem."""
+    if not trechos:
+        return {}
+    porNome: dict[str, str] = {}
+    for trecho in trechos:
+        nome = str(trecho["arquivo"]).strip()
+        porNome[nome.lower()] = nome
+        porNome.setdefault(Path(nome).name.lower(), nome)
+    nomes = "|".join(map(re.escape, sorted(porNome, key=len, reverse=True)))
+    citadas: dict[tuple[str, int], list[Trecho]] = {}
+    for citacao in re.finditer(saida.FORMATO_CITACAO.format(nomes=nomes), texto, re.IGNORECASE):
+        arquivo = porNome[citacao.group(3).lower()]
+        pagina = int(citacao.group(4))
+        sustentam = [t for t in trechos if str(t["arquivo"]).strip() == arquivo and int(t["pagina"]) == pagina]
+        if sustentam:
+            citadas[(arquivo, pagina)] = sustentam
+    return citadas
+
+
+def artigoDosTrechos(trechos: list[Trecho]) -> str | None:
+    """Artigo só quando os trechos da página apontam um único: com dois, não se sabe qual foi usado."""
+    artigos = set()
+    for trecho in trechos:
+        encontrado = PADRAO_ARTIGO.search(trecho["texto"])
+        if encontrado:
+            artigos.add(encontrado.group(1).replace(" ", ""))
+    return artigos.pop() if len(artigos) == 1 else None
+
+
+def montarFontes(texto: str, trechos: list[Trecho], links: list[str], usuarioId: str) -> list[dict]:
+    """Fontes que a resposta cita, com a origem de cada uma; `semFonte` quando não cita nenhuma."""
+    citadas = citacoesNoTexto(texto, trechos)
+    origens = material.origensDosArquivos(usuarioId, sorted({arquivo for arquivo, _ in citadas}))
+    fontes = []
+    for (arquivo, pagina), sustentam in citadas.items():
+        origem, url = origens.get(arquivo, ("material", None))
+        fontes.append(fonte(origem, arquivo, pagina, artigoDosTrechos(sustentam), url))
+    conhecidos = {link.rstrip(PONTUACAO_FINAL) for link in links}
+    urlsListadas = {f["url"] for f in fontes}
+    for link in PADRAO_LINK.findall(texto):
+        link = link.rstrip(PONTUACAO_FINAL)
+        if link in conhecidos and link not in urlsListadas:
+            urlsListadas.add(link)
+            fontes.append(fonte("web", url=link))
+    return fontes or [fonte("semFonte")]

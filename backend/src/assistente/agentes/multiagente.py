@@ -15,11 +15,13 @@ from assistente.agentes.base import (
     concluirAprovacao,
     extrairAprovacaoPendente,
     extrairCartoes,
+    extrairLinks,
     extrairTexto,
     extrairTrechos,
     limitarChamada,
     mesclarTrechos,
     mesclarUnicos,
+    montarFontes,
     obterMemoria,
     textoAprovacao,
     threadIdUsuario,
@@ -109,6 +111,7 @@ class EstadoSupervisor(TypedDict):
     ferramentas: Annotated[list[str], mesclarUnicos]
     trechos: Annotated[list[Trecho], mesclarTrechos]
     cartoes: Annotated[list[dict], mesclarUnicos]
+    links: Annotated[list[str], mesclarUnicos]
 
 
 class EstadoEspecialista(TypedDict):
@@ -377,6 +380,7 @@ def construirGrafoSupervisor(
                 "agentes": [nome],
                 "ferramentas": ferramentasUsadas,
                 "trechos": trechos,
+                "links": extrairLinks(resultado["mensagens"]),
                 "cartoes": extrairCartoes(resultado["mensagens"]),
             }
         )
@@ -467,7 +471,7 @@ def construirGrafoSupervisor(
     return grafo.compile(checkpointer=checkpointer)
 
 
-async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta:
+async def montarResposta(grafo, configuracao: dict, resultado: dict, usuarioId: str = "") -> Resposta:
     interrupcoes = resultado.get("__interrupt__")
     if not interrupcoes:
         estado = await grafo.aget_state(configuracao, subgraphs=True)
@@ -498,6 +502,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
         aprovacaoPendente=None,
         bloqueio=None,
         cartoes=resultado.get("cartoes") or [],
+        fontes=montarFontes(textoFinal, resultado.get("trechos") or [], resultado.get("links") or [], usuarioId),
     )
 
 
@@ -528,10 +533,11 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
             "ferramentas": None,
             "trechos": None,
             "cartoes": None,
+            "links": None,
         },
         config=configuracao,
     )
-    return await montarResposta(grafo, configuracao, resultado)
+    return await montarResposta(grafo, configuracao, resultado, usuarioId)
 
 
 async def aprovar(
@@ -557,4 +563,4 @@ async def aprovar(
             bloqueio=None,
         )
     resultado = await grafo.ainvoke(Command(resume=valorRetomada(aprovado, argumentos)), config=configuracao)
-    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado))
+    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado, usuarioId))
