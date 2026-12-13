@@ -13,7 +13,7 @@ from langgraph.types import Command
 from pydantic import BaseModel
 
 from assistente.agentes import revisor
-from assistente.agentes.agente import PADRAO_OCULTAR_GABARITO, ehQuestao
+from assistente.agentes.agente import PADRAO_OCULTAR_GABARITO
 from assistente.agentes.base import (
     Resposta,
     cartaoDoResultado,
@@ -199,6 +199,10 @@ PADRAO_FONTE = re.compile(r"([^\s,;:\[\]()]+\.pdf)\s*,\s*p\.?\s*(\d+)", re.IGNOR
 LETRAS = "ABCDEFGHIJ"
 
 
+def temAlternativas(texto: str) -> bool:
+    return all(re.search(rf"(?:^|\s|\*){letra}\)", texto) for letra in ("A", "B", "C"))
+
+
 def textoSemGabarito(questao: QuestaoEstruturada) -> str:
     alternativas = "\n".join(f"{LETRAS[i]}) {texto}" for i, texto in enumerate(questao.alternativas))
     return (
@@ -310,9 +314,9 @@ def construirGrafo(
         pendente = estado.get("questaoPendente") or {}
         if pendente and PADRAO_LETRA.match(textoUsuario):
             tipo = "correcao"
-        # A questão guardada só espera a resposta do turno seguinte: mudar de assunto ou trazer outra questão
-        # (com alternativas próprias) a descarta, e a correção segue pelo caminho de registrarResposta.
-        if pendente and (tipo != "correcao" or ehQuestao(textoUsuario)):
+        # Dúvida (ex.: pedir dica) mantém a questão guardada; outra questão ou caderno a descartam, e uma
+        # questão com alternativas próprias vai pelo caminho de registrarResposta.
+        if pendente and (tipo in ("questao", "caderno") or temAlternativas(textoUsuario)):
             pendente = {}
         return {"tipo": tipo, "topico": resultado.topico.strip(), "questaoPendente": pendente}
 
