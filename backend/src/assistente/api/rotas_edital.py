@@ -47,8 +47,16 @@ def erroParaHttp(erro: Exception) -> HTTPException:
     return HTTPException(status_code=422, detail=str(erro))
 
 
-async def resumirEdital(usuarioId: str, paginas: list[str]) -> RespostaUploadEdital:
+def _lerPdf(conteudo: bytes) -> list[str]:
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as temporario:
+        temporario.write(conteudo)
+        temporario.flush()
+        return leitura.lerPaginas(Path(temporario.name))
+
+
+async def resumirEdital(usuarioId: str, conteudo: bytes) -> RespostaUploadEdital:
     try:
+        paginas = await asyncio.to_thread(_lerPdf, conteudo)
         resumo = await extracao.extrairResumo(paginas)
     except ErroExtracao as erro:
         raise erroParaHttp(erro) from erro
@@ -56,15 +64,11 @@ async def resumirEdital(usuarioId: str, paginas: list[str]) -> RespostaUploadEdi
     return RespostaUploadEdital(tipo="edital", resumo=resumo)
 
 
-async def processarEnvioEdital(usuarioId: str, caminho: Path) -> tarefas.RespostaTarefa:
-    """Lê o PDF agora e deixa o modelo achar os cargos em segundo plano. Nada é salvo como edital."""
+async def processarEnvioEdital(usuarioId: str, conteudo: bytes) -> tarefas.RespostaTarefa:
+    """Responde na hora; ler o PDF e achar os cargos fica na tarefa. Nada é salvo como edital."""
     tarefas.exigirLivre(usuarioId)
     await asyncio.to_thread(repositorio.apagarRascunho, usuarioId)
-    try:
-        paginas = await asyncio.to_thread(leitura.lerPaginas, caminho)
-    except ErroExtracao as erro:
-        raise erroParaHttp(erro) from erro
-    return tarefas.iniciar(usuarioId, resumirEdital(usuarioId, paginas))
+    return tarefas.iniciar(usuarioId, resumirEdital(usuarioId, conteudo))
 
 
 @roteador.post("/url", response_model=tarefas.RespostaTarefa, status_code=202)
@@ -75,15 +79,7 @@ async def enviarEditalPorLink(pedido: PedidoUrl, usuarioId: UsuarioId) -> tarefa
         conteudo = await download.baixarPdf(pedido.url)
     except download.ErroDownload as erro:
         raise HTTPException(status_code=erro.status, detail=str(erro)) from erro
-    caminho = None
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temporario:
-            temporario.write(conteudo)
-            caminho = Path(temporario.name)
-        return await processarEnvioEdital(usuarioId, caminho)
-    finally:
-        if caminho and caminho.exists():
-            caminho.unlink()
+    return await processarEnvioEdital(usuarioId, conteudo)
 
 
 @roteador.post("/buscar", response_model=list[LinkEncontrado])

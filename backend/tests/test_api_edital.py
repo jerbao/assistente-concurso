@@ -10,7 +10,7 @@ CABECALHO = {"X-Usuario": "ana"}
 
 
 def esperar(cliente, tarefa, usuario="ana"):
-    fim = time.monotonic() + 5
+    fim = time.monotonic() + 30  # a leitura do PDF de exemplo (~3 s) roda dentro da tarefa
     while time.monotonic() < fim:
         estado = cliente.get(f"/tarefas/{tarefa}", headers={"X-Usuario": usuario})
         assert estado.status_code == 200

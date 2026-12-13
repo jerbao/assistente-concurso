@@ -100,15 +100,15 @@ async def enviarMaterial(
         )
     if not conteudo.startswith(b"%PDF"):
         raise HTTPException(status_code=422, detail="O arquivo enviado precisa ser um PDF.")
+    if tipo == "edital":
+        resposta.status_code = 202
+        return await processarEnvioEdital(usuarioId, conteudo)
     sufixo = Path(arquivo.filename or "documento.pdf").suffix or ".pdf"
     caminhoTemporario = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=sufixo) as temporario:
             temporario.write(conteudo)
             caminhoTemporario = Path(temporario.name)
-        if tipo == "edital":
-            resposta.status_code = 202
-            return await processarEnvioEdital(usuarioId, caminhoTemporario)
         nomeOriginal = Path(arquivo.filename or "material.pdf").name
         trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario, nomeOriginal)
         return RespostaUploadMaterial(tipo="material", trechosIndexados=trechosIndexados)

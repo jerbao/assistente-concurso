@@ -63,6 +63,27 @@ describe('CartaoEdital: estado da fila', () => {
     expect(screen.getByRole('button', { name: 'Ler edital' })).toBeEnabled();
   });
 
+  it('Ler edital com PDF ilegível (tarefa em erro) avisa a mensagem e devolve o botão Ler edital habilitado', async () => {
+    const mensagem = 'Não consegui abrir o PDF. Confira se o arquivo não está corrompido.';
+    enviar.mockResolvedValue({ ok: true, dados: { tarefa: 't1' } });
+    const GET = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ status: 'fila' }))
+      .mockResolvedValueOnce(ok({ status: 'erro', erro: mensagem, codigo: 422 }));
+    vi.spyOn(cliente.clienteApi, 'GET').mockImplementation(GET as never);
+
+    const { container } = render(<CartaoEdital edital={null} aoSalvar={vi.fn()} />);
+    fireEvent.change(container.querySelector('#pdfEdital') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'edital.pdf', { type: 'application/pdf' })] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ler edital' }));
+
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith(mensagem, 'alerta'));
+    expect(await screen.findByRole('button', { name: 'Ler edital' })).toBeEnabled();
+    expect(screen.queryByText(/Banca:/)).not.toBeInTheDocument();
+    expect(avisar).toHaveBeenCalledTimes(1);
+  });
+
   async function comResumoCarregado(
     sequencia: Array<() => Promise<unknown>>,
     post: () => Promise<unknown> = async () => ok({ tarefa: 't2' }),
