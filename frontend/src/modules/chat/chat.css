@@ -221,3 +221,14 @@
 .balao th, .balao td { padding: .45rem .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--borda); }
 .balao th { background: var(--suave-fundo); font-weight: 700; white-space: nowrap; }
 .balao tr:last-child td { border-bottom: 0; }
+
+/* De onde veio a resposta */
+.selos-origem { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; padding: 0; list-style: none; max-width: 100%; }
+.selo-origem {
+  display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; min-width: 0;
+  font-size: .75rem; color: var(--suave); background: var(--suave-fundo); border-radius: 999px; padding: .15rem .6rem;
+}
+.selo-origem strong { flex: none; color: var(--primaria); }
+.selo-origem span, .selo-origem a { overflow-wrap: anywhere; }
+.aviso-sem-fonte { display: flex; align-items: center; gap: .35rem; margin: .4rem 0 0; font-size: .78rem; color: var(--suave); }
+.aviso-sem-fonte .ic { width: 15px; height: 15px; flex: none; }

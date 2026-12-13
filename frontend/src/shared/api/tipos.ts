@@ -8,6 +8,7 @@ export type ItemMaterial = components['schemas']['ItemMaterial'];
 export type RespostaChat = components['schemas']['RespostaChat'];
 export type AprovacaoPendente = components['schemas']['AprovacaoPendente'];
 export type Cartao = components['schemas']['Cartao'];
+export type FonteResposta = components['schemas']['FonteResposta'];
 export type RespostaUploadEdital = components['schemas']['RespostaUploadEdital'];
 export type RespostaUploadMaterial = components['schemas']['RespostaUploadMaterial'];
 export type RespostaConfirmacaoEdital = components['schemas']['RespostaConfirmacaoEdital'];
