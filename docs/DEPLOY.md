@@ -22,17 +22,28 @@ flowchart LR
 | `Deployment/backend` + `Service/backend:8000` | FastAPI, 1 réplica, `strategy: Recreate` |
 | `PersistentVolumeClaim/dados` (5Gi) | SQLite e Chroma em `/data`; sobrevive a cada deploy |
 | `NetworkPolicy` | só o frontend fala com o backend; o backend sai só para a internet (sem rede local nem cluster) |
-| `Secret/assistente-concurso` | `OPENROUTER_API_KEY` e as outras chaves do `.env.example` |
+| `Secret/assistente-concurso` | as variáveis do environment `producao` do GitHub, seladas pelo CD |
 
 O backend roda uma réplica só porque SQLite e Chroma não aceitam dois processos escrevendo no mesmo
 arquivo. Sem o Secret o pod sobe e o `/api/health` responde; só as chamadas ao modelo falham.
 
-## Secrets do GitHub (environment `producao`)
+## Configuração (environment `producao` do GitHub)
 
-| Nome | Valor |
-|---|---|
-| `MANIFESTOS_REPO` | `dono/repositorio` dos manifestos |
-| `MANIFESTOS_DEPLOY_KEY` | chave SSH privada com escrita só nesse repositório |
+O environment é a única fonte da configuração do app. A cada deploy o CD lê os valores, sela com o
+certificado público do cluster (o `sealed-secrets/cert.pem` do repositório de manifestos) e grava o
+`SealedSecret` lá. O backend reinicia sozinho quando algum valor muda. Para aplicar uma mudança sem
+push, rode o CD à mão (Actions → CD → Run workflow).
+
+| Tipo | Nome | Obrigatório |
+|---|---|---|
+| Secret | `MANIFESTOS_REPO` (`dono/repositorio` dos manifestos) | sim |
+| Secret | `MANIFESTOS_DEPLOY_KEY` (chave SSH com escrita só nesse repositório) | sim |
+| Secret | `OPENROUTER_API_KEY` | sim |
+| Secret | `OPENAI_API_KEY`, `TAVILY_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | não |
+| Variable | `MODELO`, `MODELO_EMBEDDING`, `ARQUITETURA`, `BUSCA_WEB`, `MAX_TOKENS_SAIDA`, `LANGFUSE_BASE_URL` | não |
+
+Valor vazio fica de fora e o backend usa o padrão do código. A avaliação manual (`avaliacao.yml`)
+usa a mesma `OPENROUTER_API_KEY`.
 
 Defina um **limite de gasto** na conta do OpenRouter: o app é público e sem login.
 
