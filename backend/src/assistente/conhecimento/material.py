@@ -107,6 +107,23 @@ def listarArquivos(usuarioId: str, usarLeis: bool = False) -> list[dict]:
     return itens
 
 
+def origensDosArquivos(usuarioId: str, arquivos: list[str]) -> dict[str, tuple[str, str | None]]:
+    """(origem, url) de cada arquivo: `lei` (base), `material` (do usuário) ou `web`. O do usuário prevalece."""
+    if not arquivos:
+        return {}
+    filtro = {"$and": [{"usuarioId": {"$in": [usuarioId, USUARIO_BASE]}}, {"arquivo": {"$in": arquivos}}]}
+    origens: dict[str, tuple[str, str | None]] = {}
+    for metadado in obterColecao().get(where=filtro, include=["metadatas"])["metadatas"]:
+        arquivo = metadado["arquivo"]
+        if metadado["usuarioId"] == USUARIO_BASE:
+            origens.setdefault(arquivo, ("lei", None))
+        elif metadado.get("url"):
+            origens[arquivo] = ("web", metadado["url"])
+        else:
+            origens[arquivo] = ("material", None)
+    return origens
+
+
 def prepararLeisBase() -> int:
     colecao = obterColecao()
     total = 0

@@ -31,7 +31,9 @@ async def aprovar(
 - `ferramentas`: nomes das ferramentas MCP executadas no turno;
 - `agentes`: especialistas acionados (usado no `multiagente`, vazio nos demais);
 - `aprovacaoPendente`: `{"ferramenta": ..., "argumentos": ...}` quando um `interrupt()` do LangGraph pausa a execução;
-- `bloqueio`: motivo (`injecao`, `foraDoEscopo`, `indisponivel`) se o guardrail de entrada barrou a mensagem.
+- `bloqueio`: motivo (`injecao`, `foraDoEscopo`, `indisponivel`) se o guardrail de entrada barrou a mensagem;
+- `cartoes`: atalhos para o que a conversa criou (cadernos);
+- `fontes`: `{origem, arquivo, pagina, artigo, url}` só do que o texto cita. `origem` é `lei` (base compartilhada), `material` (do aluno), `web` (página salva ou link devolvido por `pesquisarWeb`) ou `semFonte`. `artigo` vem quando a página aponta um único artigo. Fica vazio em bloqueio e aprovação pendente.
 
 ---
 

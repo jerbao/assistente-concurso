@@ -128,6 +128,14 @@ class Cartao(BaseModel):
     total: int
 
 
+class FonteResposta(BaseModel):
+    origem: Literal["lei", "material", "web", "semFonte"]
+    arquivo: str | None = None
+    pagina: int | None = None
+    artigo: str | None = None
+    url: str | None = None
+
+
 class RespostaChat(BaseModel):
     texto: str
     ferramentas: list[str] = Field(default_factory=list)
@@ -135,3 +143,4 @@ class RespostaChat(BaseModel):
     aprovacaoPendente: AprovacaoPendente | None = None
     bloqueio: str | None = None
     cartoes: list[Cartao] = Field(default_factory=list)
+    fontes: list[FonteResposta] = Field(default_factory=list)
