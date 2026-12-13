@@ -170,6 +170,49 @@ def test_rota_gerar_mais_usa_a_configuracao_salva_e_evita_repetir(cliente, gerac
     assert geracaoFalsa[1]["arquivos"] == ["dl.pdf"]
 
 
+def test_rotas_nao_mandam_gabarito_dica_nem_resolucao_de_questao_em_branco(cliente, geracaoFalsa):
+    criado = cliente.post("/cadernos", headers=ANA, json=CORPO).json()
+    mais = cliente.post(f"/cadernos/{criado['id']}/questoes", headers=ANA, json={"quantidade": 1}).json()
+    aberto = cliente.get(f"/cadernos/{criado['id']}", headers=ANA).json()
+
+    for corpo in (criado, mais, aberto):
+        assert corpo["questoes"]
+        for q in corpo["questoes"]:
+            assert q["gabarito"] is None and q["dica"] is None and q["resolucao"] is None
+
+
+def test_rota_mostra_o_gabarito_depois_de_responder(cliente, geracaoFalsa):
+    caderno = cliente.post("/cadernos", headers=ANA, json=CORPO).json()
+    primeira, segunda = (q["id"] for q in caderno["questoes"])
+    cliente.post(f"/cadernos/{caderno['id']}/questoes/{primeira}/resposta", headers=ANA, json={"alternativa": 0})
+
+    q1, q2 = cliente.get(f"/cadernos/{caderno['id']}", headers=ANA).json()["questoes"]
+
+    assert q1["id"] == primeira and q1["gabarito"] == 1
+    assert q2["id"] == segunda and q2["gabarito"] is None
+    assert q1["dica"] is None and q1["resolucao"] is None
+
+
+def test_rotas_dica_e_resolucao_devolvem_o_texto_e_negam_a_outro_usuario(cliente, geracaoFalsa):
+    caderno = cliente.post("/cadernos", headers=ANA, json=CORPO).json()
+    base = f"/cadernos/{caderno['id']}/questoes/{caderno['questoes'][0]['id']}"
+
+    assert cliente.get(f"{base}/dica", headers=ANA).json() == {"texto": "dica"}
+    assert cliente.get(f"{base}/resolucao", headers=ANA).json() == {"texto": "resolução"}
+    assert cliente.get(f"{base}/dica", headers=BIA).status_code == 404
+    assert cliente.get(f"{base}/resolucao", headers=BIA).status_code == 404
+    assert cliente.get(f"/cadernos/{caderno['id']}/questoes/{'f' * 32}/dica", headers=ANA).status_code == 404
+
+
+def test_rota_renomear_nao_vaza_gabarito(cliente, geracaoFalsa):
+    caderno = cliente.post("/cadernos", headers=ANA, json=CORPO).json()
+
+    resposta = cliente.patch(f"/cadernos/{caderno['id']}", headers=ANA, json={"nome": "Novo"})
+
+    assert resposta.status_code == 200
+    assert "gabarito" not in resposta.text and "resolu" not in resposta.text
+
+
 def test_rota_responder_registra_no_desempenho_uma_vez(cliente, geracaoFalsa):
     caderno = cliente.post("/cadernos", headers=ANA, json=CORPO).json()
     questaoId = caderno["questoes"][0]["id"]

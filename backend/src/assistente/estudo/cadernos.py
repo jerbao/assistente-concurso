@@ -40,6 +40,10 @@ class ConfiguracaoCaderno(BaseModel):
 
 
 class QuestaoCaderno(Questao):
+    # Ficam vazios na resposta da API até o aluno responder (gabarito) ou pedir (dica e resolução).
+    gabarito: int | None
+    dica: str | None = None
+    resolucao: str | None = None
     resposta: int | None = None
     acertou: bool | None = None
     respondidaEm: str | None = None
@@ -256,6 +260,31 @@ def carregarCaderno(usuarioId: str, cadernoId: str) -> Caderno | None:
             for dados, resposta, acertou, respondidaEm, avaliacao, reportada in questoes
         ],
     )
+
+
+def ocultarGabarito(caderno: Caderno) -> Caderno:
+    """Cópia para o navegador: sem dica e resolução, e sem gabarito enquanto a questão está em branco."""
+    return caderno.model_copy(
+        update={
+            "questoes": [
+                q.model_copy(
+                    update={"gabarito": q.gabarito if q.resposta is not None else None, "dica": None, "resolucao": None}
+                )
+                for q in caderno.questoes
+            ]
+        }
+    )
+
+
+def textoDaQuestao(usuarioId: str, cadernoId: str, questaoId: str, campo: Literal["dica", "resolucao"]) -> str:
+    with closing(abrirBanco()) as conexao:
+        linha = conexao.execute(
+            "SELECT dados FROM questoes_caderno WHERE id = ? AND cadernoId = ? AND usuarioId = ?",
+            (questaoId, cadernoId, usuarioId),
+        ).fetchone()
+    if linha is None:
+        raise LookupError(questaoId)
+    return json.loads(linha[0])[campo]
 
 
 def enunciados(usuarioId: str, cadernoId: str) -> list[str]:

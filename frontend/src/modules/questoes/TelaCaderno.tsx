@@ -14,6 +14,7 @@ import {
   renomearCaderno,
   responderQuestao,
   useCaderno,
+  verTextoQuestao,
 } from './api';
 import { GerandoQuestoes } from './GerandoQuestoes';
 import { ListaQuestoes } from './ListaQuestoes';
@@ -220,6 +221,26 @@ export function TelaCaderno({ id }: { id: string }) {
     atualizarCache(aplicarCorrecao(atualizado, resultado.dados));
   }
 
+  // Dica e resolução não vêm com o caderno: só saem do servidor quando o aluno pede.
+  async function abrirTexto(campo: 'dica' | 'resolucao', marcar: (questaoId: string) => void) {
+    const questao = questoes[atual];
+    if (!caderno || !questao) return;
+    if (questao[campo] == null) {
+      const resultado = await verTextoQuestao(caderno.id, questao.id, campo);
+      if (!resultado.ok) {
+        avisar(resultado.erro, 'alerta');
+        return;
+      }
+      const texto = resultado.dados.texto;
+      cliente.setQueryData<Caderno>(
+        chaveCaderno(usuario, id),
+        (atual) =>
+          atual && { ...atual, questoes: questoesDe(atual).map((q) => (q.id === questao.id ? { ...q, [campo]: texto } : q)) },
+      );
+    }
+    marcar(questao.id);
+  }
+
   async function renomear() {
     if (!caderno) return;
     const nome = window.prompt('Novo nome do caderno', caderno.nome)?.trim();
@@ -341,8 +362,12 @@ export function TelaCaderno({ id }: { id: string }) {
               respondendo={respondendo}
               aoResponder={(alternativa) => void aoResponder(alternativa)}
               aoIrPara={aoIrPara}
-              aoDica={() => questoes[atual] && setDicas((d) => new Set(d).add(questoes[atual]!.id))}
-              aoResolucao={() => questoes[atual] && setResolucoes((r) => alternar(r, questoes[atual]!.id))}
+              aoDica={() => void abrirTexto('dica', (q) => setDicas((d) => new Set(d).add(q)))}
+              aoResolucao={() =>
+                questoes[atual] && resolucoes.has(questoes[atual]!.id)
+                  ? setResolucoes((r) => alternar(r, questoes[atual]!.id))
+                  : void abrirTexto('resolucao', (q) => setResolucoes((r) => alternar(r, q)))
+              }
               aoVerLista={() => navegarPara({ aba: 'questoes' })}
               topicoPadrao={topicosDoCaderno.length === 1 ? topicosDoCaderno[0] : null}
               materiais={materiais}

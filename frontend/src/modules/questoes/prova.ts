@@ -59,7 +59,13 @@ export function aplicarCorrecao(caderno: Caderno, correcao: Correcao): Caderno {
     acertos: caderno.acertos + (correcao.acertou ? 1 : 0),
     questoes: questoes.map((q) =>
       q.id === correcao.questaoId
-        ? { ...q, resposta: correcao.resposta, acertou: correcao.acertou, respondidaEm: new Date().toISOString() }
+        ? {
+            ...q,
+            gabarito: correcao.gabarito,
+            resposta: correcao.resposta,
+            acertou: correcao.acertou,
+            respondidaEm: new Date().toISOString(),
+          }
         : q,
     ),
   };
