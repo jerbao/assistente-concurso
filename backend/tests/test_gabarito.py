@@ -81,6 +81,25 @@ def test_alternativa_fora_da_lista_e_recusada_sem_gastar_a_questao(alternativa):
     assert gabarito.corrigirResposta("ana", questao.questaoId, 2, DIA).resposta == 2
 
 
+def test_falha_no_progresso_sobe_e_a_questao_pode_ser_corrigida_de_novo(monkeypatch):
+    questao = registrar(certa=1)
+    registrarOriginal = progresso.registrarResposta
+
+    def falha(*args, **kwargs):
+        raise RuntimeError("banco indisponível")
+
+    monkeypatch.setattr(progresso, "registrarResposta", falha)
+    with pytest.raises(RuntimeError, match="banco indisponível"):
+        gabarito.corrigirResposta("ana", questao.questaoId, 0, DIA)
+    assert progresso.desempenhoPorTopico("ana") == []
+
+    monkeypatch.setattr(progresso, "registrarResposta", registrarOriginal)
+    correcao = gabarito.corrigirResposta("ana", questao.questaoId, 1, DIA)
+
+    assert correcao.acertou is True and correcao.resposta == 1
+    assert progresso.desempenhoPorTopico("ana") == [{"topico": "listas", "acertos": 1, "total": 1, "taxa": 1.0}]
+
+
 def test_questao_inexistente_e_recusada():
     with pytest.raises(gabarito.ErroGabarito):
         gabarito.corrigirResposta("ana", "0" * 32, 0, DIA)
