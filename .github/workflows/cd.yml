@@ -59,12 +59,55 @@ jobs:
     runs-on: ubuntu-latest
     needs: publicar
     environment: producao
+    env:
+      KUBESEAL_VERSAO: 0.40.0
+      KUBESEAL_SHA256: 9314c35916646e9d59c8f06b1314574b4e79c4d76f079433607ed7b697bb5eb7
     steps:
       - uses: actions/checkout@v4
         with:
           repository: ${{ secrets.MANIFESTOS_REPO }}
           ref: main
           ssh-key: ${{ secrets.MANIFESTOS_DEPLOY_KEY }}
+      - name: Instala o kubeseal
+        run: |
+          set -euo pipefail
+          arquivo="kubeseal-$KUBESEAL_VERSAO-linux-amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$arquivo" "https://github.com/bitnami-labs/sealed-secrets/releases/download/v$KUBESEAL_VERSAO/$arquivo"
+          echo "$KUBESEAL_SHA256  $RUNNER_TEMP/$arquivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$arquivo" -C "$RUNNER_TEMP" kubeseal
+      - name: Sela as variáveis do environment
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+          MODELO: ${{ vars.MODELO }}
+          MODELO_EMBEDDING: ${{ vars.MODELO_EMBEDDING }}
+          ARQUITETURA: ${{ vars.ARQUITETURA }}
+          BUSCA_WEB: ${{ vars.BUSCA_WEB }}
+          MAX_TOKENS_SAIDA: ${{ vars.MAX_TOKENS_SAIDA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          envs="$RUNNER_TEMP/envs"
+          mkdir -p "$envs"
+          for nome in OPENROUTER_API_KEY OPENAI_API_KEY TAVILY_API_KEY LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY \
+            LANGFUSE_BASE_URL MODELO MODELO_EMBEDDING ARQUITETURA BUSCA_WEB MAX_TOKENS_SAIDA; do
+            [ -n "${!nome}" ] && printf %s "${!nome}" > "$envs/$nome"
+          done
+          [ -s "$envs/OPENROUTER_API_KEY" ]
+          hash=$( (cd "$envs" && for f in *; do printf '%s\0' "$f"; cat "$f"; printf '\0'; done; cat "$GITHUB_WORKSPACE/sealed-secrets/cert.pem") | sha256sum | cut -c1-64)
+          backend=assistente-concurso/backend.yaml
+          # o hash no pod reinicia o backend quando um valor muda: envFrom só é lido na partida
+          grep -q "assistente-concurso/config: \"$hash\"" "$backend" && { rm -rf "$envs"; exit 0; }
+          kubectl create secret generic assistente-concurso -n assistente-concurso --from-file="$envs" \
+            --dry-run=client -o yaml \
+            | "$RUNNER_TEMP/kubeseal" --cert sealed-secrets/cert.pem -o yaml > assistente-concurso/segredo-sealed.yaml
+          rm -rf "$envs"
+          sed -i -E "s|^(        assistente-concurso/config: )\".*\"\$|\1\"$hash\"|" "$backend"
+          grep -qx "        assistente-concurso/config: \"$hash\"" "$backend"
       - name: Troca os digests
         env:
           BACKEND: ${{ needs.publicar.outputs.backend }}
