@@ -173,3 +173,35 @@ def test_aprovar_das_arquiteturas_usa_o_texto_do_cartao():
 
     for modulo in (agente, multiagente):
         assert "concluirAprovacao(" in inspect.getsource(modulo.aprovar)
+
+
+# ---------- um caderno por turno ----------
+
+
+def chamadasCaderno(n: int, outra: bool = False) -> AIMessage:
+    chamadas = [
+        {"name": "criarCaderno", "args": {"assunto": f"A{i}", "quantidade": 2}, "id": f"k{i}"} for i in range(n)
+    ]
+    if outra:
+        chamadas.append({"name": "buscarNoMaterial", "args": {"consulta": "x"}, "id": "b1"})
+    return AIMessage(content="", tool_calls=chamadas, additional_kwargs={"tool_calls": [{"id": "bruto"}]})
+
+
+def test_so_a_primeira_chamada_de_criar_caderno_fica():
+    limpa = base.limitarChamada(chamadasCaderno(3, outra=True), "criarCaderno", [])
+
+    assert [c["id"] for c in limpa.tool_calls] == ["k0", "b1"]
+    assert "tool_calls" not in limpa.additional_kwargs
+
+
+def test_criar_caderno_ja_chamado_no_turno_nao_roda_de_novo():
+    anterior = chamadasCaderno(1)
+
+    limpa = base.limitarChamada(chamadasCaderno(1, outra=True), "criarCaderno", [anterior])
+
+    assert [c["id"] for c in limpa.tool_calls] == ["b1"]
+
+
+def test_resposta_sem_excesso_volta_igual():
+    resposta = chamadasCaderno(1)
+    assert base.limitarChamada(resposta, "criarCaderno", []) is resposta

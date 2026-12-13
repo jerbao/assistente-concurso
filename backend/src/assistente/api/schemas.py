@@ -5,11 +5,12 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, Header, HTTPException
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from assistente.conhecimento.edital.modelos import Edital, ResumoEdital
 from assistente.conhecimento.material import USUARIO_BASE
 from assistente.estudo.escopo import Escopo
+from assistente.estudo.questoes import QUANTIDADE_MAXIMA, Dificuldade, TipoQuestao
 
 PADRAO_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
@@ -45,11 +46,33 @@ class PedidoChat(PedidoEscopo):
     mensagem: str = Field(min_length=1, max_length=10_000)
 
 
+CARACTERES_MARKDOWN = re.compile(r"[*_`#\[\]<>|~]")
+
+
+def nomeSemMarkdown(nome: str | None) -> str | None:
+    """O nome vai para o título do card e para "**nome**" na resposta: sem markdown nem quebra de linha."""
+    if nome is None:
+        return None
+    return " ".join(CARACTERES_MARKDOWN.sub("", nome).split())
+
+
+class EdicaoCaderno(BaseModel):
+    """Campos do formulário do caderno no chat; qualquer outro (usuário, base) é recusado."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    assunto: str | None = Field(default=None, max_length=2000)
+    quantidade: int | None = Field(default=None, ge=1, le=QUANTIDADE_MAXIMA)
+    tipo: TipoQuestao | None = None
+    dificuldade: Dificuldade | None = None
+    nome: Annotated[str | None, AfterValidator(nomeSemMarkdown)] = Field(default=None, max_length=120)
+
+
 class PedidoAprovacao(PedidoEscopo):
     conversaId: str = Field(min_length=1, max_length=128)
     aprovado: bool
-    # Configuração ajustada pelo estudante no formulário (ex.: caderno); só campos visíveis da ferramenta valem.
-    argumentos: dict[str, Any] | None = Field(default=None, max_length=20)
+    # Configuração ajustada pelo estudante no formulário do caderno, validada antes de chegar ao grafo.
+    argumentos: EdicaoCaderno | None = None
 
 
 class RespostaHealth(BaseModel):

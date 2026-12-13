@@ -23,6 +23,7 @@ import {
 import { DialogoBase } from './DialogoBase';
 import { FormularioCaderno, type ConfiguracaoCadernoChat } from './FormularioCaderno';
 import { ResumoAprovacao } from './ResumoAprovacao';
+import { avisoFalhaAmbigua, falhaAmbigua, useTravaUnica } from './aprovacao';
 import { BoasVindas, Digitando, MensagemChat, RespostasRapidas } from './MensagemChat';
 import './chat.css';
 
@@ -54,6 +55,7 @@ export const PainelChat = forwardRef<
   const [fio, setFio] = useState<FioConversa>(() => lerFio(usuario, modo));
   const [textoEntrada, setTextoEntrada] = useState(textoInicial);
   const [enviando, setEnviando] = useState(false);
+  const travarAprovacao = useTravaUnica();
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
@@ -154,8 +156,19 @@ export const PainelChat = forwardRef<
     void enviarComBase(texto, fio.base, fio);
   }
 
-  async function responderAprovacao(aprovado: boolean, argumentos?: ConfiguracaoCadernoChat) {
-    if (!fio.base || enviando) return;
+  function responderAprovacao(aprovado: boolean, argumentos?: ConfiguracaoCadernoChat) {
+    return travarAprovacao(() => enviarAprovacao(aprovado, argumentos));
+  }
+
+  /** A ação pode ter rodado no servidor: tira o formulário para não criar de novo e manda conferir. */
+  function encerrarAprovacaoIncerta() {
+    atualizarFio(encerrarAprovacao(fio));
+    void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
+    avisar(avisoFalhaAmbigua(fio.aprovacao?.ferramenta), 'alerta');
+  }
+
+  async function enviarAprovacao(aprovado: boolean, argumentos?: ConfiguracaoCadernoChat) {
+    if (!fio.base) return;
     setEnviando(true);
     try {
       const { data, error, response } = await clienteApi.POST('/aprovar', {
@@ -171,7 +184,8 @@ export const PainelChat = forwardRef<
         signal: AbortSignal.timeout(TIMEOUT_CHAT_MS),
       });
       if (error || !data) {
-        avisar(extrairErro(error, response.status), 'alerta');
+        if (aprovado && falhaAmbigua({ status: response.status })) encerrarAprovacaoIncerta();
+        else avisar(extrairErro(error, response.status), 'alerta');
         return;
       }
       atualizarFio({
@@ -191,14 +205,8 @@ export const PainelChat = forwardRef<
       });
       if (data.cartoes?.length) void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
     } catch (erro) {
-      const demorou = erro instanceof Error && erro.name === 'TimeoutError';
-      if (demorou) atualizarFio(encerrarAprovacao(fio));
-      avisar(
-        demorou
-          ? 'A geração demorou demais. Confira em Questões se o caderno apareceu antes de pedir de novo.'
-          : 'Não consegui falar com a API. Ela está rodando?',
-        'alerta',
-      );
+      if (aprovado && falhaAmbigua({ erro })) encerrarAprovacaoIncerta();
+      else avisar('Não consegui falar com a API. Ela está rodando?', 'alerta');
     } finally {
       setEnviando(false);
     }

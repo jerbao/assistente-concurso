@@ -16,6 +16,7 @@ from assistente.agentes.base import (
     extrairCartoes,
     extrairTexto,
     extrairTrechos,
+    limitarChamada,
     mesclarTrechos,
     mesclarUnicos,
     obterMemoria,
@@ -234,7 +235,7 @@ def construirEspecialistaPadrao(
             [SystemMessage(content=prompt), *estado["mensagens"]],
             config=config,
         )
-        return {"mensagens": [resposta]}
+        return {"mensagens": [limitarChamada(resposta, "criarCaderno", estado["mensagens"])]}
 
     def decidirProximo(estado: EstadoEspecialista):
         ultima = estado["mensagens"][-1]
@@ -267,7 +268,7 @@ def construirElaborador(
             [SystemMessage(content=PROMPT_ELABORADOR), *estado["mensagens"]],
             config=config,
         )
-        return {"mensagens": [resposta]}
+        return {"mensagens": [limitarChamada(resposta, "criarCaderno", estado["mensagens"])]}
 
     async def revisar(estado: EstadoElaborador):
         questao = extrairTexto(estado["mensagens"][-1].content)
@@ -437,7 +438,8 @@ def construirGrafoSupervisor(
             [SystemMessage(content=PROMPT_SUPERVISOR), *estado["mensagens"]],
             config=config,
         )
-        return {"mensagens": [resposta]}
+        # Dois elaboradores em paralelo poderiam abrir duas aprovações de caderno ao mesmo tempo.
+        return {"mensagens": [limitarChamada(resposta, "elaborador", [])]}
 
     def decidirSupervisor(estado: EstadoSupervisor):
         ultima = estado["mensagens"][-1]

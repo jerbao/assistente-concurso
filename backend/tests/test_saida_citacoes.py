@@ -44,3 +44,13 @@ def test_citacao_de_arquivo_com_espaco_e_pagina_errada_sai_inteira():
 
     assert "Aula 09" not in resultado and "Transformers.pdf" not in resultado
     assert saida.AVISO_CITACAO in resultado
+
+
+def test_nul_no_texto_nao_quebra_nem_duplica_citacao():
+    trechos = [{"arquivo": AULA, "pagina": 1, "texto": "x"}]
+    texto = f"Veja ({AULA}, p. 1). Lixo \x00999\x00 e \x000\x00 no meio."
+
+    resultado = saida.verificarSaida(texto, trechos)
+
+    assert resultado.count(f"{AULA}, p. 1") == 1
+    assert "\x00" not in resultado
