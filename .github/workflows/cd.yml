@@ -1,6 +1,6 @@
 name: CD
 
-# Publica as imagens no GHCR e atualiza a EC2. Roda só na main (e manualmente).
+# Publica as imagens no GHCR e troca os digests no repositório de manifestos. Roda só na main (e manualmente).
 on:
   push:
     branches: [main]
@@ -21,6 +21,9 @@ env:
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.backend.outputs.digest }}
+      frontend: ${{ steps.frontend.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -30,6 +33,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Imagem do backend
+        id: backend
         uses: docker/build-push-action@v6
         with:
           context: backend
@@ -40,6 +44,7 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
       - name: Imagem do frontend
+        id: frontend
         uses: docker/build-push-action@v6
         with:
           context: frontend
@@ -54,39 +59,28 @@ jobs:
     runs-on: ubuntu-latest
     needs: publicar
     environment: producao
-    env:
-      PASTA_REMOTA: ${{ vars.EC2_PASTA || 'assistente-concurso' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Prepara o SSH
+        with:
+          repository: ${{ secrets.MANIFESTOS_REPO }}
+          ref: main
+          ssh-key: ${{ secrets.MANIFESTOS_DEPLOY_KEY }}
+      - name: Troca os digests
+        env:
+          BACKEND: ${{ needs.publicar.outputs.backend }}
+          FRONTEND: ${{ needs.publicar.outputs.frontend }}
         run: |
-          install -m 700 -d ~/.ssh
-          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
-      - name: Envia o docker-compose.yml
-        run: |
-          ssh -i ~/.ssh/id_deploy ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "mkdir -p ~/$PASTA_REMOTA"
-          scp -i ~/.ssh/id_deploy docker-compose.yml ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/$PASTA_REMOTA/docker-compose.yml
-      - name: Atualiza os containers
-        run: |
-          ssh -i ~/.ssh/id_deploy ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "
-            set -e
-            cd ~/$PASTA_REMOTA
-            export IMAGEM_BASE=${{ env.IMAGEM_BASE }} TAG=${{ github.sha }}
-            docker compose pull
-            docker compose up -d --remove-orphans
-            docker image prune -f
-          "
-      - name: Teste rápido (smoke test)
-        run: |
-          ssh -i ~/.ssh/id_deploy ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "
-            cd ~/$PASTA_REMOTA
-            PORTA=\$(grep -E '^PORTA_HTTP=' .env | cut -d= -f2); PORTA=\${PORTA:-8080}
-            for i in \$(seq 1 30); do
-              curl -fsS http://127.0.0.1:\$PORTA/api/health && exit 0
-              sleep 3
-            done
-            docker compose logs --tail 50
-            exit 1
-          "
+          set -euo pipefail
+          file=assistente-concurso/kustomization.yaml
+          for par in "backend=$BACKEND" "frontend=$FRONTEND"; do
+            nome=${par%%=*} digest=${par#*=}
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            sed -i -E "/name: ghcr.io\/jerbao\/assistente-concurso\/$nome\$/{n;s|^(    digest: )sha256:[0-9a-f]{64}\$|\1$digest|}" "$file"
+            grep -A1 -x "  - name: ghcr.io/jerbao/assistente-concurso/$nome" "$file" | grep -qx "    digest: $digest"
+          done
+          git diff --quiet && exit 0
+          git config user.name "assistente-concurso-ci"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "chore(assistente-concurso): image ${GITHUB_SHA::7}"
+          for _ in 1 2 3; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; done
+          exit 1

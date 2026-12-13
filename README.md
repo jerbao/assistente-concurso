@@ -38,7 +38,7 @@ make lint
 
 ## Deploy
 
-Todo push na `main` passa pelo CI, publica as imagens no GHCR e atualiza a EC2. Passo a passo da configuração inicial em [docs/DEPLOY.md](docs/DEPLOY.md).
+Todo push na `main` passa pelo CI, publica as imagens no GHCR e troca o digest no repositório GitOps do cluster Kubernetes, que o ArgoCD aplica. Passo a passo da configuração inicial em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Fluxo de trabalho
 

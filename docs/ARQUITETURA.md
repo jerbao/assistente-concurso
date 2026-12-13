@@ -9,8 +9,8 @@ Escopo: organizar, empacotar e preparar o deploy. Nenhuma funcionalidade nova.
 |---|---|---|
 | Autenticação | **Nenhuma.** Mantém o `X-Usuario` (id anônimo gerado no navegador) | projeto acadêmico; o isolamento entre usuários continua sendo por id injetado no servidor |
 | Banco | **Manter SQLite + Chroma**, em um volume Docker | sem conhecimento do funcionamento atual não há base para migrar; a migração fica como possível trabalho futuro |
-| Deploy | **EC2 existente com Docker Compose**, 2 containers leves | sem serviços pesados; imagens vêm do GHCR, sem build na máquina |
-| Frontend | **React + Vite + TypeScript** (tipos gerados do OpenAPI), build multi-stage servido por nginx | tipagem estrita, componentes modulares, `react-markdown` seguro, zero custo extra na EC2 |
+| Deploy | **Kubernetes com ArgoCD**, 2 Deployments leves | GitOps: o CI só troca o digest no repositório de manifestos; imagens vêm do GHCR, sem build no cluster |
+| Frontend | **React + Vite + TypeScript** (tipos gerados do OpenAPI), build multi-stage servido por nginx | tipagem estrita, componentes modulares, `react-markdown` seguro, nginx estático sem custo extra |
 | MCP | **Manter stdio dentro do backend** | evita um 3º container; o servidor MCP é subprocesso do backend |
 | Observabilidade | Langfuse cloud (opcional, por variável de ambiente) | nada para hospedar |
 
@@ -33,10 +33,9 @@ assistente-concurso/
 │   └── tests/
 ├── frontend/                   # web/ atual + nginx.conf + Dockerfile
 ├── exemplos/  resultados/  RESULTADOS.md
-├── infra/                      # ec2-user-data.sh
 ├── docs/
 ├── .github/workflows/
-├── docker-compose.yml          # produção (EC2): imagens do GHCR
+├── docker-compose.yml          # local com as imagens do GHCR
 ├── docker-compose.dev.yml      # dev: build local + bind mount
 ├── Makefile
 ├── .env.example
@@ -62,10 +61,10 @@ Dois containers. O nginx serve os arquivos estáticos e faz proxy de `/api` para
 ## 4. CI/CD (GitHub Actions)
 
 - **`ci.yml`** (PR e push na `main`): ruff, pytest, teste JS, build das duas imagens, gitleaks.
-- **`cd.yml`** (push na `main`): publica as imagens no GHCR; na EC2, via SSH, `docker compose pull && up -d`; smoke test em `/api/health`.
+- **`cd.yml`** (push na `main`): publica as imagens no GHCR e troca o digest no repositório de manifestos; o ArgoCD aplica no cluster.
 - **`avaliacao.yml`** (manual): roda a comparação das 3 arquiteturas com orçamento limitado.
 
-Segredos do deploy (`EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`) ficam nos *secrets* do GitHub, e a chave do LLM fica só no `.env` da EC2.
+Os segredos do deploy no GitHub são `MANIFESTOS_REPO` e `MANIFESTOS_DEPLOY_KEY` (escrita só no repositório de manifestos). A chave do LLM fica num Secret no cluster.
 
 ## 5. Fluxo de dev
 
