@@ -20,8 +20,10 @@ from assistente.agentes.base import (
     extrairAprovacaoPendente,
     extrairTexto,
     extrairTrechos,
+    linksDaBusca,
     mesclarTrechos,
     mesclarUnicos,
+    montarFontes,
     obterMemoria,
     textoAprovacao,
     threadIdUsuario,
@@ -228,6 +230,7 @@ class EstadoWorkflow(TypedDict):
     ferramentas: Annotated[list[str], mesclarUnicos]
     trechos: Annotated[list[Trecho], mesclarTrechos]
     cartoes: Annotated[list[dict], mesclarUnicos]
+    links: Annotated[list[str], mesclarUnicos]
     configCaderno: dict
     iteracoes: int
     dados: str
@@ -594,7 +597,11 @@ def construirGrafo(
             montarMensagensComContexto(estado["mensagens"], PROMPT_WEB, dados),
             config=config,
         )
-        return {"ferramentas": ["pesquisarWeb"], "rascunho": extrairTexto(resposta.content)}
+        return {
+            "ferramentas": ["pesquisarWeb"],
+            "links": linksDaBusca(resultados),
+            "rascunho": extrairTexto(resposta.content),
+        }
 
     async def redigirOutro(estado: EstadoWorkflow, config: RunnableConfig):
         resposta = await modelo.ainvoke(
@@ -690,7 +697,7 @@ def construirGrafo(
     return grafo.compile(checkpointer=checkpointer)
 
 
-async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta:
+async def montarResposta(grafo, configuracao: dict, resultado: dict, usuarioId: str = "") -> Resposta:
     interrupcoes = resultado.get("__interrupt__")
     if not interrupcoes:
         estado = await grafo.aget_state(configuracao)
@@ -713,6 +720,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
         aprovacaoPendente=None,
         bloqueio=None,
         cartoes=resultado.get("cartoes") or [],
+        fontes=montarFontes(texto, resultado.get("trechos") or [], resultado.get("links") or [], usuarioId),
     )
 
 
@@ -744,6 +752,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
             "ferramentas": None,
             "trechos": None,
             "cartoes": None,
+            "links": None,
             "configCaderno": {},
             "iteracoes": 0,
             "dados": "",
@@ -753,7 +762,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
         },
         config=configuracao,
     )
-    return await montarResposta(grafo, configuracao, resultado)
+    return await montarResposta(grafo, configuracao, resultado, usuarioId)
 
 
 async def aprovar(
@@ -779,4 +788,4 @@ async def aprovar(
             bloqueio=None,
         )
     resultado = await grafo.ainvoke(Command(resume=valorRetomada(aprovado, argumentos)), config=configuracao)
-    return await montarResposta(grafo, configuracao, resultado)
+    return await montarResposta(grafo, configuracao, resultado, usuarioId)

@@ -2835,6 +2835,69 @@
         ],
         "title": "FonteAssunto"
       },
+      "FonteResposta": {
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "lei",
+              "material",
+              "web",
+              "semFonte"
+            ],
+            "title": "Origem"
+          },
+          "arquivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arquivo"
+          },
+          "pagina": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagina"
+          },
+          "artigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artigo"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origem"
+        ],
+        "title": "FonteResposta"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3975,6 +4038,13 @@
             },
             "type": "array",
             "title": "Cartoes"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteResposta"
+            },
+            "type": "array",
+            "title": "Fontes"
           }
         },
         "type": "object",

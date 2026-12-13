@@ -49,5 +49,4 @@ Cuida de toda a entrada, estruturação, indexação e busca de documentos: **ed
 
 ## Pendências conhecidas neste módulo
 
-1. **Selos de fonte:** ainda não há selo de origem por resposta (Lei oficial / Seu material / Web / Sem fonte).
-2. **Cache compartilhado do material da web:** hoje cada aluno paga a própria busca e os próprios embeddings. Guardar cada página uma vez na base comum (`USUARIO_BASE`, por link) e copiar os trechos para quem pedir de novo economizaria crédito e embeddings.
+1. **Cache compartilhado do material da web:** hoje cada aluno paga a própria busca e os próprios embeddings. Guardar cada página uma vez na base comum (`USUARIO_BASE`, por link) e copiar os trechos para quem pedir de novo economizaria crédito e embeddings.

@@ -890,6 +890,22 @@ export interface components {
             /** Paginafim */
             paginaFim: number;
         };
+        /** FonteResposta */
+        FonteResposta: {
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "lei" | "material" | "web" | "semFonte";
+            /** Arquivo */
+            arquivo?: string | null;
+            /** Pagina */
+            pagina?: number | null;
+            /** Artigo */
+            artigo?: string | null;
+            /** Url */
+            url?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1299,6 +1315,8 @@ export interface components {
             bloqueio?: string | null;
             /** Cartoes */
             cartoes?: components["schemas"]["Cartao"][];
+            /** Fontes */
+            fontes?: components["schemas"]["FonteResposta"][];
         };
         /** RespostaConfirmacaoEdital */
         RespostaConfirmacaoEdital: {
