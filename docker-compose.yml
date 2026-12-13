@@ -1,4 +1,4 @@
-# Produção (EC2): usa as imagens publicadas no GHCR pelo CD. Nada é construído na máquina.
+# Roda local as imagens publicadas no GHCR pelo CD, sem build. Produção é o Kubernetes (docs/DEPLOY.md).
 #   docker compose pull && docker compose up -d
 services:
   backend:
