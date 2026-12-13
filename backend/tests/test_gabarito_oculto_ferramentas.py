@@ -1,9 +1,6 @@
 """Gabarito oculto no workflow, ferramentas dos especialistas e paridade com o servidor MCP."""
 
-import asyncio
-import inspect
 import json
-import re
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import StructuredTool
@@ -192,13 +189,40 @@ def test_especialistas_recebem_registrarQuestao_e_corrigirResposta():
     assert "corrigirResposta" in corretor
 
 
-def nomesMcp() -> set[str]:
-    return {f.name for f in asyncio.run(servidor.list_tools())}
+async def nomesMcp() -> set[str]:
+    return {f.name for f in await servidor.list_tools()}
 
 
-def nomesDoWorkflow() -> set[str]:
-    fonte = inspect.getsource(workflow)
-    return set(re.findall(r'chamarFerramenta\(\s*mapaFerramentas,\s*"(\w+)"', fonte))
+# Cada cenário: tipos que o classificador devolve por turno e as mensagens do estudante.
+CENARIOS = [
+    (["plano"], ["monte meu plano"]),
+    (["questao"], ["crie uma questão"]),
+    (["questao", "correcao"], [PEDIDO_OCULTO, "B"]),
+    (["correcao"], ["B"]),
+    (["caderno"], ["gere um caderno"]),
+    (["revisao"], ["revisões de hoje"]),
+    (["desempenho"], ["meu desempenho"]),
+    (["duvida"], ["o que é habeas corpus?"]),
+    (["duvida"], ["quais os tópicos da aula?"]),
+    (["web"], ["quando sai o edital do concurso X?"]),
+    (["outro"], ["apague meu progresso"]),
+]
+
+
+async def nomesDoWorkflow(nomesMcp: set[str]) -> set[str]:
+    """Roda o grafo real em cada cenário com ferramentas falsas e junta o que foi chamado."""
+    chamadas: list = []
+    retornos = {"registrarQuestao": json.dumps({"questaoId": QID}), "corrigirResposta": json.dumps(CORRECAO)}
+    retornos["buscarNoMaterial"] = TRECHO
+    retornos["criarCaderno"] = '{"caderno": {"id": "' + "c" * 32 + '", "nome": "N", "total": 5}}'
+    todas = [ferramenta(n, retornos.get(n, "ok"), chamadas) for n in nomesMcp | {"get_current_time"}]
+    for i, (tipos, mensagens) in enumerate(CENARIOS):
+        modelo = ModeloFalso(*tipos)
+        modelo.porEsquema[workflow.PedidoCaderno] = workflow.PedidoCaderno()
+        grafo = workflow.construirGrafo(modelo, todas, InMemorySaver())
+        for mensagem in mensagens:
+            await grafo.ainvoke(entrada(mensagem), config={"configurable": {"thread_id": f"p{i}"}})
+    return set(nomesChamados(chamadas))
 
 
 def nomesDoMultiagente() -> set[str]:
@@ -210,12 +234,34 @@ def nomesDoMultiagente() -> set[str]:
     )
 
 
-def test_as_tres_arquiteturas_expoem_registrarQuestao_e_corrigirResposta():
-    novas = {"registrarQuestao", "corrigirResposta"}
-    assert novas <= nomesMcp()
-    assert novas <= nomesDoMultiagente()
-    assert novas <= nomesDoWorkflow()
-    assert all(nome in agente.PROMPT_SISTEMA for nome in novas)
+class ModeloBindFalso:
+    def __init__(self):
+        self.vinculadas: list[str] = []
+
+    def bind_tools(self, ferramentas, **_):
+        self.vinculadas = [f.name for f in ferramentas]
+        return self
+
+
+async def test_workflow_web_chama_pesquisarWeb_e_responde_com_o_modelo():
+    chamadas: list = []
+    todas = [ferramenta("pesquisarWeb", "1. Edital X - http://x", chamadas)]
+    grafo = workflow.construirGrafo(ModeloFalso("web"), todas, InMemorySaver())
+
+    final = await grafo.ainvoke(entrada("quando sai o edital?"), config={"configurable": {"thread_id": "w1"}})
+
+    assert chamadas == [("pesquisarWeb", {"consulta": "direitos quando sai o edital?"})]
+    assert final["mensagens"][-1].content.startswith(RASCUNHO.split(" Fonte:")[0])
+    assert final["ferramentas"] == ["pesquisarWeb"]
+
+
+async def test_as_tres_arquiteturas_expoem_o_mesmo_conjunto_do_mcp():
+    mcp = await nomesMcp()
+    modelo = ModeloBindFalso()
+    agente.construirGrafo(modelo, [ferramenta(n, "ok", []) for n in mcp], InMemorySaver())
+    assert set(modelo.vinculadas) == mcp
+    assert nomesDoMultiagente() == mcp
+    assert await nomesDoWorkflow(mcp) - {"get_current_time"} == mcp
 
 
 def test_prompt_do_agente_cita_as_ferramentas_de_gabarito_oculto():
