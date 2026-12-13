@@ -267,3 +267,65 @@ async def test_as_tres_arquiteturas_expoem_o_mesmo_conjunto_do_mcp():
 def test_prompt_do_agente_cita_as_ferramentas_de_gabarito_oculto():
     assert "registrarQuestao" in agente.PROMPT_SISTEMA
     assert "corrigirResposta" in agente.PROMPT_SISTEMA
+
+
+async def doisTurnos(tipos, segunda, thread, escolha=1, corrigir=None):
+    """Guarda uma questão oculta e envia `segunda`; devolve (estado final, chamadas do 2º turno)."""
+    chamadas: list = []
+    grafo = workflow.construirGrafo(
+        ModeloFalso(*tipos, escolha=escolha), ferramentas(chamadas, corrigir=corrigir), InMemorySaver()
+    )
+    configuracao = {"configurable": {"thread_id": thread}}
+    await grafo.ainvoke(entrada(PEDIDO_OCULTO), config=configuracao)
+    chamadas.clear()
+    final = await grafo.ainvoke(entrada(segunda), config=configuracao)
+    return final, chamadas, grafo, configuracao
+
+
+async def test_outro_assunto_zera_a_pendencia_e_nao_corrige():
+    final, chamadas, *_ = await doisTurnos(["questao", "duvida"], "qual o prazo do recurso?", "r1")
+
+    assert "corrigirResposta" not in nomesChamados(chamadas)
+    assert final["questaoPendente"] == {}
+
+
+async def test_questao_propria_do_aluno_descarta_a_pendencia_e_segue_o_caminho_antigo():
+    propria = "Corrija: qual a capital? A) Rio B) Brasília C) SP. Resposta B"
+    final, chamadas, *_ = await doisTurnos(["questao", "correcao"], propria, "r2")
+
+    assert nomesChamados(chamadas) == ["buscarNoMaterial", "registrarResposta"]
+    assert final["questaoPendente"] == {}
+
+
+async def test_erro_em_string_da_ferramenta_limpa_a_pendencia_e_o_proximo_B_nao_corrige():
+    final, chamadas, grafo, configuracao = await doisTurnos(
+        ["questao", "duvida", "duvida"], "B", "r3", corrigir="Questão já corrigida."
+    )
+    assert final["questaoPendente"] == {}
+    chamadas.clear()
+
+    await grafo.ainvoke(entrada("B"), config=configuracao)
+
+    assert "corrigirResposta" not in nomesChamados(chamadas)
+
+
+async def test_escolha_fora_da_faixa_nao_chama_a_ferramenta_e_mantem_a_pendencia():
+    final, chamadas, *_ = await doisTurnos(["questao", "correcao"], "E", "r4", escolha=5)
+
+    assert chamadas == []
+    assert final["questaoPendente"]["questaoId"] == QID
+    assert "letra" in final["mensagens"][-1].content
+
+
+async def test_resposta_por_extenso_com_classificador_correcao_corrige_a_alternativa():
+    final, chamadas, *_ = await doisTurnos(["questao", "correcao"], "acho que é a B", "r5")
+
+    assert chamadas == [("corrigirResposta", {"questaoId": QID, "resposta": 1})]
+    assert final["questaoPendente"] == {}
+
+
+def test_padrao_letra_aceita_so_a_letra():
+    for texto in ("a", "B)", "letra c"):
+        assert workflow.PADRAO_LETRA.match(texto), texto
+    for texto in ("certo", "errado", "acho que é B"):
+        assert not workflow.PADRAO_LETRA.match(texto), texto
