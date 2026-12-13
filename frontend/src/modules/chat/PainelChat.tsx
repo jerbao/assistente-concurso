@@ -128,6 +128,7 @@ export const PainelChat = forwardRef<
             agentes: data.agentes,
             bloqueio: data.bloqueio,
             cartoes: data.cartoes,
+            fontes: data.fontes,
           },
         ],
       });
@@ -200,6 +201,7 @@ export const PainelChat = forwardRef<
             agentes: data.agentes,
             bloqueio: data.bloqueio,
             cartoes: data.cartoes,
+            fontes: data.fontes,
           },
         ],
       });

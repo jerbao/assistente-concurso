@@ -1,4 +1,4 @@
-import type { AprovacaoPendente, Cartao } from '../api/tipos';
+import type { AprovacaoPendente, Cartao, FonteResposta } from '../api/tipos';
 
 export type ModoId = 'duvidas' | 'plano' | 'resumos' | 'questoes';
 
@@ -23,6 +23,8 @@ export interface MensagemChat {
   bloqueio?: string | null;
   /** Atalhos para o que a conversa criou (ex.: caderno); conversas antigas não têm. */
   cartoes?: Cartao[];
+  /** De onde veio a informação; conversas antigas não têm. */
+  fontes?: FonteResposta[];
 }
 
 export interface FioConversa {
