@@ -149,3 +149,22 @@ def test_paginas_gerais_trazem_data_da_prova_objetiva_no_singular():
 
     assert "11 de outubro de 2026" in trecho
     assert "DAS COTAS" not in trecho
+
+
+def test_objetos_de_avaliacao_no_corpo_e_cronograma_apos_limite(monkeypatch):
+    paginas = [
+        "Edital",
+        "Cargos",
+        "Inscrições",
+        "Recurso de questões " * 100,
+        "PROVA/TIPO NÚMERO DE QUESTÕES 100",
+        "17 DOS OBJETOS DE AVALIAÇÃO (HABILIDADES E CONHECIMENTOS)\nDIREITO CIVIL: contratos",
+        "Direito Eleitoral: eleições",
+        "ANEXO I\nAplicação da prova objetiva (P1) 30/4/2023",
+    ]
+    monkeypatch.setattr(leitura, "LIMITE_GERAIS", 250)
+    conteudo = leitura.localizarConteudoProgramatico(paginas)
+    assert "DIREITO CIVIL" in conteudo and "Direito Eleitoral" in conteudo
+    assert "ANEXO I" not in conteudo
+    gerais = leitura.selecionarPaginasGerais(paginas)
+    assert "NÚMERO DE QUESTÕES 100" in gerais and "30/4/2023" in gerais

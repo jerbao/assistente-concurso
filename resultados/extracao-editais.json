@@ -1,0 +1,244 @@
+{
+  "modelo": "openai:gemini-3.5-flash-lite",
+  "editais": {
+    "maua-educacao-2024": {
+      "banca": "Instituto Brasileiro de Administração Municipal – IBAM",
+      "cargo": "Auxiliar de Desenvolvimento Infantil",
+      "dataProva": "2024-08-25",
+      "disciplinas": [
+        {
+          "nome": "Língua Portuguesa"
+        },
+        {
+          "nome": "Matemática"
+        },
+        {
+          "nome": "Conhecimentos Específicos"
+        }
+      ],
+      "totalQuestoes": 40
+    },
+    "ufgd-tecnicos-2024": {
+      "banca": "FAPEC",
+      "cargo": "ASSISTENTE EM ADMINISTRAÇÃO",
+      "dataProva": "2025-01-26",
+      "disciplinas": [
+        {
+          "nome": "Língua Portuguesa"
+        },
+        {
+          "nome": "Administração Pública, Legislação Relativa ao Servidor e Ética no Serviço Público"
+        },
+        {
+          "nome": "Informática"
+        },
+        {
+          "nome": "Legislação Educacional e Normativas da Ufgd"
+        },
+        {
+          "nome": "Conhecimentos Gerais Sobre a Cidade de Dourados/ms"
+        },
+        {
+          "nome": "Assistente em Administração"
+        }
+      ],
+      "totalQuestoes": 50
+    },
+    "dataprev-2026": {
+      "banca": "Fundação Getulio Vargas - FGV",
+      "cargo": "DESENVOLVIMENTO DE SOFTWARE",
+      "dataProva": "2026-10-11",
+      "disciplinas": [
+        {
+          "nome": "Língua Portuguesa"
+        },
+        {
+          "nome": "Língua Inglesa"
+        },
+        {
+          "nome": "Raciocínio Lógico"
+        },
+        {
+          "nome": "Atualidades e Inteligência Artificial"
+        },
+        {
+          "nome": "Legislação Acerca de Segurança da Informação e Proteção de Dados"
+        },
+        {
+          "nome": "Desenvolvimento de Sistemas"
+        },
+        {
+          "nome": "Inteligência de Negócios (business Intelligence)"
+        },
+        {
+          "nome": "Segurança da Informação"
+        },
+        {
+          "nome": "Banco de Dados"
+        },
+        {
+          "nome": "Gestão e Governança de Tecnologia da Informação"
+        }
+      ],
+      "totalQuestoes": 70
+    },
+    "agu-advogado-uniao-2022": {
+      "banca": "Cebraspe",
+      "cargo": "Advogado da União",
+      "dataProva": "2023-04-30",
+      "disciplinas": [
+        {
+          "nome": "Direito Constitucional"
+        },
+        {
+          "nome": "Direito Administrativo"
+        },
+        {
+          "nome": "Direito Tributário"
+        },
+        {
+          "nome": "Legislação da Agu, Gestão de Conflitos e Governança"
+        },
+        {
+          "nome": "Direito Financeiro e Econômico"
+        },
+        {
+          "nome": "Direito Ambiental"
+        },
+        {
+          "nome": "Direito Civil"
+        },
+        {
+          "nome": "Direito Processual Civil"
+        },
+        {
+          "nome": "Direito Empresarial"
+        },
+        {
+          "nome": "Direito Internacional Público e Privado"
+        },
+        {
+          "nome": "Direito Penal e Processual Penal"
+        },
+        {
+          "nome": "Direito do Trabalho e Processual do Trabalho"
+        },
+        {
+          "nome": "Direito da Seguridade Social"
+        },
+        {
+          "nome": "Direito Eleitoral"
+        }
+      ],
+      "totalQuestoes": 100
+    },
+    "sefaz-sp-2025": {
+      "banca": "Fundação Carlos Chagas",
+      "cargo": "Auditor Fiscal da Receita Estadual – Nível I – SQC-III - Tecnologia da Informação e Comunicação – TIC",
+      "dataProva": "2026-02-28",
+      "disciplinas": [
+        {
+          "nome": "Língua Portuguesa"
+        },
+        {
+          "nome": "Matemática Financeira / Estatística"
+        },
+        {
+          "nome": "Raciocínio Crítico"
+        },
+        {
+          "nome": "Inglês"
+        },
+        {
+          "nome": "Administração Geral e Pública"
+        },
+        {
+          "nome": "Economia e Finanças Públicas"
+        },
+        {
+          "nome": "Direito: Constitucional, Administrativo, Civil, Empresarial, Financeiro e Penal"
+        },
+        {
+          "nome": "Direito Tributário"
+        },
+        {
+          "nome": "Legislação Tributária"
+        },
+        {
+          "nome": "Contabilidade Geral"
+        },
+        {
+          "nome": "Auditoria"
+        },
+        {
+          "nome": "Direito Tributário Avançado"
+        },
+        {
+          "nome": "Legislação Tributária Avançada"
+        },
+        {
+          "nome": "Contabilidade Avançada e de Custos"
+        },
+        {
+          "nome": "Tecnologia da Informação e Comunicação – TIC"
+        }
+      ],
+      "totalQuestoes": 260
+    },
+    "cgu-auditor-2026": {
+      "banca": "Cebraspe",
+      "cargo": "Auditor Federal de Finanças e Controle (AFFC) – Especialidade: Tecnologia da Informação – Desenvolvimento de Sistemas",
+      "dataProva": "2026-12-13",
+      "disciplinas": [
+        {
+          "nome": "Estado, Democracia, Direitos e Ciência Política"
+        },
+        {
+          "nome": "Sociedade Brasileira, Desigualdades, Diversidade e Desenvolvimento"
+        },
+        {
+          "nome": "Ética Pública e Responsabilidade Profissional"
+        },
+        {
+          "nome": "Administração Pública e Fundamentos de Políticas Públicas"
+        },
+        {
+          "nome": "Fundamentos de Governança, Riscos e Integridade Pública e Privada"
+        },
+        {
+          "nome": "Fundamentos de Transparência, Ouvidoria e Participação Social"
+        },
+        {
+          "nome": "Fundamentos de Direito Público Aplicado, Controle e Responsabilização"
+        },
+        {
+          "nome": "Fundamentos de Evidências, Dados e Inteligência Artificial"
+        },
+        {
+          "nome": "Fundamentos de Auditoria Governamental e Atuação Integrada da Cgu"
+        },
+        {
+          "nome": "Engenharia de Software e Programação"
+        },
+        {
+          "nome": "Arquitetura e Integração de Sistemas"
+        },
+        {
+          "nome": "Persistência, Integração e Proteção de Dados"
+        },
+        {
+          "nome": "Desenvolvimento Seguro, Qualidade e Gestão da Entrega"
+        }
+      ],
+      "totalQuestoes": 170
+    }
+  },
+  "execucoes": {
+    "maua-educacao-2024": "2026-12-13T13:09:16Z",
+    "ufgd-tecnicos-2024": "2026-12-13T13:23:24Z",
+    "dataprev-2026": "2026-12-13T13:09:16Z",
+    "agu-advogado-uniao-2022": "2026-12-13T13:23:24Z",
+    "sefaz-sp-2025": "2026-12-13T13:23:24Z",
+    "cgu-auditor-2026": "2026-12-13T13:23:24Z"
+  }
+}

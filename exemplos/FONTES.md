@@ -31,3 +31,16 @@ Todos os arquivos abaixo são atos oficiais sem proteção de direito autoral, n
 - **URL de download:** https://www.planalto.gov.br/ccivil_03/leis/l9784.htm
 - **Data do download:** 2026-12-07
 - **Natureza jurídica:** Ato oficial de domínio público (Lei nº 9.610/1998, art. 8º, IV).
+
+## Amostra de extração de editais
+
+PDFs de abertura em `exemplos/editais/`, coletados em 13/12/2026. A referência considera a versão arquivada de cada edital.
+
+| Arquivo e fonte oficial | Onde conferir o gabarito |
+|---|---|
+| [maua-educacao-2024.pdf](https://sistemas.maua.sp.gov.br/Concursos/Edital%20de%20Abertura%20de%20Inscri%C3%A7%C3%B5es%20-%20Concurso%2001_2024.pdf) | Auxiliar de Desenvolvimento Infantil. Itens 6.1 e 6.3.1 e anexo II. |
+| [ufgd-tecnicos-2024.pdf](https://files.ufgd.edu.br/arquivos/arquivos/78/TECNICO-ADMINISTRATIVO-EM-EDUCACAO-CPTA/CPTA%20-%202024/Edital_de_Abertura%20CCS%20n.%C2%BA%2001_CPTA-2024_25.11_consolidado.pdf) | Assistente em Administração. Item 5.1, quadro das páginas 16–17 e conteúdo específico a partir da página 46. |
+| [dataprev-2026.pdf](https://conhecimento.fgv.br/sites/default/files/concursos/29.10-edital-2-retificacao-dataprev.pdf) | Desenvolvimento de Software. Itens 9.1 e 9.5 e anexo I, perfil 3. |
+| [agu-advogado-uniao-2022.pdf](https://cdn.cebraspe.org.br/concursos/agu_22_advogado/arquivos/ED_1_2022_AGU_ADVOGADO_ABERTURA.PDF) | Advogado da União. Item 7.1, grupos I a III da prova objetiva, e cronograma. |
+| [sefaz-sp-2025.pdf](https://portal.fazenda.sp.gov.br/servicos/concursos/Documents/EDITAL%20N%C2%BA%2002_2025%20-%20EDITAL%20DE%20ABERTURA%20DAS%20INSCRI%C3%87%C3%95ES.pdf) | Auditor Fiscal, área de TIC. Item 7.1, P1 a P3, e itens 12 a 14 do cronograma. |
+| [cgu-auditor-2026.pdf](https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/9F208573B5EE30224B402D22562A44BD2F387D5E7FBD78CA8A15212F1DE98E7D.pdf) | Auditor, Desenvolvimento de Sistemas. Itens 2.1.4, 7.1 e 15.2, cargo 4, e anexo I. |

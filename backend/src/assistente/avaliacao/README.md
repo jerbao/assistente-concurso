@@ -35,7 +35,17 @@ Também existe o workflow manual `.github/workflows/avaliacao.yml` no GitHub Act
 
 ---
 
+## Avaliação da extração de editais
+
+Em `backend/`, rode `uv run python -m assistente.avaliacao.extracao` com o modelo de chat e a chave do provedor configurados. O comando roda sem pausa por padrão. Para espaçar o consumo de uma conta com cota por minuto, use por exemplo `--intervalo 65`: a pausa acontece entre pares de PDFs. Cada PDF passa pelo resumo e pela escolha de um cargo, como na tela de Materiais. A execução salva o resultado de cada edital em um JSON em `DATA_DIR/avaliacao/`. Para recalcular as taxas sem consumir a API, passe `--resultado caminho/do/arquivo.json`.
+
+Os cinco campos têm o mesmo peso. Banca e cargo aceitam as variantes registradas. Disciplinas exige o conjunto completo, independentemente da ordem, das maiúsculas, dos acentos e da pontuação. Um cargo ausente no resumo impede a extração e vale zero no edital. Falhas de conexão ou do provedor interrompem a medição. A Sefaz-SP tem provas objetivas em dois dias: o modelo retorna uma data, então as duas são aceitas, e a quantidade de questões soma as três provas.
+
+Para conferir a medição registrada com Gemini 3.5 Flash-Lite, execute `uv run python -m assistente.avaliacao.extracao --resultado ../resultados/extracao-editais.json`. O arquivo reúne os campos medidos na execução inicial para Mauá e Dataprev e no reteste após as correções para AGU, Sefaz-SP, CGU e UFGD.
+
+As referências em `exemplos/editais/gabaritos.json` foram preparadas com assistência de IA pela leitura dos PDFs, independentemente do extrator avaliado. Os itens de conferência estão em `exemplos/FONTES.md`.
+
 ## Pendências conhecidas neste módulo
 
-1. Expandir `casos.json` com casos compostos (Frente 4) e casos dedicados de extração de edital (Frente 1), aproximando dos ~36 casos previstos no `PLANO_PROJETO.md`.
+1. Expandir `casos.json` com casos compostos (Frente 4), aproximando dos ~36 casos previstos no `PLANO_PROJETO.md`.
 2. Re-rodar a comparação oficial após implementar o `revisor.py` real e ajustar o roteador do `multiagente.py`.
