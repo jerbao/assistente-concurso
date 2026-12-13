@@ -312,6 +312,35 @@ def test_tem_alternativas_exige_A_B_e_C():
     assert not workflow.temAlternativas("A) x B) y")
 
 
+async def test_saida_estruturada_vazia_ao_guardar_vira_falha_sem_registrar():
+    chamadas: list = []
+    modelo = ModeloFalso("questao")
+    modelo.porEsquema[workflow.QuestaoEstruturada] = None
+    grafo = workflow.construirGrafo(modelo, ferramentas(chamadas), InMemorySaver())
+
+    final = await grafo.ainvoke(entrada(PEDIDO_OCULTO), config={"configurable": {"thread_id": "n1"}})
+
+    assert "registrarQuestao" not in nomesChamados(chamadas)
+    assert final["mensagens"][-1].content == workflow.FALHA_GUARDAR
+    assert not final.get("questaoPendente")
+
+
+async def test_escolha_vazia_pede_a_letra_sem_corrigir_e_mantem_a_pendencia():
+    chamadas: list = []
+    modelo = ModeloFalso("questao", "correcao")
+    modelo.porEsquema[workflow.Escolha] = None
+    grafo = workflow.construirGrafo(modelo, ferramentas(chamadas), InMemorySaver())
+    configuracao = {"configurable": {"thread_id": "n2"}}
+    await grafo.ainvoke(entrada(PEDIDO_OCULTO), config=configuracao)
+    chamadas.clear()
+
+    final = await grafo.ainvoke(entrada("B"), config=configuracao)
+
+    assert chamadas == []
+    assert final["questaoPendente"]["questaoId"] == QID
+    assert "letra" in final["mensagens"][-1].content
+
+
 async def test_questao_propria_do_aluno_descarta_a_pendencia_e_segue_o_caminho_antigo():
     propria = "Corrija: qual a capital? A) Rio B) Brasília C) SP. Resposta B"
     final, chamadas, *_ = await doisTurnos(["questao", "correcao"], propria, "r2")
