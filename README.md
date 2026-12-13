@@ -2,6 +2,8 @@
 
 Assistente conversacional de estudo para concursos: lê o edital, monta o plano, gera e corrige questões e acompanha o desempenho. Projeto final de IA Agêntica (2026.2).
 
+Em produção: <https://meuedital.jerb.net> (saúde da API em [`/api/health`](https://meuedital.jerb.net/api/health)).
+
 > O README vai virar o relatório técnico exigido na entrega (problema, arquitetura, decisões, comparação e resultados). Hoje cobre a organização do projeto e como rodar. A comparação atual está em [RESULTADOS.md](RESULTADOS.md).
 
 ## Estrutura
