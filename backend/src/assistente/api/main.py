@@ -6,7 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 
 from assistente.agentes import agente, multiagente, workflow
 from assistente.api.rotas_cadernos import roteador as roteadorCadernos
@@ -22,10 +22,11 @@ from assistente.api.schemas import (
     RespostaHealth,
     RespostaMaterialWeb,
     RespostaRemocaoMaterial,
-    RespostaUploadEdital,
     RespostaUploadMaterial,
     UsuarioId,
 )
+from assistente.api.tarefas import RespostaTarefa
+from assistente.api.tarefas import roteador as roteadorTarefas
 from assistente.conhecimento import material, material_web
 from assistente.infra import config, observabilidade
 
@@ -65,6 +66,7 @@ app = FastAPI(
 app.include_router(roteadorEdital)
 app.include_router(roteadorCadernos)
 app.include_router(roteadorEstudo)
+app.include_router(roteadorTarefas)
 
 
 def obterArquitetura():
@@ -82,12 +84,14 @@ async def health() -> RespostaHealth:
     return RespostaHealth(status="ok", arquitetura=ARQUITETURA)
 
 
-@app.post("/material", response_model=RespostaUploadEdital | RespostaUploadMaterial)
+@app.post("/material", response_model=RespostaTarefa | RespostaUploadMaterial)
 async def enviarMaterial(
     usuarioId: UsuarioId,
+    resposta: Response,
     arquivo: UploadFile = File(...),
     tipo: Literal["edital", "material"] = Form(...),
-) -> RespostaUploadEdital | RespostaUploadMaterial:
+) -> RespostaTarefa | RespostaUploadMaterial:
+    """Material é indexado na hora. Edital devolve 202 com a tarefa; os cargos saem em GET /tarefas/{id}."""
     conteudo = await arquivo.read()
     if len(conteudo) > LIMITE_UPLOAD_BYTES:
         raise HTTPException(
@@ -103,6 +107,7 @@ async def enviarMaterial(
             temporario.write(conteudo)
             caminhoTemporario = Path(temporario.name)
         if tipo == "edital":
+            resposta.status_code = 202
             return await processarEnvioEdital(usuarioId, caminhoTemporario)
         nomeOriginal = Path(arquivo.filename or "material.pdf").name
         trechosIndexados = material.indexarPdf(usuarioId, caminhoTemporario, nomeOriginal)

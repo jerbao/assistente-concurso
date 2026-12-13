@@ -1,12 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  aguardarTarefa,
   cabecalhoUsuario,
   clienteApi,
   enviarPdf,
   extrairErro,
-  TIMEOUT_EXTRACAO_MS,
+  TIMEOUT_CONSULTA_MS,
 } from '../../shared/api/cliente';
-import type { Disciplina, Edital, ResultadoExtracao, ResumoEdital } from '../../shared/api/tipos';
+import type {
+  Disciplina,
+  Edital,
+  RespostaUploadEdital,
+  ResultadoExtracao,
+  ResumoEdital,
+} from '../../shared/api/tipos';
 import { useApp } from '../../app/AppContext';
 import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao, SeletorArquivos } from '../../shared/components/UI';
@@ -38,6 +45,8 @@ export function CartaoEdital({
   const [rascunho, setRascunho] = useState<ResultadoExtracao | null>(null);
 
   const [lendo, setLendo] = useState(false);
+  const [naFila, setNaFila] = useState(false);
+  const marcarFila = (status: 'fila' | 'rodando') => setNaFila(status === 'fila');
   const [extraindo, setExtraindo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
@@ -73,8 +82,12 @@ export function CartaoEdital({
     }
     setErroPdf('');
     setLendo(true);
-    const resultado = await enviarPdf(arquivo, 'edital');
+    const envio = await enviarPdf(arquivo, 'edital');
+    const resultado = envio.ok
+      ? await aguardarTarefa<RespostaUploadEdital>(envio.dados.tarefa, undefined, undefined, marcarFila)
+      : envio;
     setLendo(false);
+    setNaFila(false);
     if (!resultado.ok) {
       avisar(resultado.erro, 'alerta');
       return;
@@ -91,17 +104,23 @@ export function CartaoEdital({
       const { data, error, response } = await clienteApi.POST('/edital/extrair', {
         params: { header: cabecalhoUsuario() },
         body: { cargo: cargoSelecionado },
-        signal: AbortSignal.timeout(TIMEOUT_EXTRACAO_MS),
+        signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
       });
       if (error || !data) {
         avisar(extrairErro(error, response.status), 'alerta');
         return;
       }
-      setRascunho(data);
+      const resultado = await aguardarTarefa<ResultadoExtracao>(data.tarefa, undefined, undefined, marcarFila);
+      if (!resultado.ok) {
+        avisar(resultado.erro, 'alerta');
+        return;
+      }
+      setRascunho(resultado.dados);
     } catch {
-      avisar('A API demorou demais para responder. Tente de novo.', 'alerta');
+      avisar('Não consegui falar com a API. Ela está rodando?', 'alerta');
     } finally {
       setExtraindo(false);
+      setNaFila(false);
     }
   }
 
@@ -171,7 +190,7 @@ export function CartaoEdital({
             icone="ler"
             variante="primario"
             ocupado={lendo}
-            textoOcupado="Lendo o edital..."
+            textoOcupado={naFila ? 'Na fila, já começo...' : 'Lendo o edital...'}
             onClick={lerEdital}
           >
             Ler edital
@@ -208,7 +227,7 @@ export function CartaoEdital({
                   icone="brilho"
                   variante="primario"
                   ocupado={extraindo}
-                  textoOcupado="Extraindo..."
+                  textoOcupado={naFila ? 'Na fila, já começo...' : 'Extraindo...'}
                   onClick={extrairDisciplinas}
                 >
                   Extrair disciplinas

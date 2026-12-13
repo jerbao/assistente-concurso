@@ -38,3 +38,51 @@ def bancoTemporario(tmp_path, monkeypatch):
     caminho = tmp_path / "estudo.db"
     monkeypatch.setattr(repositorio, "ARQUIVO_BANCO", caminho)
     return caminho
+
+
+@pytest.fixture
+def cliente(bancoTemporario, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from assistente.api import main as api
+
+    monkeypatch.setattr(api.material, "prepararLeisBase", lambda: None)
+    with TestClient(api.app) as c:
+        yield c
+
+
+@pytest.fixture
+def extracaoFalsa(monkeypatch):
+    from datetime import date
+
+    from assistente.conhecimento.edital import extracao
+    from assistente.conhecimento.edital.modelos import Disciplina, Edital, ResultadoExtracao, ResumoEdital
+
+    chamadas = {}
+
+    async def resumoFalso(paginas, modelo=None):
+        chamadas["resumo"] = len(paginas)
+        return ResumoEdital(banca="FGV", orgao="TJPB", dataProva=date(2027, 1, 24), cargos=["Analista Judiciário"])
+
+    async def cargoFalso(paginas, cargo, modelo=None):
+        chamadas["cargo"] = cargo
+        edital = Edital(
+            banca="FGV",
+            cargo=cargo,
+            dataProva=date(2027, 1, 24),
+            disciplinas=[Disciplina(nome="Português", topicos=["Crase"])],
+        )
+        return ResultadoExtracao(edital=edital, avisos=["confira a data"])
+
+    monkeypatch.setattr(extracao, "extrairResumo", resumoFalso)
+    monkeypatch.setattr(extracao, "extrairCargo", cargoFalso)
+    return chamadas
+
+
+@pytest.fixture(autouse=True)
+def tarefasLimpas():
+    from assistente.api import tarefas
+
+    tarefas._tarefas.clear()
+    yield
+    tarefas._tarefas.clear()
