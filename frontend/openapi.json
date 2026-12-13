@@ -2396,6 +2396,82 @@
         "type": "object",
         "title": "Duracoes"
       },
+      "EdicaoCaderno": {
+        "properties": {
+          "assunto": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assunto"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "multiplaEscolha",
+                  "certoErrado"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "dificuldade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "facil",
+                  "medio",
+                  "dificil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dificuldade"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EdicaoCaderno",
+        "description": "Campos do formulário do caderno no chat; qualquer outro (usuário, base) é recusado."
+      },
       "Edital": {
         "properties": {
           "banca": {
@@ -2679,15 +2755,12 @@
           "argumentos": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object",
-                "maxProperties": 20
+                "$ref": "#/components/schemas/EdicaoCaderno"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Argumentos"
+            ]
           }
         },
         "type": "object",
