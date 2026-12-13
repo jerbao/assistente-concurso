@@ -50,6 +50,10 @@ class RespostaReporte(BaseModel):
     status: str
 
 
+class TextoQuestao(BaseModel):
+    texto: str
+
+
 class PedidoRenomear(BaseModel):
     nome: str = Field(min_length=1, max_length=120)
 
@@ -89,6 +93,14 @@ def abrirOu404(usuarioId: str, cadernoId: str) -> cadernos.Caderno:
     return caderno
 
 
+async def textoOu404(usuarioId: str, cadernoId: str, questaoId: str, campo) -> TextoQuestao:
+    try:
+        texto = await asyncio.to_thread(cadernos.textoDaQuestao, usuarioId, cadernoId, questaoId, campo)
+    except LookupError as erro:
+        raise HTTPException(status_code=404, detail="Questão não encontrada.") from erro
+    return TextoQuestao(texto=texto)
+
+
 @roteador.get("", response_model=list[cadernos.ResumoCaderno])
 async def listarCadernos(usuarioId: UsuarioId) -> list[cadernos.ResumoCaderno]:
     return await asyncio.to_thread(cadernos.listarCadernos, usuarioId)
@@ -111,14 +123,15 @@ async def criarCaderno(pedido: PedidoCriarCaderno, usuarioId: UsuarioId) -> cade
     """Gera as primeiras questões e só então salva o caderno: falha na geração não deixa caderno vazio."""
     configuracao = configuracaoLimpa(pedido)
     prova = await gerar(usuarioId, configuracao, pedido.quantidade, evitar=[])
-    return await asyncio.to_thread(
+    caderno = await asyncio.to_thread(
         cadernos.criarCaderno, usuarioId, configuracao, prova.questoes, prova.banca, pedido.nome
     )
+    return cadernos.ocultarGabarito(caderno)
 
 
 @roteador.get("/{cadernoId}", response_model=cadernos.Caderno)
 async def abrirCaderno(cadernoId: IdHex, usuarioId: UsuarioId) -> cadernos.Caderno:
-    return await asyncio.to_thread(abrirOu404, usuarioId, cadernoId)
+    return cadernos.ocultarGabarito(await asyncio.to_thread(abrirOu404, usuarioId, cadernoId))
 
 
 @roteador.post("/{cadernoId}/questoes", response_model=cadernos.Caderno)
@@ -132,11 +145,23 @@ async def gerarMaisQuestoes(cadernoId: IdHex, pedido: PedidoMaisQuestoes, usuari
     evitar = [q.enunciado for q in caderno.questoes]
     prova = await gerar(usuarioId, caderno.configuracao, pedido.quantidade, evitar)
     try:
-        return await asyncio.to_thread(cadernos.adicionarQuestoes, usuarioId, cadernoId, prova.questoes, prova.banca)
+        caderno = await asyncio.to_thread(cadernos.adicionarQuestoes, usuarioId, cadernoId, prova.questoes, prova.banca)
     except LookupError as erro:
         raise HTTPException(status_code=404, detail="Caderno não encontrado.") from erro
     except cadernos.ErroCaderno as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
+    return cadernos.ocultarGabarito(caderno)
+
+
+@roteador.get("/{cadernoId}/questoes/{questaoId}/dica", response_model=TextoQuestao)
+async def verDica(cadernoId: IdHex, questaoId: IdHex, usuarioId: UsuarioId) -> TextoQuestao:
+    return await textoOu404(usuarioId, cadernoId, questaoId, "dica")
+
+
+@roteador.get("/{cadernoId}/questoes/{questaoId}/resolucao", response_model=TextoQuestao)
+async def verResolucao(cadernoId: IdHex, questaoId: IdHex, usuarioId: UsuarioId) -> TextoQuestao:
+    """Pedir a resolução antes de responder revela a resposta: é escolha do aluno, como na prova impressa."""
+    return await textoOu404(usuarioId, cadernoId, questaoId, "resolucao")
 
 
 @roteador.post("/{cadernoId}/questoes/{questaoId}/resposta", response_model=cadernos.Correcao)
@@ -192,7 +217,7 @@ async def renomearCaderno(cadernoId: IdHex, pedido: PedidoRenomear, usuarioId: U
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     if not achou:
         raise HTTPException(status_code=404, detail="Caderno não encontrado.")
-    return await asyncio.to_thread(abrirOu404, usuarioId, cadernoId)
+    return cadernos.ocultarGabarito(await asyncio.to_thread(abrirOu404, usuarioId, cadernoId))
 
 
 @roteador.delete("/{cadernoId}", status_code=204)

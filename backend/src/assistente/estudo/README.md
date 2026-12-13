@@ -28,6 +28,10 @@ Usa `DATA_DIR/estudo.db` com duas tabelas (`respostas` e `revisoes`), sempre fil
 ### `cadernos.py` — Cadernos de questões (SQLite `estudo.db`)
 Tabelas `cadernos` e `questoes_caderno`, sempre filtradas por `usuarioId`. `criarCaderno`, `adicionarQuestoes` (limite de 200 por caderno), `listarCadernos`, `carregarCaderno`, `enunciados`, `responder` (corrige no servidor; a resposta só grava se a questão ainda estiver em branco), `renomearCaderno` e `apagarCaderno`.
 - Dica, resolução e correção não chamam o modelo: tudo vem pronto na geração.
+- O navegador não recebe gabarito, dica nem resolução de questão em branco (`ocultarGabarito`): o gabarito vem na correção e dica e resolução em `GET .../dica` e `GET .../resolucao`, quando o aluno pede.
+
+### `gabarito.py` — Questões do chat com gabarito oculto (SQLite `estudo.db`)
+Tabela `questoes_chat`, sempre filtrada por `usuarioId`. `registrarQuestao` guarda gabarito, explicação e fonte e devolve só `questaoId`, enunciado e alternativas; `corrigirResposta` compara em código, trava a questão, registra no progresso e devolve o resultado. Questão trazida pela própria pessoa continua indo direto para `progresso.registrarResposta`.
 
 ### `geracao.py` — Peças comuns das gerações estruturadas
 `buscarOuErro` (busca no material com erro amigável quando falha ou não acha nada) e `chamarEstruturado` (uma chamada com saída estruturada; erro vira `ErroGeracao`).
