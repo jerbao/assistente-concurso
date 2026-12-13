@@ -36,7 +36,7 @@ LIMITE_PASSOS_SUPERVISOR = 25
 LIMITE_PASSOS_ESPECIALISTA = 15
 MAX_REVISOES = 2
 
-FERRAMENTAS_PLANEJADOR = {"listarTopicos", "consultarDesempenho", "revisoesDoDia"}
+FERRAMENTAS_PLANEJADOR = {"listarTopicos", "consultarDesempenho", "revisoesDoDia", "pesquisarWeb"}
 FERRAMENTAS_ELABORADOR = {"buscarNoMaterial", "criarCaderno", "registrarQuestao"}
 FERRAMENTAS_CORRETOR = {"buscarNoMaterial", "registrarResposta", "corrigirResposta", "apagarProgresso"}
 FERRAMENTAS_EXPLICADOR = {"buscarNoMaterial", "listarTopicosDoMaterial"}
@@ -51,7 +51,7 @@ PROMPT_SUPERVISOR = """Você é o supervisor do assistente de estudos (concursos
 Você não acessa dados diretamente: os especialistas acessam, pelas ferramentas deles, o edital cadastrado do estudante (disciplinas, tópicos, banca, cargo e data da prova), o progresso, as revisões, o material de estudo e a data atual.
 
 Para quem delegar:
-- planejador: plano ou cronograma de estudos, data da prova, tempo até a prova, desempenho, taxa de acerto, pontos fracos e revisões pendentes.
+- planejador: plano ou cronograma de estudos, data da prova, tempo até a prova, desempenho, taxa de acerto, pontos fracos, revisões pendentes e informações de um concurso ou prova na web (edital, datas, banca, vagas).
 - elaborador: criar questões a partir do material e criar cadernos de questões (vários itens salvos na tela Questões).
 - explicador: dúvida sobre o conteúdo de estudo (explicar um conceito, como algo funciona, diferença entre termos, o que diz um trecho do material) e quais os tópicos ou o sumário do material.
 - corretor: corrigir a resposta do estudante, tirar dúvida sobre qual alternativa está certa, registrar acerto ou erro e apagar o progresso.
@@ -70,6 +70,7 @@ Regras obrigatórias:
 
 PROMPT_PLANEJADOR = """Você é o especialista planejador de estudos (concurso, faculdade ou outra prova).
 Use as ferramentas disponíveis (listarTopicos, consultarDesempenho, revisoesDoDia e ferramentas de tempo) para consultar edital, desempenho, revisões e data atual antes de montar recomendações ou cronogramas.
+Para informações de um concurso ou prova que não estão no edital cadastrado (edital publicado, datas, banca, vagas), use pesquisarWeb e apresente só os links devolvidos, com título.
 Regras obrigatórias:
 - Baseie o plano apenas nos dados retornados pelas ferramentas; não invente tópicos, datas de prova ou métricas.
 - Se utilizar trechos de material, cite sempre arquivo e página exatamente como retornados por buscarNoMaterial.
