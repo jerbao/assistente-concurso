@@ -1,4 +1,5 @@
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,13 +37,22 @@ PADROES_PAGINA_GERAL = (
 )
 
 
-def lerPaginas(caminho: Path) -> list[str]:
+class LeituraCancelada(Exception):
+    pass
+
+
+def lerPaginas(caminho: Path, parar: threading.Event | None = None) -> list[str]:
     try:
         leitor = PdfReader(str(caminho))
         if len(leitor.pages) > MAX_PAGINAS:
             raise ErroExtracao(f"O PDF tem mais de {MAX_PAGINAS} páginas.")
-        paginas = [pagina.extract_text() or "" for pagina in leitor.pages]
-    except ErroExtracao:
+        paginas = []
+        for pagina in leitor.pages:
+            # a thread de to_thread não é interrompida pelo timeout da tarefa: ela mesma desiste entre páginas
+            if parar is not None and parar.is_set():
+                raise LeituraCancelada
+            paginas.append(pagina.extract_text() or "")
+    except (ErroExtracao, LeituraCancelada):
         raise
     except Exception as erro:
         raise ErroExtracao("Não consegui abrir o PDF. Confira se o arquivo não está corrompido.") from erro
