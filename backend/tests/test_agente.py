@@ -230,14 +230,29 @@ def test_reconhece_pedido_de_caderno():
     assert not agente.ehPedidoDeCaderno([HumanMessage(content="Crie uma questão sobre o art. 1º")])
 
 
-async def test_pedido_de_caderno_pergunta_o_que_falta_sem_exigir_busca():
+async def test_pedido_de_caderno_sem_chamar_a_ferramenta_e_cobrado():
     pergunta = "Claro! Sobre quais tópicos, qual o tipo (múltipla escolha ou certo/errado) e a dificuldade?"
-    modelo = ModeloFalso([AIMessage(content=pergunta)])
+    chamada = AIMessage(
+        content="",
+        tool_calls=[{"name": "criarCaderno", "args": {"assunto": "Atos", "quantidade": 20}, "id": "k1"}],
+    )
+    modelo = ModeloFalso([AIMessage(content=pergunta), chamada, AIMessage(content="Pronto!")])
 
-    resultado = await rodar(modelo, [criarBusca([])], pedido="Gere pra mim um caderno de questões com 20 questões")
+    pedido = "Gere pra mim um caderno de questões com 20 questões"
+    resultado = await rodar(modelo, [criarBusca([]), criarFerramentaCaderno()], pedido=pedido)
 
-    assert len(modelo.chamadas) == 1
-    assert resultado["mensagens"][-1].content == pergunta
+    assert agente.AVISO_CHAMAR_CADERNO in modelo.chamadas[1][-1].content
+    assert resultado["mensagens"][-1].content == "Pronto!"
+
+
+async def test_falar_em_varias_questoes_sem_pedir_caderno_mantem_as_guardas():
+    deCabeca = "Claro! " + "A primeira questão trata de competência e a segunda de forma. " * 8
+    modelo = ModeloFalso([AIMessage(content=deCabeca), chamadaBusca(), AIMessage(content="Segundo o material...")])
+
+    await rodar(modelo, [criarBusca([])], pedido="explique 3 questões da prova de atos administrativos")
+
+    assert "[Aviso do sistema]" in modelo.chamadas[1][-1].content
+    assert agente.AVISO_CHAMAR_CADERNO not in modelo.chamadas[1][-1].content
 
 
 async def test_montar_resposta_traz_cartao_do_caderno():
@@ -276,3 +291,38 @@ def test_questao_unica_que_cita_caderno_mantem_as_guardas():
 
 def test_resposta_com_varias_questoes_conta_como_caderno():
     assert agente.ehPedidoDeCaderno([HumanMessage(content="quero 10 questões de atos, médio, múltipla escolha")])
+
+
+async def test_agente_com_dois_cadernos_na_mesma_resposta_cria_um():
+    criados = []
+
+    async def criarCaderno(assunto: str, quantidade: int) -> str:
+        criados.append(assunto)
+        return CADERNO_JSON
+
+    ferramenta = StructuredTool.from_function(coroutine=criarCaderno, name="criarCaderno", description="c")
+    modelo = ModeloFalso(
+        [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": "criarCaderno", "args": {"assunto": "A0", "quantidade": 2}, "id": "k0"},
+                    {"name": "criarCaderno", "args": {"assunto": "A1", "quantidade": 2}, "id": "k1"},
+                ],
+            ),
+            AIMessage(content="Pronto!"),
+        ]
+    )
+    grafo = agente.construirGrafo(modelo, [ferramenta], None)
+
+    await grafo.ainvoke(
+        {
+            "mensagens": [HumanMessage(content="gere um caderno")],
+            "revisoes": 0,
+            "aprovada": False,
+            "inicioTurno": 0,
+            "avisosQuestao": 0,
+        }
+    )
+
+    assert criados == ["A0"]

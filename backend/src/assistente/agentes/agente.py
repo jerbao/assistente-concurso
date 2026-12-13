@@ -17,6 +17,7 @@ from assistente.agentes.base import (
     extrairCartoes,
     extrairTexto,
     extrairTrechos,
+    limitarChamada,
     obterMemoria,
     textoAprovacao,
     threadIdUsuario,
@@ -47,6 +48,15 @@ PADRAO_OCULTAR_GABARITO = re.compile(
 PADRAO_PEDIDO_CADERNO = re.compile(r"\bcaderno\b|\bsimulado\b|\b(?:[2-9]|[1-9]\d)\s+quest(?:õ|o)es\b", re.IGNORECASE)
 PADRAO_QUESTAO_UNICA = re.compile(r"\b(?:uma|1)\s+quest(?:ã|a)o\b", re.IGNORECASE)
 FERRAMENTA_CADERNO = "criarCaderno"
+# Pedido explícito de criar caderno: o turno só termina depois de chamar criarCaderno.
+PADRAO_CRIAR_CADERNO = re.compile(
+    r"\b(?:ger[ae]r?|cri[ae]r?|mont[ae]r?|fa[çz]a|fazer|quero|preciso)\b.*\b(?:caderno|simulado)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+AVISO_CHAMAR_CADERNO = (
+    "O estudante pediu um caderno de questões. Chame criarCaderno agora com o assunto e o que ele disse; "
+    "o que faltar usa o padrão e ele confere num formulário. Não escreva questões nem pergunte a configuração em texto."
+)
 PADRAO_GABARITO = re.compile(r"\bgabarito\b|\bresposta\s+correta\b|\balternativa\s+correta\b", re.IGNORECASE)
 
 PROMPT_SISTEMA = """Você é um assistente de estudos: concursos públicos, faculdade, provas e estudo em geral.
@@ -125,6 +135,13 @@ def ehPedidoDeCaderno(mensagens: list[BaseMessage]) -> bool:
     return bool(PADRAO_PEDIDO_CADERNO.search(texto)) and not PADRAO_QUESTAO_UNICA.search(texto)
 
 
+def pedeCriarCaderno(mensagens: list[BaseMessage]) -> bool:
+    pedido = next((m for m in mensagens if isinstance(m, HumanMessage)), None)
+    if pedido is None or not ehPedidoDeCaderno(mensagens):
+        return False
+    return bool(PADRAO_CRIAR_CADERNO.search(extrairTexto(pedido.content)))
+
+
 def pedeGabaritoOculto(mensagens: list[BaseMessage]) -> bool:
     pedido = next((m for m in mensagens if isinstance(m, HumanMessage)), None)
     return pedido is not None and bool(PADRAO_OCULTAR_GABARITO.search(extrairTexto(pedido.content)))
@@ -176,7 +193,8 @@ def construirGrafo(
             [SystemMessage(content=PROMPT_SISTEMA), *estado["mensagens"]],
             config=config,
         )
-        return {"mensagens": [resposta]}
+        anteriores = estado["mensagens"][estado["inicioTurno"] :]
+        return {"mensagens": [limitarChamada(resposta, FERRAMENTA_CADERNO, anteriores)]}
 
     async def revisar(estado: EstadoAgente):
         mensagensTurno = estado["mensagens"][estado["inicioTurno"] :]
@@ -202,8 +220,12 @@ def construirGrafo(
         if estado.get("avisosQuestao", 0) >= MAX_AVISOS_QUESTAO:
             return None
         ferramentasTurno = extrairFerramentasExecutadas(mensagensTurno)
-        if FERRAMENTA_CADERNO in ferramentasTurno or ehPedidoDeCaderno(mensagensTurno):
+        # As guardas de questão só deixam de valer quando o caderno foi de fato pedido à ferramenta:
+        # "explique 3 questões da prova" fala em questões, mas não cria caderno e continua sob as guardas.
+        if FERRAMENTA_CADERNO in ferramentasTurno:
             return None
+        if pedeCriarCaderno(mensagensTurno):
+            return AVISO_CHAMAR_CADERNO
         if not ehPedidoDeQuestao(mensagensTurno):
             # Resposta longa sem nenhuma ferramenta: dúvida de conteúdo respondida de cabeça ou recusa
             # pedindo o material que já está na base. Respostas curtas (saudação, agradecimento) passam.
