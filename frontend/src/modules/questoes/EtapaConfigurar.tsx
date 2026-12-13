@@ -27,8 +27,17 @@ export function EtapaConfigurar({
   disciplinas = [],
   aoVoltar,
   aoGerar,
+  titulo = 'Novo caderno de questões',
+  rotuloVoltar = 'Trocar base',
+  verboGerar = 'Criar e gerar',
+  ocupado = false,
 }: {
   inicial: ConfiguracaoProva;
+  /** Textos trocáveis: o mesmo formulário aparece dentro do Assistente, na confirmação do caderno. */
+  titulo?: string;
+  rotuloVoltar?: string;
+  verboGerar?: string;
+  ocupado?: boolean;
   /** Disciplinas do edital para escolher tópicos (o aluno ainda pode digitar qualquer assunto). */
   disciplinas?: Disciplina[];
   aoVoltar: () => void;
@@ -49,7 +58,7 @@ export function EtapaConfigurar({
   return (
     <section className="cartao" aria-labelledby="tituloEtapaConfigurar">
       <h2 id="tituloEtapaConfigurar" className="titulo-etapa">
-        Novo caderno de questões
+        {titulo}
       </h2>
       <form
         onSubmit={(e) => {
@@ -160,9 +169,11 @@ export function EtapaConfigurar({
         </div>
 
         <div className="fila">
-          <Botao onClick={aoVoltar}>Trocar base</Botao>
-          <Botao type="submit" variante="primario" icone="questoes" disabled={!assuntoLimpo}>
-            Criar e gerar {quantidade} {quantidade === 1 ? 'questão' : 'questões'}
+          <Botao onClick={aoVoltar} disabled={ocupado}>
+            {rotuloVoltar}
+          </Botao>
+          <Botao type="submit" variante="primario" icone="questoes" disabled={!assuntoLimpo} ocupado={ocupado}>
+            {verboGerar} {quantidade} {quantidade === 1 ? 'questão' : 'questões'}
           </Botao>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
+import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 
@@ -17,6 +18,14 @@ export function prepararFormulas(texto: string): string {
 }
 
 const SEM_PARAGRAFO: Components = { p: ({ children }) => <>{children}</> };
+// Tabela larga (o modelo gosta de comparar em tabela) rola dentro do balão em vez de estourar a largura.
+const BLOCOS: Components = {
+  table: ({ children }) => (
+    <div className="tabela-rolagem">
+      <table>{children}</table>
+    </div>
+  ),
+};
 const SO_EM_LINHA = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'table', 'hr', 'img', 'a'];
 
 interface TextoRicoProps {
@@ -31,12 +40,12 @@ export function TextoRico({ children, semMidia = false, emLinha = false }: Texto
   const bloqueados = emLinha ? SO_EM_LINHA : semMidia ? ['img', 'a'] : undefined;
   return (
     <Markdown
-      remarkPlugins={[remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
       disallowedElements={bloqueados}
       unwrapDisallowed
       skipHtml={semMidia || emLinha}
-      components={emLinha ? SEM_PARAGRAFO : undefined}
+      components={emLinha ? SEM_PARAGRAFO : BLOCOS}
     >
       {prepararFormulas(children)}
     </Markdown>
