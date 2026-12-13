@@ -282,11 +282,63 @@ async def doisTurnos(tipos, segunda, thread, escolha=1, corrigir=None):
     return final, chamadas, grafo, configuracao
 
 
-async def test_outro_assunto_zera_a_pendencia_e_nao_corrige():
-    final, chamadas, *_ = await doisTurnos(["questao", "duvida"], "qual o prazo do recurso?", "r1")
+async def test_nova_questao_zera_a_pendencia_e_nao_corrige():
+    final, chamadas, *_ = await doisTurnos(["questao", "questao"], "crie outra questão sobre prazos", "r1")
 
     assert "corrigirResposta" not in nomesChamados(chamadas)
     assert final["questaoPendente"] == {}
+
+
+async def test_duvida_mantem_a_pendencia_e_o_B_seguinte_corrige():
+    final, chamadas, grafo, configuracao = await doisTurnos(["questao", "duvida", "duvida"], "me dá uma dica", "r6")
+    assert final["questaoPendente"]["questaoId"] == QID
+    chamadas.clear()
+
+    await grafo.ainvoke(entrada("B"), config=configuracao)
+
+    assert chamadas == [("corrigirResposta", {"questaoId": QID, "resposta": 1})]
+
+
+async def test_acho_que_o_gabarito_e_B_corrige_a_questao_guardada():
+    final, chamadas, *_ = await doisTurnos(["questao", "correcao"], "acho que o gabarito é B", "r7")
+
+    assert chamadas == [("corrigirResposta", {"questaoId": QID, "resposta": 1})]
+    assert final["questaoPendente"] == {}
+
+
+def test_tem_alternativas_exige_A_B_e_C():
+    assert workflow.temAlternativas("Qual? A) x B) y C) z")
+    assert not workflow.temAlternativas("acho que o gabarito é B")
+    assert not workflow.temAlternativas("A) x B) y")
+
+
+async def test_saida_estruturada_vazia_ao_guardar_vira_falha_sem_registrar():
+    chamadas: list = []
+    modelo = ModeloFalso("questao")
+    modelo.porEsquema[workflow.QuestaoEstruturada] = None
+    grafo = workflow.construirGrafo(modelo, ferramentas(chamadas), InMemorySaver())
+
+    final = await grafo.ainvoke(entrada(PEDIDO_OCULTO), config={"configurable": {"thread_id": "n1"}})
+
+    assert "registrarQuestao" not in nomesChamados(chamadas)
+    assert final["mensagens"][-1].content == workflow.FALHA_GUARDAR
+    assert not final.get("questaoPendente")
+
+
+async def test_escolha_vazia_pede_a_letra_sem_corrigir_e_mantem_a_pendencia():
+    chamadas: list = []
+    modelo = ModeloFalso("questao", "correcao")
+    modelo.porEsquema[workflow.Escolha] = None
+    grafo = workflow.construirGrafo(modelo, ferramentas(chamadas), InMemorySaver())
+    configuracao = {"configurable": {"thread_id": "n2"}}
+    await grafo.ainvoke(entrada(PEDIDO_OCULTO), config=configuracao)
+    chamadas.clear()
+
+    final = await grafo.ainvoke(entrada("B"), config=configuracao)
+
+    assert chamadas == []
+    assert final["questaoPendente"]["questaoId"] == QID
+    assert "letra" in final["mensagens"][-1].content
 
 
 async def test_questao_propria_do_aluno_descarta_a_pendencia_e_segue_o_caminho_antigo():
