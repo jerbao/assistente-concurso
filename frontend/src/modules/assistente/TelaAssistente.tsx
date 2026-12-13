@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Botao, CabecalhoTela } from '../../shared/components/UI';
 import { PainelChat, type PainelChatHandle } from '../chat/PainelChat';
 
-export function TelaDuvidas() {
+/** Chat geral da plataforma: tira dúvidas com fonte e cria cadernos de questões. */
+export function TelaAssistente() {
   const chatRef = useRef<PainelChatHandle>(null);
   const [temMensagens, setTemMensagens] = useState(false);
   const [busca] = useSearchParams();
@@ -13,8 +14,8 @@ export function TelaDuvidas() {
     <div>
       <CabecalhoTela
         sobre="Estudar"
-        titulo="Dúvidas"
-        texto="Pergunte sobre qualquer ponto do seu material. As respostas citam arquivo e página."
+        titulo="Assistente"
+        texto="Tire dúvidas sobre o seu material, com arquivo e página, ou peça um caderno de questões direto por aqui."
         acoes={
           temMensagens ? (
             <Botao icone="refazer" onClick={() => chatRef.current?.reiniciar()}>
@@ -23,12 +24,13 @@ export function TelaDuvidas() {
           ) : undefined
         }
       />
+      {/* O modo continua "duvidas": é a chave das conversas já guardadas neste navegador. */}
       <PainelChat
         ref={chatRef}
         modo="duvidas"
-        placeholder="Pergunte sobre o seu material ou o edital..."
-        boasVindas="Oi! Pergunte qualquer ponto do seu material ou do edital. Eu respondo citando arquivo e página."
-        respostasRapidas={['Explique com um exemplo', 'Resuma em tópicos', 'Onde isso cai na prova?']}
+        placeholder="Pergunte sobre o material ou peça: gere um caderno com 10 questões..."
+        boasVindas="Oi! Posso explicar qualquer ponto do seu material, citando arquivo e página, ou montar um caderno de questões para você resolver. É só pedir."
+        respostasRapidas={['Explique com um exemplo', 'Resuma em tópicos', 'Gere um caderno de questões sobre isso']}
         aoMudarMensagens={setTemMensagens}
         textoInicial={pergunta}
       />

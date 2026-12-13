@@ -158,7 +158,7 @@ export function linkDaAcao(acao: AcaoBloco, arquivos: string[]): { para: string;
   if (acao.tipo === 'resumo') return { para: `/resumos/novo?${busca}`, rotulo: 'Gerar resumo' };
   if (acao.tipo === 'duvida') {
     const pergunta = `Me explique ${acao.assunto} com um exemplo, citando o material.`;
-    return { para: `/duvidas?${new URLSearchParams({ pergunta })}`, rotulo: 'Estudar com o assistente' };
+    return { para: `/assistente?${new URLSearchParams({ pergunta })}`, rotulo: 'Estudar com o assistente' };
   }
   return null;
 }

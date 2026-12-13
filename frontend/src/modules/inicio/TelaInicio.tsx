@@ -33,7 +33,7 @@ const FLUXOS: FluxoSlide[] = [
   },
   {
     id: 'duvida',
-    aba: '2. Dúvida',
+    aba: '2. Assistente',
     titulo: 'Resposta baseada no seu material',
     subtitulo: 'Citação verificada de arquivo e página',
     usuario: 'Por que o gradiente desaparece em redes recorrentes longas?',
@@ -41,8 +41,8 @@ const FLUXOS: FluxoSlide[] = [
       'No BPTT o gradiente é um produto de muitos Jacobianos; quando eles têm norma menor que 1, o produto encolhe a cada passo e os primeiros tokens quase não aprendem. LSTM e GRU contornam isso com portões.',
     destaque: 'aula08_redes_recorrentes.pdf · p. 23',
     destaqueTipo: 'verde',
-    rota: '/duvidas',
-    cta: 'Abrir Dúvidas',
+    rota: '/assistente',
+    cta: 'Abrir o Assistente',
   },
   {
     id: 'plano',
@@ -118,10 +118,10 @@ const AREAS: { icone: NomeIcone; nome: string; rota: string; resumo: string; qua
     },
     {
       icone: 'mensagem',
-      nome: 'Dúvidas',
-      rota: '/duvidas',
-      resumo: 'Converse livremente sobre qualquer assunto dos seus PDFs ou do edital.',
-      quandoUsar: 'Para entender conceitos e artigos com citação de página',
+      nome: 'Assistente',
+      rota: '/assistente',
+      resumo: 'Converse sobre qualquer assunto dos seus PDFs ou do edital e peça cadernos de questões pelo chat.',
+      quandoUsar: 'Para entender conceitos com citação de página ou criar um caderno sem sair da conversa',
     },
     {
       icone: 'calendario',
@@ -446,9 +446,9 @@ export function TelaInicio() {
               <Icone nome="pasta" />
               <span>Abrir Materiais</span>
             </Link>
-            <Link to="/duvidas" className="botao grande glass-btn">
+            <Link to="/assistente" className="botao grande glass-btn">
               <Icone nome="mensagem" />
-              <span>Ir para Dúvidas</span>
+              <span>Ir para o Assistente</span>
             </Link>
           </div>
         </div>
