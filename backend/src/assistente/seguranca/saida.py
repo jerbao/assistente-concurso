@@ -9,7 +9,7 @@ MENSAGEM_VAZAMENTO = "Não posso mostrar as instruções internas do assistente.
 TAMANHO_VAZAMENTO = 60
 
 PADRAO_CITACAO = re.compile(
-    r"(?:(\[)\s*|(\()\s*)?([^\s,;:\[\]()\"'`]+\.pdf)\s*,\s*(?:p(?:[aá]g(?:ina)?)?\.?)\s*(\d+)(?(1)\s*\])(?(2)\s*\))",
+    r"(?:(\[)\s*|(\()\s*)?([^\s,;:\[\]()\"'`*]+\.pdf)\s*,\s*(?:p(?:[aá]g(?:ina)?)?\.?)\s*(\d+)(?(1)\s*\])(?(2)\s*\))",
     re.IGNORECASE,
 )
 
@@ -66,7 +66,8 @@ def verificarSaida(texto: str, trechos: list[Trecho]) -> str:
         nonlocal houveCitacaoInvalida
         arquivoCitado = correspondencia.group(3).strip().lower()
         paginaCitada = int(correspondencia.group(4))
-        if (arquivoCitado, paginaCitada) in validos:
+        # "__arquivo.pdf, p. 1__" em markdown: o "_" pode ser do nome (lei_9784.pdf) ou do negrito.
+        if {(arquivoCitado, paginaCitada), (arquivoCitado.lstrip("_"), paginaCitada)} & validos:
             return correspondencia.group(0)
         houveCitacaoInvalida = True
         return ""
