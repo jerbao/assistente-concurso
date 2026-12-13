@@ -12,11 +12,15 @@ from langgraph.types import Command
 from assistente.agentes import revisor
 from assistente.agentes.base import (
     Resposta,
+    concluirAprovacao,
     extrairAprovacaoPendente,
+    extrairCartoes,
     extrairTexto,
     extrairTrechos,
     obterMemoria,
+    textoAprovacao,
     threadIdUsuario,
+    valorRetomada,
 )
 from assistente.estudo.escopo import Escopo
 from assistente.ferramentas import cliente as ferramentas
@@ -39,16 +43,23 @@ PADRAO_OCULTAR_GABARITO = re.compile(
     r"|\bgabarito\s+(?:s[oó]|somente|apenas)\s+depois\b|\bsem\s+(?:o\s+)?gabarito\b",
     re.IGNORECASE,
 )
+# Caderno: a palavra ou várias questões de uma vez ("10 questões"). Uma questão só continua com as guardas.
+PADRAO_PEDIDO_CADERNO = re.compile(r"\bcaderno\b|\bsimulado\b|\b(?:[2-9]|[1-9]\d)\s+quest(?:õ|o)es\b", re.IGNORECASE)
+PADRAO_QUESTAO_UNICA = re.compile(r"\b(?:uma|1)\s+quest(?:ã|a)o\b", re.IGNORECASE)
+FERRAMENTA_CADERNO = "criarCaderno"
 PADRAO_GABARITO = re.compile(r"\bgabarito\b|\bresposta\s+correta\b|\balternativa\s+correta\b", re.IGNORECASE)
 
 PROMPT_SISTEMA = """Você é um assistente de estudos: concursos públicos, faculdade, provas e estudo em geral.
 Ajude o estudante utilizando as ferramentas disponíveis conforme a necessidade:
 - buscarNoMaterial: busca trechos relevantes no material de estudo cadastrado com arquivo e página.
 - listarTopicos: lista as disciplinas, tópicos, banca, cargo e data da prova do edital do estudante.
+- listarTopicosDoMaterial: lista os tópicos (títulos de seção com arquivo e página) do material escolhido.
 - registrarResposta: registra acerto ou erro de uma questão por tópico na data informada.
 - consultarDesempenho: consulta o desempenho acumulado por tópico (acertos, total e taxa).
 - revisoesDoDia: lista as revisões pendentes até a data informada.
 - apagarProgresso: apaga todo o progresso e histórico de revisões do estudante.
+- criarCaderno: cria e salva um caderno de questões (várias questões que o estudante resolve na tela Questões).
+- pesquisarWeb: pesquisa na web informações sobre um concurso ou prova (edital, datas, banca).
 - get_current_time: obtém a data e hora atual em um fuso horário.
 - convert_time: converte horários entre fusos horários.
 
@@ -65,7 +76,10 @@ Regras obrigatórias:
 10. Cite a página do trecho de onde saiu cada frase usada no enunciado e no gabarito, não a de um trecho vizinho.
 11. O edital é opcional. Sem edital (ou sem banca cadastrada), não pare: elabore a questão a partir do material escolhido, no estilo de prova em geral.
 12. Nunca diga que buscou no material sem ter chamado buscarNoMaterial neste turno.
-13. Para dúvida sobre o conteúdo (explicar um conceito, como algo funciona, diferença entre termos), chame buscarNoMaterial com o assunto antes de responder e explique com base nos trechos, citando arquivo e página. Não peça ao estudante para enviar ou indicar o material: a base desta conversa já está definida. Só se a busca não trouxer nada sobre o assunto, diga que o material não trata disso."""
+13. Para dúvida sobre o conteúdo (explicar um conceito, como algo funciona, diferença entre termos), chame buscarNoMaterial com o assunto antes de responder e explique com base nos trechos, citando arquivo e página. Não peça ao estudante para enviar ou indicar o material: a base desta conversa já está definida. Só se a busca não trouxer nada sobre o assunto, diga que o material não trata disso.
+14. Pedido de caderno, simulado ou lista com várias questões: chame criarCaderno logo, sem perguntar nada em texto e sem escrever as questões. Passe o que o estudante já disse (assunto ou tópicos, um por linha, cada um uma frase descritiva com os termos do material, ex.: "mecanismo de atenção e self-attention no Transformer", nunca uma palavra solta como "Transformer", que não acha nada no material; quantidade; tipo multiplaEscolha ou certoErrado; dificuldade facil, medio ou dificil) e use os padrões no resto (quantidade 10, multiplaEscolha, medio). Se o assunto não foi dito ("sobre isso", "sobre esse assunto"), descreva o tema das últimas mensagens com os termos usados nelas; se não houver tema, passe assunto vazio. O sistema mostra um formulário para o estudante conferir, ajustar e confirmar.
+15. Chame criarCaderno uma única vez por pedido. Quando a ferramenta devolver o caderno, diga em uma frase que ele ficou pronto, com o nome e o total de questões, sem falar de formulário nem de ajustes (ou repita o erro devolvido pela ferramenta). Se a ferramenta disser que a ação foi recusada, diga que o caderno não foi gerado.
+16. Pergunta sobre os tópicos, o sumário ou do que trata o material (uma aula, apostila ou PDF): chame listarTopicosDoMaterial e responda com os tópicos em ordem, citando arquivo e página. Só use listarTopicos (edital) se a pergunta for sobre o edital ou a prova."""
 
 
 class EstadoAgente(TypedDict):
@@ -100,6 +114,15 @@ AVISO_SEM_BUSCA = (
     "com o assunto pedido e elabore a questão usando apenas os trechos retornados. "
     "Só diga que o material não tem o conteúdo se a busca não trouxer trechos sobre o assunto."
 )
+
+
+def ehPedidoDeCaderno(mensagens: list[BaseMessage]) -> bool:
+    """Caderno é criado pela ferramenta, não escrito no texto: as guardas de questão não valem."""
+    pedido = next((m for m in mensagens if isinstance(m, HumanMessage)), None)
+    if pedido is None:
+        return False
+    texto = extrairTexto(pedido.content)
+    return bool(PADRAO_PEDIDO_CADERNO.search(texto)) and not PADRAO_QUESTAO_UNICA.search(texto)
 
 
 def pedeGabaritoOculto(mensagens: list[BaseMessage]) -> bool:
@@ -179,6 +202,8 @@ def construirGrafo(
         if estado.get("avisosQuestao", 0) >= MAX_AVISOS_QUESTAO:
             return None
         ferramentasTurno = extrairFerramentasExecutadas(mensagensTurno)
+        if FERRAMENTA_CADERNO in ferramentasTurno or ehPedidoDeCaderno(mensagensTurno):
+            return None
         if not ehPedidoDeQuestao(mensagensTurno):
             # Resposta longa sem nenhuma ferramenta: dúvida de conteúdo respondida de cabeça ou recusa
             # pedindo o material que já está na base. Respostas curtas (saudação, agradecimento) passam.
@@ -248,7 +273,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
     aprovacao = extrairAprovacaoPendente(interrupcoes)
     if aprovacao is not None:
         return Resposta(
-            texto=f"Ação pendente de aprovação: {aprovacao['ferramenta']}.",
+            texto=textoAprovacao(aprovacao),
             ferramentas=ferramentasTurno,
             agentes=[],
             aprovacaoPendente=aprovacao,
@@ -265,6 +290,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict) -> Resposta
         agentes=[],
         aprovacaoPendente=None,
         bloqueio=None,
+        cartoes=extrairCartoes(mensagensTurno),
     )
 
 
@@ -304,7 +330,9 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
     return await montarResposta(grafo, configuracao, resultado)
 
 
-async def aprovar(usuarioId: str, conversaId: str, aprovado: bool, escopo: Escopo | None = None) -> Resposta:
+async def aprovar(
+    usuarioId: str, conversaId: str, aprovado: bool, escopo: Escopo | None = None, argumentos: dict | None = None
+) -> Resposta:
     threadId = threadIdUsuario(usuarioId, conversaId)
     configuracao = {
         "configurable": {"thread_id": threadId},
@@ -324,5 +352,5 @@ async def aprovar(usuarioId: str, conversaId: str, aprovado: bool, escopo: Escop
             aprovacaoPendente=None,
             bloqueio=None,
         )
-    resultado = await grafo.ainvoke(Command(resume=aprovado), config=configuracao)
-    return await montarResposta(grafo, configuracao, resultado)
+    resultado = await grafo.ainvoke(Command(resume=valorRetomada(aprovado, argumentos)), config=configuracao)
+    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado))

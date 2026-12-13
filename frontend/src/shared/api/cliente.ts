@@ -5,7 +5,8 @@ import { lerUsuario } from '../lib/usuario';
 
 export const BASE_API = '/api';
 export const TIMEOUT_CONSULTA_MS = 30_000;
-export const TIMEOUT_CHAT_MS = 180_000;
+// Gerar um caderno pelo chat (agente + geração em lotes) pode passar de 3 min; o nginx corta em 330 s.
+export const TIMEOUT_CHAT_MS = 300_000;
 export const TIMEOUT_EXTRACAO_MS = 300_000;
 
 export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: string };

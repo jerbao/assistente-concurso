@@ -174,6 +174,24 @@ def titulosDosArquivos(usuarioId: str, arquivos: list[str] | None, limite: int =
     return [titulos[int(i * passo)] for i in range(limite)]
 
 
+def inicioDosArquivos(usuarioId: str, arquivos: list[str] | None, partesPorArquivo: int = 2) -> list[Trecho]:
+    """Começo da primeira página de cada PDF: onde apostilas e guias costumam trazer o sumário."""
+    resultado = obterColecao().get(
+        where=filtroUsuario(usuarioId, arquivos, {"pagina": 1}), include=["documents", "metadatas"]
+    )
+    pares = sorted(
+        zip(resultado["metadatas"], resultado["documents"], strict=True),
+        key=lambda par: (par[0]["arquivo"], par[0].get("parte", 0)),
+    )
+    trechos: list[Trecho] = []
+    porArquivo: Counter = Counter()
+    for metadado, texto in pares:
+        if porArquivo[metadado["arquivo"]] < partesPorArquivo:
+            porArquivo[metadado["arquivo"]] += 1
+            trechos.append(paraTrecho(texto, metadado))
+    return trechos
+
+
 def contarLinhas(paginas: list[tuple[int, str]]) -> Counter:
     contagem: Counter = Counter()
     for _, texto in paginas:
@@ -290,6 +308,36 @@ def buscarArtigosCitados(colecao, filtro: dict, consulta: str) -> list[Trecho]:
     return encontrados[:LIMITE_ARTIGOS_EXATOS]
 
 
+# Busca por termo: só para assunto curto (1 a 3 palavras), cujo embedding é fraco demais para a distância.
+MAXIMO_TERMOS_LITERAIS = 3
+LIMITE_TRECHOS_VARRIDOS = 5000
+PALAVRAS_VAZIAS = frozenset(
+    "a o as os de da do das dos e em no na nos nas um uma para por com sobre que se ao aos sem ou".split()
+)
+
+
+def termosDaConsulta(consulta: str) -> list[str]:
+    """Palavras com conteúdo, sem o plural ("Transformers" acha "Transformer" e "Transformers")."""
+    palavras = ["".join(c for c in palavra if c.isalnum() or c == "-").casefold() for palavra in consulta.split()]
+    termos = [p for p in palavras if len(p) >= 3 and p not in PALAVRAS_VAZIAS]
+    return [t[:-1] if len(t) > 4 and t.endswith("s") else t for t in termos]
+
+
+def buscarPorTermo(colecao, filtro: dict, consulta: str, k: int) -> list[Trecho]:
+    """Trechos que contêm todos os termos, os que mais repetem primeiro; vazio se a consulta não é curta."""
+    termos = termosDaConsulta(consulta)
+    if not termos or len(termos) > MAXIMO_TERMOS_LITERAIS:
+        return []
+    resultado = colecao.get(where=filtro, limit=LIMITE_TRECHOS_VARRIDOS, include=["documents", "metadatas"])
+    pontuados = []
+    for texto, metadado in zip(resultado["documents"], resultado["metadatas"], strict=True):
+        minusculo = texto.casefold()
+        if all(termo in minusculo for termo in termos):
+            pontuados.append((sum(minusculo.count(termo) for termo in termos), texto, metadado))
+    pontuados.sort(key=lambda item: (-item[0], str(item[2]["arquivo"]), int(item[2]["pagina"])))
+    return [paraTrecho(texto, metadado) for _, texto, metadado in pontuados[:k]]
+
+
 def buscarTrechos(
     usuarioId: str,
     consulta: str,
@@ -328,6 +376,8 @@ def buscarTrechos(
     ]
     vistos = {(t["arquivo"], t["pagina"], t["texto"]) for t in exatos}
     juntos = exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos]
+    if not juntos:
+        juntos = buscarPorTermo(colecao, filtro, consulta, k)
     return juntos[: max(k, len(exatos))]
 
 
@@ -365,5 +415,6 @@ def buscarVarios(
             )
             if distanciaMaxima is None or distancia <= distanciaMaxima
         ]
-        listas.append(exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos])
+        juntos = exatos + [t for t in semanticos if (t["arquivo"], t["pagina"], t["texto"]) not in vistos]
+        listas.append(juntos or buscarPorTermo(colecao, filtro, consulta, k))
     return listas

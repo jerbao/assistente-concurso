@@ -2,16 +2,42 @@ from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.types import interrupt
 
 
+def camposVisiveis(ferramenta: BaseTool) -> set[str]:
+    """Campos que o modelo vê na ferramenta: os únicos que o estudante pode ajustar ao aprovar."""
+    esquema = ferramenta.args_schema
+    if isinstance(esquema, dict):
+        return set(esquema.get("properties", {}))
+    return set(getattr(esquema, "model_fields", {}) or {})
+
+
+def argumentosAprovados(originais: dict, resposta, permitidos: set[str]) -> tuple[bool, dict]:
+    """Interpreta a retomada: `True`/`False`, ou `{"aprovado": True, "argumentos": {...}}` vindo do formulário.
+
+    Só campos visíveis entram; usuário e base continuam os injetados pelo sistema.
+    """
+    if isinstance(resposta, bool):
+        return resposta, originais
+    if isinstance(resposta, dict) and resposta.get("aprovado") is True:
+        novos = resposta.get("argumentos")
+        if isinstance(novos, dict):
+            return True, {**originais, **{chave: valor for chave, valor in novos.items() if chave in permitidos}}
+        return True, originais
+    return False, originais
+
+
 def exigirAprovacao(ferramenta: BaseTool) -> BaseTool:
+    permitidos = camposVisiveis(ferramenta)
+
     async def executarComAprovacao(**argumentos):
-        aprovado = interrupt(
+        resposta = interrupt(
             {
                 "ferramenta": ferramenta.name,
                 "argumentos": argumentos,
             }
         )
-        if aprovado is True:
-            return await ferramenta.ainvoke(argumentos)
+        aprovado, argumentosFinais = argumentosAprovados(argumentos, resposta, permitidos)
+        if aprovado:
+            return await ferramenta.ainvoke(argumentosFinais)
         return "ação recusada pelo usuário"
 
     return StructuredTool.from_function(

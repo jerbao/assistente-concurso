@@ -48,6 +48,8 @@ class PedidoChat(PedidoEscopo):
 class PedidoAprovacao(PedidoEscopo):
     conversaId: str = Field(min_length=1, max_length=128)
     aprovado: bool
+    # Configuração ajustada pelo estudante no formulário (ex.: caderno); só campos visíveis da ferramenta valem.
+    argumentos: dict[str, Any] | None = Field(default=None, max_length=20)
 
 
 class RespostaHealth(BaseModel):
@@ -96,9 +98,17 @@ class AprovacaoPendente(BaseModel):
     argumentos: dict[str, Any] = Field(default_factory=dict)
 
 
+class Cartao(BaseModel):
+    tipo: Literal["caderno"]
+    id: str
+    titulo: str
+    total: int
+
+
 class RespostaChat(BaseModel):
     texto: str
     ferramentas: list[str] = Field(default_factory=list)
     agentes: list[str] = Field(default_factory=list)
     aprovacaoPendente: AprovacaoPendente | None = None
     bloqueio: str | None = None
+    cartoes: list[Cartao] = Field(default_factory=list)

@@ -164,5 +164,6 @@ async def aprovar(
         pedido.conversaId,
         pedido.aprovado,
         pedido.escopo(),
+        argumentos=pedido.argumentos,
     )
     return asdict(resposta)

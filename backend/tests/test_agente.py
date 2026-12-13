@@ -212,3 +212,67 @@ async def test_duvida_com_busca_nao_recebe_aviso():
 
     assert resultado["avisosQuestao"] == 0
     assert resultado["mensagens"][-1].content == explicacao.content
+
+
+CADERNO_JSON = '{"caderno": {"id": "' + "a" * 32 + '", "nome": "Transformers", "total": 20}}'
+
+
+def criarFerramentaCaderno() -> StructuredTool:
+    async def criarCaderno(assunto: str, quantidade: int) -> str:
+        return CADERNO_JSON
+
+    return StructuredTool.from_function(coroutine=criarCaderno, name="criarCaderno", description="caderno")
+
+
+def test_reconhece_pedido_de_caderno():
+    assert agente.ehPedidoDeCaderno([HumanMessage(content="Gere pra mim um caderno de questões com 20 questões")])
+    assert agente.ehPedidoDeCaderno([HumanMessage(content="monte um simulado de 10 questões")])
+    assert not agente.ehPedidoDeCaderno([HumanMessage(content="Crie uma questão sobre o art. 1º")])
+
+
+async def test_pedido_de_caderno_pergunta_o_que_falta_sem_exigir_busca():
+    pergunta = "Claro! Sobre quais tópicos, qual o tipo (múltipla escolha ou certo/errado) e a dificuldade?"
+    modelo = ModeloFalso([AIMessage(content=pergunta)])
+
+    resultado = await rodar(modelo, [criarBusca([])], pedido="Gere pra mim um caderno de questões com 20 questões")
+
+    assert len(modelo.chamadas) == 1
+    assert resultado["mensagens"][-1].content == pergunta
+
+
+async def test_montar_resposta_traz_cartao_do_caderno():
+    chamada = AIMessage(
+        content="",
+        tool_calls=[{"name": "criarCaderno", "args": {"assunto": "Transformers", "quantidade": 20}, "id": "k1"}],
+    )
+    modelo = ModeloFalso([chamada, AIMessage(content="Pronto! Seu caderno está criado.")])
+    grafo = agente.construirGrafo(modelo, [criarFerramentaCaderno()], None)
+    entrada = {
+        "mensagens": [HumanMessage(content="pode gerar o caderno")],
+        "revisoes": 0,
+        "aprovada": False,
+        "inicioTurno": 0,
+        "avisosQuestao": 0,
+    }
+
+    class GrafoSemEstado:
+        async def aget_state(self, configuracao):
+            class Estado:
+                interrupts = ()
+
+            return Estado()
+
+    resultado = await grafo.ainvoke(entrada)
+    resposta = await agente.montarResposta(GrafoSemEstado(), {}, resultado)
+
+    assert resposta.cartoes == [{"tipo": "caderno", "id": "a" * 32, "titulo": "Transformers", "total": 20}]
+    assert "criarCaderno" in resposta.ferramentas
+
+
+def test_questao_unica_que_cita_caderno_mantem_as_guardas():
+    assert not agente.ehPedidoDeCaderno([HumanMessage(content="Gere uma questão sobre o caderno de atos")])
+    assert not agente.ehPedidoDeCaderno([HumanMessage(content="crie 1 questão estilo simulado")])
+
+
+def test_resposta_com_varias_questoes_conta_como_caderno():
+    assert agente.ehPedidoDeCaderno([HumanMessage(content="quero 10 questões de atos, médio, múltipla escolha")])

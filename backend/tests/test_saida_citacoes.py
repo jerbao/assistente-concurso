@@ -22,3 +22,25 @@ def test_citacao_em_negrito_inventada_e_removida():
     resultado = saida.verificarSaida("Fonte: **constituicao.pdf, p. 99**.", TRECHOS)
     assert "p. 99" not in resultado
     assert "foram removidas" in resultado
+
+
+# ---------- nomes de arquivo com espaço ----------
+
+AULA = "Aula 09 - Encoder-Decoder e Transformers.pdf"
+
+
+def test_citacao_de_arquivo_com_espaco_no_nome_e_mantida():
+    texto = f"Os tópicos estão no sumário ({AULA}, p. 1) e a atenção em [{AULA}, p. 7]."
+    trechos = [{"arquivo": AULA, "pagina": 1, "texto": "x"}, {"arquivo": AULA, "pagina": 7, "texto": "y"}]
+
+    assert saida.verificarSaida(texto, trechos) == texto
+
+
+def test_citacao_de_arquivo_com_espaco_e_pagina_errada_sai_inteira():
+    texto = f"Veja {AULA}, p. 99 para detalhes."
+    trechos = [{"arquivo": AULA, "pagina": 1, "texto": "x"}]
+
+    resultado = saida.verificarSaida(texto, trechos)
+
+    assert "Aula 09" not in resultado and "Transformers.pdf" not in resultado
+    assert saida.AVISO_CITACAO in resultado
