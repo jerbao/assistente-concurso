@@ -160,7 +160,7 @@ def test_com_vagas_ocupadas_fica_na_fila_sem_504_e_depois_roda(vagasOcupadas, mo
     # a leitura do PDF conta no prazo da tarefa: 0,2 s de leitura cabem em 1 s, a fila (1,6 s) não cabe
     paginas = leitura.lerPaginas(CAMINHO_EDITAL_EXEMPLO)
 
-    def lerDevagar(caminho):
+    def lerDevagar(caminho, parar=None):
         time.sleep(0.2)
         return paginas
 
