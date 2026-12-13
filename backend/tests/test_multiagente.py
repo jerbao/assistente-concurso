@@ -138,3 +138,39 @@ def test_prompt_do_supervisor_recusa_dados_de_outro_usuario():
 def test_sem_fontes_quando_a_acao_foi_apagar_progresso():
     assert multiagente.precisaDeFontes(["buscarNoMaterial", "registrarResposta"])
     assert not multiagente.precisaDeFontes(["buscarNoMaterial", "apagarProgresso"])
+
+
+def test_elaborador_recebe_criarCaderno():
+    assert "criarCaderno" in multiagente.FERRAMENTAS_ELABORADOR
+
+
+@pytest.mark.asyncio
+async def test_especialista_repassa_cartao_do_caderno_ao_supervisor():
+    caderno = '{"caderno": {"id": "' + "b" * 32 + '", "nome": "Atos", "total": 5}}'
+
+    async def criarCaderno(assunto: str, quantidade: int) -> str:
+        return caderno
+
+    ferramenta = StructuredTool.from_function(coroutine=criarCaderno, name="criarCaderno", description="caderno")
+    chamadaElaborador = AIMessage(
+        content="", tool_calls=[{"name": "elaborador", "args": {"tarefa": "Crie caderno: Atos, 5, medio"}, "id": "s1"}]
+    )
+    chamadaCaderno = AIMessage(
+        content="", tool_calls=[{"name": "criarCaderno", "args": {"assunto": "Atos", "quantidade": 5}, "id": "e1"}]
+    )
+    modelo = ModeloComFerramentasFalso(
+        [chamadaElaborador, chamadaCaderno, AIMessage(content="Caderno criado."), AIMessage(content="Pronto!")]
+    )
+    grafo = multiagente.construirGrafoSupervisor(modelo, [criarBuscaFalsa([]), ferramenta], None)
+
+    resultado = await grafo.ainvoke(
+        {
+            "mensagens": [HumanMessage(content="gere o caderno")],
+            "agentes": None,
+            "ferramentas": None,
+            "trechos": None,
+            "cartoes": None,
+        }
+    )
+
+    assert resultado["cartoes"] == [{"tipo": "caderno", "id": "b" * 32, "titulo": "Atos", "total": 5}]

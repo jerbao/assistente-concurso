@@ -644,6 +644,20 @@ export interface components {
             /** Questoes */
             questoes?: components["schemas"]["QuestaoCaderno"][];
         };
+        /** Cartao */
+        Cartao: {
+            /**
+             * Tipo
+             * @constant
+             */
+            tipo: "caderno";
+            /** Id */
+            id: string;
+            /** Titulo */
+            titulo: string;
+            /** Total */
+            total: number;
+        };
         /** Cobertura */
         Cobertura: {
             /**
@@ -845,6 +859,10 @@ export interface components {
             conversaId: string;
             /** Aprovado */
             aprovado: boolean;
+            /** Argumentos */
+            argumentos?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** PedidoAvaliacao */
         PedidoAvaliacao: {
@@ -1192,6 +1210,8 @@ export interface components {
             aprovacaoPendente?: components["schemas"]["AprovacaoPendente"] | null;
             /** Bloqueio */
             bloqueio?: string | null;
+            /** Cartoes */
+            cartoes?: components["schemas"]["Cartao"][];
         };
         /** RespostaConfirmacaoEdital */
         RespostaConfirmacaoEdital: {

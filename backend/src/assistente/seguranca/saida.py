@@ -13,6 +13,21 @@ PADRAO_CITACAO = re.compile(
     re.IGNORECASE,
 )
 
+# Nome com espaço ("Aula 09 - Transformers.pdf") não cabe no padrão genérico, que pararia em "Transformers.pdf".
+# Esses nomes vêm dos trechos devolvidos e entram literais, com o mesmo formato de página.
+CARACTERES_FORA_DO_PADRAO = re.compile(r"[\s,;:\[\]()\"'`*]")
+FORMATO_CITACAO = r"(?:(\[)\s*|(\()\s*)?({nomes})\s*,\s*(?:p(?:[aá]g(?:ina)?)?\.?)\s*(\d+)(?(1)\s*\])(?(2)\s*\))"
+
+
+def padraoNomesComEspaco(trechos: list[Trecho]) -> re.Pattern | None:
+    nomes = {str(trecho["arquivo"]).strip() for trecho in trechos}
+    nomes |= {Path(nome).name for nome in nomes}
+    especiais = sorted((n for n in nomes if CARACTERES_FORA_DO_PADRAO.search(n)), key=len, reverse=True)
+    if not especiais:
+        return None
+    return re.compile(FORMATO_CITACAO.format(nomes="|".join(map(re.escape, especiais))), re.IGNORECASE)
+
+
 PADRAO_USUARIO_ID = re.compile(
     r"""["'`]?usuarioId["'`]?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;)}\]"`'.!?]+(?:\.[^\s,;)}\]"`'.!?]+)*)""",
     re.IGNORECASE,
@@ -72,7 +87,20 @@ def verificarSaida(texto: str, trechos: list[Trecho]) -> str:
         houveCitacaoInvalida = True
         return ""
 
-    resultado = PADRAO_CITACAO.sub(substituirCitacao, texto)
+    # Citações de nome com espaço passam antes; as válidas ficam guardadas para o padrão genérico não cortá-las.
+    guardadas: list[str] = []
+
+    def guardar(correspondencia: re.Match) -> str:
+        mantida = substituirCitacao(correspondencia)
+        if not mantida:
+            return ""
+        guardadas.append(mantida)
+        return f"\x00{len(guardadas) - 1}\x00"
+
+    padraoEspeciais = padraoNomesComEspaco(trechos)
+    resultado = padraoEspeciais.sub(guardar, texto) if padraoEspeciais else texto
+    resultado = PADRAO_CITACAO.sub(substituirCitacao, resultado)
+    resultado = re.sub(r"\x00(\d+)\x00", lambda m: guardadas[int(m.group(1))], resultado)
     resultado, removidosUsuario = PADRAO_USUARIO_ID.subn("", resultado)
 
     if not houveCitacaoInvalida and removidosUsuario == 0:

@@ -1,6 +1,7 @@
 import { Icone } from '../../shared/components/Icone';
 import { TextoRico } from '../../shared/components/TextoRico';
 import type { FioConversa } from '../../shared/lib/conversas';
+import { CartaoCaderno } from './CartaoCaderno';
 
 type Mensagem = FioConversa['mensagens'][number];
 
@@ -55,6 +56,9 @@ export function MensagemChat({ msg, aoCopiar }: { msg: Mensagem; aoCopiar: (text
       <div className="balao assistente">
         <TextoRico>{msg.texto}</TextoRico>
       </div>
+      {(msg.cartoes ?? []).map((cartao) => (
+        <CartaoCaderno key={cartao.id} cartao={cartao} />
+      ))}
       <div className="rodape-balao">
         <Etiquetas msg={msg} />
         <button type="button" className="copiar-balao" onClick={() => aoCopiar(msg.texto)}>

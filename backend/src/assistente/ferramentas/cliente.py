@@ -8,7 +8,8 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from assistente.estudo.escopo import Escopo
 from assistente.seguranca.aprovacao import exigirAprovacao
 
-FERRAMENTAS_COM_APROVACAO = ["apagarProgresso"]
+# criarCaderno gasta modelo: o estudante confirma a configuração antes de gerar.
+FERRAMENTAS_COM_APROVACAO = ["apagarProgresso", "criarCaderno"]
 
 
 # Argumentos que o sistema preenche e o modelo nunca vê: quem é o usuário e o que ele escolheu como base.

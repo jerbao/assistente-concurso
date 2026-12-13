@@ -1,6 +1,7 @@
 import asyncio
+import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from langchain_core.messages import BaseMessage, ToolMessage
 
@@ -15,6 +16,8 @@ class Resposta:
     agentes: list[str] = field(default_factory=list)
     aprovacaoPendente: dict | None = None
     bloqueio: str | None = None
+    # Atalhos para o que a conversa criou (hoje: cadernos), mostrados como cards no chat.
+    cartoes: list[dict] = field(default_factory=list)
 
 
 _MEMORIA_CACHE = None
@@ -65,6 +68,10 @@ def extrairTexto(conteudo) -> str:
     return "" if conteudo is None else str(conteudo)
 
 
+# Ferramentas que devolvem trechos do material com [arquivo, p. N]: valem como fonte para citação.
+FERRAMENTAS_DE_MATERIAL = {"buscarNoMaterial", "listarTopicosDoMaterial"}
+
+
 def extrairTrechos(mensagens: list[BaseMessage]) -> list[Trecho]:
     trechos: list[Trecho] = []
     padraoBloco = re.compile(
@@ -73,7 +80,7 @@ def extrairTrechos(mensagens: list[BaseMessage]) -> list[Trecho]:
     )
     padraoSimples = re.compile(r"([^\s,;:\[\]]+\.pdf),\s*p\.\s*(\d+)")
     for mensagem in mensagens:
-        if isinstance(mensagem, ToolMessage) and mensagem.name == "buscarNoMaterial":
+        if isinstance(mensagem, ToolMessage) and mensagem.name in FERRAMENTAS_DE_MATERIAL:
             texto = extrairTexto(mensagem.content)
             encontrados = padraoBloco.findall(texto)
             if encontrados:
@@ -95,6 +102,59 @@ def extrairTrechos(mensagens: list[BaseMessage]) -> list[Trecho]:
                         }
                     )
     return trechos
+
+
+FERRAMENTA_CADERNO = "criarCaderno"
+PADRAO_ID_CADERNO = re.compile(r"^[0-9a-f]{32}$")
+
+
+def cartaoDoResultado(texto: str) -> dict | None:
+    """Cartão do caderno a partir do que criarCaderno devolveu; texto de erro não vira cartão."""
+    try:
+        dados = json.loads(texto)
+    except (TypeError, ValueError):
+        return None
+    caderno = dados.get("caderno") if isinstance(dados, dict) else None
+    if not isinstance(caderno, dict):
+        return None
+    identificador, nome, total = caderno.get("id"), caderno.get("nome"), caderno.get("total")
+    if not isinstance(identificador, str) or not PADRAO_ID_CADERNO.fullmatch(identificador):
+        return None
+    if not isinstance(nome, str) or not isinstance(total, int):
+        return None
+    return {"tipo": "caderno", "id": identificador, "titulo": nome, "total": total}
+
+
+def extrairCartoes(mensagens: list[BaseMessage]) -> list[dict]:
+    cartoes: list[dict] = []
+    for mensagem in mensagens:
+        if isinstance(mensagem, ToolMessage) and mensagem.name == FERRAMENTA_CADERNO:
+            cartao = cartaoDoResultado(extrairTexto(mensagem.content))
+            if cartao and cartao not in cartoes:
+                cartoes.append(cartao)
+    return cartoes
+
+
+def concluirAprovacao(resposta: Resposta) -> Resposta:
+    """Caderno criado: o texto sai do card, não do modelo, que só conhece a configuração que ele propôs
+    e não a que o estudante ajustou no formulário ("você pediu 10, mas gerei 2")."""
+    if not resposta.cartoes or resposta.aprovacaoPendente:
+        return resposta
+    frases = [f"Pronto! Criei o caderno **{c['titulo']}** com {c['total']} questões." for c in resposta.cartoes]
+    return replace(resposta, texto=" ".join(frases))
+
+
+def valorRetomada(aprovado: bool, argumentos: dict | None) -> bool | dict:
+    """O que volta para o interrupt: só o sim/não, ou o sim com a configuração editada."""
+    if aprovado and argumentos:
+        return {"aprovado": True, "argumentos": argumentos}
+    return aprovado
+
+
+def textoAprovacao(aprovacao: dict) -> str:
+    if aprovacao.get("ferramenta") == FERRAMENTA_CADERNO:
+        return "Montei a configuração do caderno. Confira abaixo e confirme para eu gerar as questões."
+    return f"Ação pendente de aprovação: {aprovacao.get('ferramenta')}."
 
 
 def extrairAprovacaoPendente(interrupcoes) -> dict | None:
