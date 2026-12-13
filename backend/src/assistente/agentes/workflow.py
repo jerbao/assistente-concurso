@@ -296,13 +296,16 @@ def construirGrafo(
     modelo: BaseChatModel,
     todasFerramentas: list[BaseTool],
     checkpointer,
+    modeloExtracao: BaseChatModel | None = None,
 ):
     mapaFerramentas = {ferramenta.name: ferramenta for ferramenta in todasFerramentas}
     classificador = modelo.with_structured_output(Classificacao)
     extratorVeredito = modelo.with_structured_output(VereditoCorrecao)
     extratorCaderno = modelo.with_structured_output(PedidoCaderno)
-    extratorQuestao = modelo.with_structured_output(QuestaoEstruturada)
-    extratorEscolha = modelo.with_structured_output(Escolha)
+    # Raciocínio ligado fez o Qwen devolver extração vazia em 1 de 5 chamadas; desligado, 5 de 5 (como em geracao.py).
+    extracao = modeloExtracao or modelo
+    extratorQuestao = extracao.with_structured_output(QuestaoEstruturada)
+    extratorEscolha = extracao.with_structured_output(Escolha)
 
     async def classificar(estado: EstadoWorkflow, config: RunnableConfig):
         textoUsuario = ultimaMensagemUsuario(estado["mensagens"])
@@ -461,6 +464,9 @@ def construirGrafo(
         questao = await extratorQuestao.ainvoke(
             [SystemMessage(content=PROMPT_ESTRUTURAR), HumanMessage(content=estado["rascunho"])], config=config
         )
+        # O modelo às vezes não devolve a saída estruturada: sem ela, a questão não é guardada nem mostrada.
+        if questao is None:
+            return {"rascunho": FALHA_GUARDAR}
         bruto = await chamarFerramenta(mapaFerramentas, "registrarQuestao", questao.model_dump(), config)
         try:
             registrada = json.loads(extrairTexto(bruto))
@@ -490,7 +496,7 @@ def construirGrafo(
             ],
             config=config,
         )
-        if not 0 <= escolha.alternativa < len(pendente["alternativas"]):
+        if escolha is None or not 0 <= escolha.alternativa < len(pendente["alternativas"]):
             return {"rascunho": f"Responda com a letra de uma das alternativas: {alternativas}"}
         bruto = await chamarFerramenta(
             mapaFerramentas,
@@ -729,7 +735,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
     }
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
     modelo = config.criarModelo()
-    grafo = construirGrafo(modelo, todasFerramentas, checkpointer)
+    grafo = construirGrafo(modelo, todasFerramentas, checkpointer, config.criarModelo(raciocinio=False))
     resultado = await grafo.ainvoke(
         {
             "mensagens": [HumanMessage(content=mensagem)],
@@ -762,7 +768,7 @@ async def aprovar(
     todasFerramentas = await ferramentas.carregarFerramentas(usuarioId, escopo)
     modelo = config.criarModelo()
     checkpointer = await obterMemoria()
-    grafo = construirGrafo(modelo, todasFerramentas, checkpointer)
+    grafo = construirGrafo(modelo, todasFerramentas, checkpointer, config.criarModelo(raciocinio=False))
     estadoAtual = await grafo.aget_state(configuracao)
     if not estadoAtual.interrupts:
         return Resposta(
