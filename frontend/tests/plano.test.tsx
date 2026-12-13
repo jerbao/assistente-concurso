@@ -126,7 +126,7 @@ describe('plano diário: cálculos', () => {
   it('ação do bloco vira link com assunto, PDFs e quantidade', () => {
     const link = linkDaAcao({ tipo: 'questoes', assunto: 'YOLO', quantidade: 8, dificuldade: 'medio' }, ['aula07.pdf']);
     expect(link?.para).toBe('/questoes/novo?assunto=YOLO&arquivo=aula07.pdf&quantidade=8&dificuldade=medio');
-    expect(linkDaAcao({ tipo: 'duvida', assunto: 'YOLO', quantidade: 0, dificuldade: null }, [])?.para).toMatch(/^\/duvidas\?pergunta=Me\+explique\+YOLO/);
+    expect(linkDaAcao({ tipo: 'duvida', assunto: 'YOLO', quantidade: 0, dificuldade: null }, [])?.para).toMatch(/^\/assistente\?pergunta=Me\+explique\+YOLO/);
   });
 
   it('pedido vindo do link é conferido antes de preencher a tela', () => {

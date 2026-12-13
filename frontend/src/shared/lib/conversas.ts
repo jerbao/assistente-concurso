@@ -1,4 +1,4 @@
-import type { AprovacaoPendente } from '../api/tipos';
+import type { AprovacaoPendente, Cartao } from '../api/tipos';
 
 export type ModoId = 'duvidas' | 'plano' | 'resumos' | 'questoes';
 
@@ -21,6 +21,8 @@ export interface MensagemChat {
   ferramentas?: string[];
   agentes?: string[];
   bloqueio?: string | null;
+  /** Atalhos para o que a conversa criou (ex.: caderno); conversas antigas não têm. */
+  cartoes?: Cartao[];
 }
 
 export interface FioConversa {
@@ -34,6 +36,11 @@ const LIMITE_MENSAGENS = 200;
 
 function chave(usuario: string): string {
   return `meuEdital:conversas:${usuario}`;
+}
+
+/** A geração estourou o tempo no navegador mas pode ter terminado no servidor: não deixa aprovar de novo. */
+export function encerrarAprovacao(fio: FioConversa): FioConversa {
+  return { ...fio, aprovacao: null };
 }
 
 export function novoFio(): FioConversa {

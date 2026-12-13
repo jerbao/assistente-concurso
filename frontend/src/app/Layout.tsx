@@ -8,7 +8,7 @@ import { useApp } from './AppContext';
 const LINKS_NAV = [
   { to: '/', rotulo: 'Início', end: true },
   { to: '/materiais', rotulo: 'Materiais' },
-  { to: '/duvidas', rotulo: 'Dúvidas' },
+  { to: '/assistente', rotulo: 'Assistente' },
   { to: '/plano', rotulo: 'Plano' },
   { to: '/resumos', rotulo: 'Resumos' },
   { to: '/questoes', rotulo: 'Questões' },
@@ -183,7 +183,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="rodape-links">
             <Link to="/materiais">Materiais</Link>
-            <Link to="/duvidas">Dúvidas</Link>
+            <Link to="/assistente">Assistente</Link>
             <Link to="/plano">Plano</Link>
             <Link to="/resumos">Resumos</Link>
             <Link to="/questoes">Questões</Link>

@@ -58,6 +58,13 @@ class Settings(BaseSettings):
         default="",
         description="Prefixo de proxy reverso (ex.: /api atrás do nginx)",
     )
+    RACIOCINIO_PLANO_RESUMO: bool = Field(
+        default=False,
+        description=(
+            "Raciocínio do modelo no plano e no resumo. Desligado: o Qwen gastava a cota de saída pensando "
+            "e não devolvia nada. O resto (chat, questões, correção) segue com o raciocínio do modelo."
+        ),
+    )
     MAX_TOKENS_SAIDA: int = Field(
         default=4096,
         gt=0,
@@ -99,7 +106,10 @@ PASTA_DADOS = settings.DATA_DIR
 MAX_TOKENS_SAIDA = settings.MAX_TOKENS_SAIDA
 
 
-def criarModelo(maxTokens: int | None = None, modelo: str | None = None) -> BaseChatModel:
+def criarModelo(
+    maxTokens: int | None = None, modelo: str | None = None, raciocinio: bool | None = None
+) -> BaseChatModel:
+    """`raciocinio=False` desliga o raciocínio no OpenRouter; `None` deixa o padrão do modelo."""
     s = get_settings()
     nomeModelo = modelo or s.MODELO
     kwargs: dict = {
@@ -108,6 +118,8 @@ def criarModelo(maxTokens: int | None = None, modelo: str | None = None) -> Base
     }
     if nomeModelo.startswith("openrouter:") and s.OPENROUTER_API_KEY:
         kwargs["api_key"] = s.OPENROUTER_API_KEY.get_secret_value()
+        if raciocinio is False:
+            kwargs["reasoning"] = {"enabled": False}
     elif nomeModelo.startswith("openai:") and s.OPENAI_API_KEY:
         kwargs["api_key"] = s.OPENAI_API_KEY.get_secret_value()
     return init_chat_model(nomeModelo, **kwargs)

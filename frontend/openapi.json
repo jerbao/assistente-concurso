@@ -2140,6 +2140,35 @@
         ],
         "title": "Caderno"
       },
+      "Cartao": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "caderno",
+            "title": "Tipo"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "id",
+          "titulo",
+          "total"
+        ],
+        "title": "Cartao"
+      },
       "Cobertura": {
         "properties": {
           "cobertos": {
@@ -2646,6 +2675,19 @@
           "aprovado": {
             "type": "boolean",
             "title": "Aprovado"
+          },
+          "argumentos": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object",
+                "maxProperties": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Argumentos"
           }
         },
         "type": "object",
@@ -3601,6 +3643,13 @@
               }
             ],
             "title": "Bloqueio"
+          },
+          "cartoes": {
+            "items": {
+              "$ref": "#/components/schemas/Cartao"
+            },
+            "type": "array",
+            "title": "Cartoes"
           }
         },
         "type": "object",
