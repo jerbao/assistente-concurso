@@ -1,5 +1,6 @@
 import asyncio
 import tempfile
+import threading
 from datetime import date
 from pathlib import Path
 from typing import Annotated
@@ -47,16 +48,24 @@ def erroParaHttp(erro: Exception) -> HTTPException:
     return HTTPException(status_code=422, detail=str(erro))
 
 
-def _lerPdf(conteudo: bytes) -> list[str]:
+def _lerPdf(conteudo: bytes, parar: threading.Event) -> list[str]:
     with tempfile.NamedTemporaryFile(suffix=".pdf") as temporario:
         temporario.write(conteudo)
         temporario.flush()
-        return leitura.lerPaginas(Path(temporario.name))
+        return leitura.lerPaginas(Path(temporario.name), parar)
+
+
+async def _lerPdfCancelavel(conteudo: bytes) -> list[str]:
+    parar = threading.Event()
+    try:
+        return await asyncio.to_thread(_lerPdf, conteudo, parar)
+    finally:
+        parar.set()
 
 
 async def resumirEdital(usuarioId: str, conteudo: bytes) -> RespostaUploadEdital:
     try:
-        paginas = await asyncio.to_thread(_lerPdf, conteudo)
+        paginas = await _lerPdfCancelavel(conteudo)
         resumo = await extracao.extrairResumo(paginas)
     except ErroExtracao as erro:
         raise erroParaHttp(erro) from erro
