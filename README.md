@@ -1,8 +1,8 @@
-# Meu Edital: assistente de estudo para concursos e provas
+# EstudIA: assistente de estudo para concursos e provas
 
 Plataforma de estudo com agentes de IA: a pessoa traz os próprios PDFs (e, se quiser, o edital) e o sistema tira dúvidas citando a fonte, gera e corrige questões, monta o plano e acompanha o desempenho. Projeto final de IA Agêntica (2026.2).
 
-**Aplicação:** <https://meuedital.jerb.net> 
+**Aplicação:** <https://estudia.jerb.net> 
 
 ## Sumário
 
@@ -426,7 +426,7 @@ A rodada inteira, com o juiz, custou US$ 0,12.
 
 ## 12. Como usar a plataforma
 
-Para quem chega pela primeira vez. Abra <https://meuedital.jerb.net>; não precisa de cadastro.
+Para quem chega pela primeira vez. Abra <https://estudia.jerb.net>; não precisa de cadastro.
 
 ```mermaid
 flowchart LR
@@ -484,7 +484,7 @@ Clique em **Novo resumo**, escolha os PDFs, o assunto e o estilo. Cada seção d
 
 ## Deploy
 
-A aplicação está em <https://meuedital.jerb.net>, num cluster **Kubernetes** atualizado por **GitOps com ArgoCD**.
+A aplicação está em <https://estudia.jerb.net>, num cluster **Kubernetes** atualizado por **GitOps com ArgoCD**.
 
 ### Interface de uso
 

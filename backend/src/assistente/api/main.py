@@ -58,7 +58,7 @@ async def ciclo_de_vida(_: FastAPI):
 
 
 app = FastAPI(
-    title="Assistente de Concurso",
+    title="EstudIA",
     version="0.1.0",
     root_path=config.settings.ROOT_PATH,
     lifespan=ciclo_de_vida,
