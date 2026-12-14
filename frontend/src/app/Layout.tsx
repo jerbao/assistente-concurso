@@ -3,6 +3,8 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEdital } from '../shared/api/hooks';
 import { Icone } from '../shared/components/Icone';
 import { diasAte } from '../shared/lib/datas';
+import logo from '../assets/logo.png';
+import nomeEstudia from '../assets/estudia.png';
 import { useApp } from './AppContext';
 
 const LINKS_NAV = [
@@ -57,8 +59,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="navbar">
         <div className="navbar-inner">
           <Link to="/" className="marca">
-            <img className="marca-logo" src="/logo.png" alt="" width={40} height={32} />
-            <img className="marca-nome" src="/estudia.png" alt="EstudIA" width={98} height={22} />
+            <img className="marca-logo" src={logo} alt="" width={40} height={32} />
+            <img className="marca-nome" src={nomeEstudia} alt="EstudIA" width={98} height={22} />
             <span className="marca-beta">Beta</span>
           </Link>
 
@@ -172,7 +174,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="rodape">
         <div className="rodape-inner">
           <div className="rodape-marca">
-            <img className="marca-logo pequeno" src="/logo.png" alt="" width={30} height={24} />
+            <img className="marca-logo pequeno" src={logo} alt="" width={30} height={24} />
             <span>
               <strong>EstudIA</strong> · Projeto Final de IA Agêntica (2026.2)
             </span>
