@@ -234,3 +234,50 @@ def test_foco_e_adiar_pedidos_mudam_a_prioridade_com_motivo():
     lista = c.priorizar([adiado, *ASSUNTOS[1:-1], foco], {}, {}, set(), set(), set())
     assert lista[0].id == foco.id and "você pediu foco nas observações" in lista[0].motivos
     assert lista[-1].id == adiado.id
+
+
+def assuntosDeTresPdfs() -> list[c.AssuntoPriorizado]:
+    """Um PDF marcado como difícil (5 assuntos) e outros dois sem dificuldade (3 cada)."""
+
+    def doArquivo(arquivo: str, i: int, dificil: bool) -> c.Assunto:
+        fonte = c.FonteAssunto(arquivo=f"{arquivo}.pdf", paginaInicio=i, paginaFim=i)
+        return c.Assunto(id=f"{arquivo}{i}", nome=f"{arquivo} {i}", dificil=dificil, fontes=[fonte])
+
+    brutos = [doArquivo("dificil", i, True) for i in range(1, 6)]
+    brutos += [doArquivo(nome, i, False) for nome in ("redes", "otimizacao") for i in range(1, 4)]
+    return c.priorizar(brutos, {}, {}, set(), set(), set())
+
+
+def arquivosEstudados(dias: list[c.DiaPlano]) -> list[str]:
+    return [b.assunto.split()[0] for d in dias for b in d.blocos if b.tipo == "teoria"]
+
+
+def test_prova_perto_com_um_pdf_dificil_tambem_estuda_os_outros_pdfs():
+    # Prova na sexta: segunda a quinta para estudar.
+    for horas in (6, 10, 20):
+        ctx = contexto(assuntos=assuntosDeTresPdfs(), horasSemana=horas, dataProva=HOJE + timedelta(days=4))
+        estudados = arquivosEstudados(c.montarDias(ctx))
+        assert {"dificil", "redes", "otimizacao"} <= set(estudados), (horas, estudados)
+        # O PDF difícil continua com prioridade: começa por ele e tem mais teoria que os outros.
+        assert estudados[0] == "dificil"
+        assert estudados.count("dificil") >= max(estudados.count("redes"), estudados.count("otimizacao"))
+
+
+def test_prova_perto_poe_mais_de_uma_teoria_no_dia_sem_passar_do_tempo():
+    ctx = contexto(assuntos=assuntosDeTresPdfs(), horasSemana=20, dataProva=HOJE + timedelta(days=4))
+    primeiro = c.montarDias(ctx)[0]
+    teorias = [b.assunto for b in primeiro.blocos if b.tipo == "teoria"]
+    assert len(teorias) >= 2 and len(set(teorias)) == len(teorias)
+    assert sum(b.minutos for b in primeiro.blocos) <= c.orcamentoDoDia(20)
+
+
+def test_sem_pressa_continua_com_uma_teoria_por_dia():
+    dias = c.montarDias(contexto(assuntos=assuntosDeTresPdfs(), horasSemana=20))
+    assert all(sum(b.tipo == "teoria" for b in d.blocos) <= 1 for d in dias)
+
+
+def test_intercala_pdfs_mantendo_a_ordem_dentro_de_cada_um():
+    ordem = [a.id for a in c.intercalarPorArquivo(assuntosDeTresPdfs())]
+    assert ordem[:6] == ["dificil1", "redes1", "otimizacao1", "dificil2", "redes2", "otimizacao2"]
+    semFonte = priorizados()[1:]
+    assert c.intercalarPorArquivo(semFonte) == semFonte

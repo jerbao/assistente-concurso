@@ -32,6 +32,7 @@ QUESTOES_MAXIMAS = 10
 LIMIAR_ALTA = 70
 LIMIAR_MEDIA = 50
 PONTUACAO_BASE = 45  # assunto sem sinal nenhum fica em prioridade média
+TEORIAS_POR_DIA = 3  # teto quando a prova está perto e não dá para estudar um assunto por dia
 
 
 class Duracoes(BaseModel):
@@ -402,7 +403,7 @@ def estadoInicial(ctx: Contexto) -> Estado:
     vencidas = [n for n in ctx.revisoesVencidas if not any(casa(n, r) or casa(r, n) for r in revistasHoje)]
     faltando = {a.id: max(0, sessoesDeTeoria(a, ctx.preferencias) - sessoesFeitas.get(a.id, 0)) for a in ctx.assuntos}
     return Estado(
-        fila=[a for a in ctx.assuntos if faltando[a.id] > 0],
+        fila=intercalarPorArquivo([a for a in ctx.assuntos if faltando[a.id] > 0]),
         sessoesFaltando=faltando,
         sessoesFeitas=sessoesFeitas,
         estudados={i for i, n in sessoesFeitas.items() if n > 0},
@@ -412,12 +413,33 @@ def estadoInicial(ctx: Contexto) -> Estado:
     )
 
 
-def proximoDaFila(estado: Estado) -> AssuntoPriorizado | None:
-    # Evita o mesmo assunto em dois dias seguidos quando há outro na fila.
-    for assunto in estado.fila:
+def intercalarPorArquivo(assuntos: list[AssuntoPriorizado]) -> list[AssuntoPriorizado]:
+    """Alterna os PDFs na fila, mantendo a prioridade dentro de cada um.
+
+    Sem isso, um PDF marcado como difícil ocupava todos os dias de uma prova próxima e os outros PDFs
+    nunca entravam. O PDF do assunto mais prioritário continua abrindo cada rodada. Assuntos sem PDF
+    (plano pelo edital) ficam num grupo só, então a ordem deles não muda.
+    """
+    grupos: dict[str, list[AssuntoPriorizado]] = {}
+    for assunto in assuntos:
+        chave = assunto.fontes[0].arquivo if assunto.fontes else ""
+        grupos.setdefault(chave, []).append(assunto)
+    if len(grupos) < 2:
+        return list(assuntos)
+    filas = list(grupos.values())
+    intercalada: list[AssuntoPriorizado] = []
+    for rodada in range(max(len(f) for f in filas)):
+        intercalada.extend(f[rodada] for f in filas if rodada < len(f))
+    return intercalada
+
+
+def proximoDaFila(estado: Estado, jaHoje: set[str]) -> AssuntoPriorizado | None:
+    # Evita repetir no mesmo dia e o mesmo assunto em dois dias seguidos quando há outro na fila.
+    livres = [a for a in estado.fila if a.id not in jaHoje]
+    for assunto in livres:
         if assunto.id != estado.ultimaTeoria:
             return assunto
-    return estado.fila[0] if estado.fila else None
+    return livres[0] if livres else None
 
 
 def registrarTeoria(estado: Estado, assunto: AssuntoPriorizado, data: date) -> int:
@@ -456,12 +478,13 @@ def adiarRevisoes(estado: Estado, data: date, assuntoIds: list[str]) -> None:
         estado.revisoesAgendadas.setdefault(data + timedelta(days=1), []).extend(assuntoIds)
 
 
-def encaixarTeoria(m: MontadorDia, estado: Estado, ctx: Contexto) -> str:
-    assunto = proximoDaFila(estado)
+def encaixarTeoria(m: MontadorDia, estado: Estado, ctx: Contexto, jaHoje: set[str]) -> str:
+    assunto = proximoDaFila(estado, jaHoje)
     prefs = ctx.preferencias
     if not assunto or not (encaixe := m.caber("medio" if prefs.teoria == "menos" else "longo")):
         return ""
     sessao = registrarTeoria(estado, assunto, m.data)
+    jaHoje.add(assunto.id)
     m.adicionar(blocoTeoria(assunto, *encaixe, sessao))
     normal = ctx.objetivo in ("faculdade", "aprender") or assunto.prioridade == "alta"
     querResumo = sessao == 1 and {"nunca": False, "normal": normal, "sempre": True}[prefs.resumos]
@@ -515,6 +538,17 @@ def querSimulado(ctx: Contexto, estado: Estado, data: date) -> bool:
     return data.weekday() == diaSimulado or (reta and data.weekday() == 2)
 
 
+def diaDeEstudo(ctx: Contexto, data: date) -> bool:
+    return data not in ctx.folgas and data.weekday() in ctx.diasEstudo
+
+
+def teoriasDoDia(ctx: Contexto, estado: Estado, data: date, fim: date) -> int:
+    """Uma teoria por dia; mais só quando as sessões que faltam não cabem nos dias até a prova."""
+    pendentes = sum(estado.sessoesFaltando.values())
+    dias = sum(1 for i in range((fim - data).days + 1) if diaDeEstudo(ctx, data + timedelta(days=i)))
+    return max(1, min(TEORIAS_POR_DIA, -(-pendentes // max(1, dias))))
+
+
 def montarDias(ctx: Contexto) -> list[DiaPlano]:
     """Dias de hoje até a véspera da prova (ou 4 semanas), com os blocos de cada um."""
     porId = {a.id: a for a in ctx.assuntos}
@@ -540,7 +574,12 @@ def montarDias(ctx: Contexto) -> list[DiaPlano]:
             estudados = [a for a in ctx.assuntos if a.id in estado.estudados]
             m.adicionar(blocoSimulado(estudados, encaixe[1]))
             foco = "Simulado"
-        teoria = encaixarTeoria(m, estado, ctx)
+        teorias: list[str] = []
+        jaHoje: set[str] = set()
+        limite = teoriasDoDia(ctx, estado, data, fim)
+        while len(teorias) < limite and (nome := encaixarTeoria(m, estado, ctx, jaHoje)):
+            teorias.append(nome)
+        teoria = " e ".join(teorias)
         foco = teoria if not foco else f"{foco} e {teoria}" if teoria else foco
         completarComQuestoes(m, estado, porId)
         if not foco:
