@@ -16,6 +16,7 @@ from assistente.agentes.base import (
     concluirAprovacao,
     extrairAprovacaoPendente,
     extrairCartoes,
+    extrairFalhasCriacao,
     extrairLinks,
     extrairTexto,
     extrairTrechos,
@@ -327,6 +328,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict, usuarioId: 
         bloqueio=None,
         cartoes=extrairCartoes(mensagensTurno),
         fontes=montarFontes(textoFinal, trechos, extrairLinks(mensagensTurno), usuarioId),
+        falhas=extrairFalhasCriacao(mensagensTurno),
     )
 
 

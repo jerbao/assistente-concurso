@@ -15,6 +15,7 @@ from assistente.agentes.base import (
     concluirAprovacao,
     extrairAprovacaoPendente,
     extrairCartoes,
+    extrairFalhasCriacao,
     extrairLinks,
     extrairTexto,
     extrairTrechos,
@@ -115,6 +116,7 @@ class EstadoSupervisor(TypedDict):
     ferramentas: Annotated[list[str], mesclarUnicos]
     trechos: Annotated[list[Trecho], mesclarTrechos]
     cartoes: Annotated[list[dict], mesclarUnicos]
+    falhas: Annotated[list[str], mesclarUnicos]
     links: Annotated[list[str], mesclarUnicos]
 
 
@@ -386,6 +388,7 @@ def construirGrafoSupervisor(
                 "trechos": trechos,
                 "links": extrairLinks(resultado["mensagens"]),
                 "cartoes": extrairCartoes(resultado["mensagens"]),
+                "falhas": extrairFalhasCriacao(resultado["mensagens"]),
             }
         )
 
@@ -506,6 +509,7 @@ async def montarResposta(grafo, configuracao: dict, resultado: dict, usuarioId: 
         aprovacaoPendente=None,
         bloqueio=None,
         cartoes=resultado.get("cartoes") or [],
+        falhas=resultado.get("falhas") or [],
         fontes=montarFontes(textoFinal, resultado.get("trechos") or [], resultado.get("links") or [], usuarioId),
     )
 
@@ -537,6 +541,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
             "ferramentas": None,
             "trechos": None,
             "cartoes": None,
+            "falhas": None,
             "links": None,
         },
         config=configuracao,

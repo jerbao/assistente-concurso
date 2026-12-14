@@ -189,3 +189,32 @@ def test_cartoes_das_tres_ferramentas_e_uma_criacao_de_cada_por_turno():
         ],
     )
     assert [c["id"] for c in base.limitarCriacoes(duas, []).tool_calls] == ["a", "c"]
+
+
+def test_criacao_que_falhou_vira_o_texto_final_e_nao_o_que_o_modelo_disse():
+    erro = "O modelo não conseguiu montar um resumo com fonte no seu material. Tente outro assunto."
+    mensagens = [
+        ToolMessage(content=erro, name="criarResumo", tool_call_id="1"),
+        ToolMessage(content="ação recusada pelo usuário", name="criarPlano", tool_call_id="2"),
+        ToolMessage(content="trecho do material", name="buscarNoMaterial", tool_call_id="3"),
+    ]
+    assert base.extrairFalhasCriacao(mensagens) == [erro]
+
+    resposta = base.concluirAprovacao(
+        base.Resposta(texto="Prontinho! O resumo foi criado na tela Resumos.", falhas=[erro])
+    )
+    assert resposta.texto == erro
+
+
+def test_cartao_e_falha_no_mesmo_turno_aparecem_juntos():
+    resumo = {"tipo": "resumo", "id": ID, "titulo": "Atenção", "total": 3}
+    falha = "Não achei tópicos para o plano: envie seus PDFs em Materiais ou cadastre o edital."
+    resposta = base.concluirAprovacao(base.Resposta(texto="tudo pronto", cartoes=[resumo], falhas=[falha]))
+    assert resposta.texto == f"Pronto! Fiz o resumo **Atenção** com 3 seções. {falha}"
+
+
+def test_recusa_do_estudante_deixa_o_texto_do_modelo():
+    mensagens = [ToolMessage(content="ação recusada pelo usuário", name="criarPlano", tool_call_id="1")]
+    assert base.extrairFalhasCriacao(mensagens) == []
+    resposta = base.concluirAprovacao(base.Resposta(texto="Tudo bem, mantive o plano atual."))
+    assert resposta.texto == "Tudo bem, mantive o plano atual."
