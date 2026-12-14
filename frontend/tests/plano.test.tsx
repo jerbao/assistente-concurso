@@ -252,7 +252,7 @@ describe('resumos guardados', () => {
   });
 
   it('descarta resumos sem o formato esperado', () => {
-    localStorage.setItem('meuEdital:resumos:caio', JSON.stringify([{ id: 'x' }, resumo('ok')]));
+    localStorage.setItem('estudia:resumos:caio', JSON.stringify([{ id: 'x' }, resumo('ok')]));
     expect(lerResumos('caio').map((r) => r.id)).toEqual(['ok']);
   });
 });
