@@ -10,6 +10,7 @@ Plataforma de estudo com agentes de IA: a pessoa traz os próprios PDFs (e, se q
 2. [Arquitetura](#2-arquitetura)
 3. [Fontes de dados e sistemas externos](#3-fontes-de-dados-e-sistemas-externos)
 4. [Segurança](#4-segurança)
+5. [Como usar a plataforma](#5-como-usar-a-plataforma)
 
 ## 1. Problema e usuários
 
@@ -242,45 +243,68 @@ O edital não passa pela busca: é extraído em duas etapas com saída estrutura
 | **Abuso e custo:** a aplicação é pública, e alguém pode disparar muitas chamadas pagas | O nginx limita a 10 requisições por segundo, o upload a 10 MB, e há um teto de 10 buscas de material na web por pessoa por dia |
 
 
-## Estrutura
+## 5. Como usar a plataforma
 
-```
-backend/    API FastAPI + as 3 arquiteturas (workflow, agente, multiagente), pacote `assistente`
-frontend/   SPA React + Vite + TypeScript (tipos gerados do OpenAPI), servida por nginx
-exemplos/   edital e material usados nos testes e na demonstração
-resultados/ saída da avaliação das arquiteturas
-docs/       arquitetura e decisões
-```
+Para quem chega pela primeira vez. Abra <https://meuedital.jerb.net>; não precisa de cadastro.
 
-Detalhes e decisões em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
-
-## Rodar com Docker (recomendado)
-
-```bash
-cp .env.example .env        # preencha OPENROUTER_API_KEY
-make docker-dev             # ou: docker compose -f docker-compose.dev.yml up --build
+```mermaid
+flowchart LR
+    A["1. Envie o material"] --> B["2. Tire dúvidas"]
+    A --> C["3. Monte o plano"]
+    A --> D["4. Faça resumos"]
+    A --> E["5. Resolva questões"]
+    E --> C
 ```
 
-Abra http://localhost:8080.
+Comece sempre por **Materiais**: as outras telas usam só o que estiver lá.
 
-## Rodar sem Docker (desenvolvimento do backend)
+### 1. Envie o seu material
 
-Requer [uv](https://docs.astral.sh/uv/) e Python 3.12.
+![Tela de Materiais](docs/img/materiais.png)
 
-```bash
-make instalar
-make dev                    # API em http://localhost:8000 (docs em /docs)
-make testar
-make lint
-```
+1. Em **Conteúdo de estudo**, arraste os PDFs (aulas, apostilas, livros, leis) e clique em **Enviar conteúdo**.
+2. Não tem PDF? Em **Sem PDF? Busque na web**, digite um assunto, e o conteúdo de páginas da web vira material.
+3. Vai prestar concurso? Em **Edital (opcional)**, envie o PDF e clique em **Ler edital**. Escolha o cargo, confira as disciplinas e só então salve.
+
+### 2. Tire dúvidas no Assistente
+
+![Tela do Assistente](docs/img/assistente.png)
+
+1. Clique em **Escolher base** e marque o material da conversa.
+2. Pergunte, por exemplo:
+   - "Explique o que é soberania, segundo o art. 1º da Constituição."
+   - "Quais são os tópicos desta aula?"
+   - "Gere um caderno com 10 questões sobre atos administrativos."
+3. Veja abaixo de cada resposta **de onde ela veio**: Lei oficial, Seu material ou Web. Se aparecer "Sem fonte verificada", confira antes de usar.
+4. Quando o assistente for criar um caderno ou apagar o progresso, ele pede sua **confirmação**.
+
+### 3. Monte o plano de estudos
+
+![Tela do Plano](docs/img/plano.png)
+
+1. **Base:** escolha o edital, os seus PDFs ou os dois.
+2. **Configurar:** informe as horas por semana, a data da prova e suas dificuldades.
+3. Receba o plano por semana e dia e marque o que já fez.
+
+### 4. Faça resumos
+
+![Tela de Resumos](docs/img/resumos.png)
+
+Clique em **Novo resumo**, escolha os PDFs, o assunto e o estilo. Cada seção do resumo mostra o arquivo e a página de origem.
+
+### 5. Resolva questões
+
+![Tela de Questões](docs/img/questoes.png)
+
+1. Clique em **Criar o primeiro caderno** (depois, **Novo caderno**), escolha a base, o assunto, o tipo, a dificuldade e a quantidade.
+2. Responda. A correção é na hora, com **Dica** e resolução quando você pedir.
+3. Depois, gere mais questões no mesmo caderno e acompanhe o seu desempenho.
+
 
 ## Deploy
 
-Todo push na `main` passa pelo CI, publica as imagens no GHCR e troca o digest no repositório GitOps do cluster Kubernetes, que o ArgoCD aplica. Passo a passo da configuração inicial em [docs/DEPLOY.md](docs/DEPLOY.md).
+A aplicação está em <https://meuedital.jerb.net>, num cluster **Kubernetes** atualizado por **GitOps com ArgoCD**.
 
-## Fluxo de trabalho
+### Interface de uso
 
-- Branches curtas: `feat/*`, `fix/*`, `chore/*`. Nada direto na `main`.
-- Pull request com o CI verde (lint, testes, build das imagens, gitleaks) e uma revisão.
-- Commits no padrão Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
-- Chaves só no `.env` (ignorado pelo git) e nos *secrets* do GitHub.
+Interface web em React, com as áreas **Materiais** (PDFs e edital), **Assistente** (chat de dúvidas), **Plano**, **Resumos** e **Questões**. Não há login.
