@@ -1,6 +1,6 @@
-# Assistente de Concurso ("Meu Edital")
+# EstudIA
 
-Assistente conversacional de estudo para concursos: lê o edital, monta o plano, gera e corrige questões e acompanha o desempenho. Projeto final de IA Agêntica (2026.2).
+Assistente de estudo com agentes de IA, para concursos, faculdade ou qualquer prova: lê o edital, monta o plano, gera e corrige questões e acompanha o desempenho. Projeto final de IA Agêntica (2026.2).
 
 Em produção: <https://meuedital.jerb.net> (saúde da API em [`/api/health`](https://meuedital.jerb.net/api/health)).
 

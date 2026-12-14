@@ -57,10 +57,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="navbar">
         <div className="navbar-inner">
           <Link to="/" className="marca">
-            <span className="marca-selo" aria-hidden="true">
-              ME
-            </span>
-            <span>Meu Edital</span>
+            <img className="marca-logo" src="/logo.png" alt="" width={40} height={32} />
+            <img className="marca-nome" src="/estudia.png" alt="EstudIA" width={98} height={22} />
             <span className="marca-beta">Beta</span>
           </Link>
 
@@ -174,11 +172,9 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="rodape">
         <div className="rodape-inner">
           <div className="rodape-marca">
-            <span className="marca-selo pequeno" aria-hidden="true">
-              ME
-            </span>
+            <img className="marca-logo pequeno" src="/logo.png" alt="" width={30} height={24} />
             <span>
-              <strong>Meu Edital</strong> · Projeto Final de IA Agêntica (2026.2)
+              <strong>EstudIA</strong> · Projeto Final de IA Agêntica (2026.2)
             </span>
           </div>
           <div className="rodape-links">

@@ -37,7 +37,7 @@ export interface FioConversa {
 const LIMITE_MENSAGENS = 200;
 
 function chave(usuario: string): string {
-  return `meuEdital:conversas:${usuario}`;
+  return `estudia:conversas:${usuario}`;
 }
 
 /** A geração estourou o tempo no navegador mas pode ter terminado no servidor: não deixa aprovar de novo. */

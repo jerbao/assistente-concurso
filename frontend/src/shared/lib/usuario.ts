@@ -1,5 +1,5 @@
-export const CHAVE_USUARIO = 'meuEdital:usuario';
-export const CHAVE_NOME = 'meuEdital:nome';
+export const CHAVE_USUARIO = 'estudia:usuario';
+export const CHAVE_NOME = 'estudia:nome';
 export const NOME_PADRAO = 'Estudante';
 
 // Mesmo formato aceito pela API (X-Usuario): 1 a 64 caracteres de [A-Za-z0-9._-].
