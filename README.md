@@ -10,7 +10,8 @@ Plataforma de estudo com agentes de IA: a pessoa traz os próprios PDFs (e, se q
 2. [Arquitetura](#2-arquitetura)
 3. [Fontes de dados e sistemas externos](#3-fontes-de-dados-e-sistemas-externos)
 4. [Segurança](#4-segurança)
-5. [Como usar a plataforma](#5-como-usar-a-plataforma)
+5. [Tomadas de decisão](#5-tomadas-de-decisão)
+6. [Como usar a plataforma](#6-como-usar-a-plataforma)
 
 ## 1. Problema e usuários
 
@@ -243,7 +244,68 @@ O edital não passa pela busca: é extraído em duas etapas com saída estrutura
 | **Abuso e custo:** a aplicação é pública, e alguém pode disparar muitas chamadas pagas | O nginx limita a 10 requisições por segundo, o upload a 10 MB, e há um teto de 10 buscas de material na web por pessoa por dia |
 
 
-## 5. Como usar a plataforma
+## 5. Tomadas de decisão
+
+### Geral
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| **LangGraph** para as três arquiteturas | Laço escrito à mão ou outro framework | O estado, as pausas para aprovação e a memória por conversa já vêm prontos, e as três ficam comparáveis no mesmo formato |
+| As três com o **mesmo contrato** (`responder` e `aprovar`) | Cada uma com sua interface | A API e a avaliação trocam de arquitetura por uma variável, sem mudar código |
+| **OpenRouter** | Ligar direto a um provedor | Troca de modelo por configuração, incluindo modelos baratos para testar |
+| **Raciocínio desligado** onde a saída é uma estrutura | Raciocínio ligado em tudo | Com ele ligado, o modelo às vezes gastava a cota pensando e devolvia a estrutura vazia |
+
+### Workflow
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| Classificar a intenção primeiro e seguir um **caminho fixo** | Deixar o modelo escolher as ferramentas | Previsível e mais barato: foi o que menos gastou tokens de entrada na comparação |
+| Buscar no material **antes** de gerar a questão | Confiar que o modelo vai buscar | Nenhuma questão sai sem consulta. Foi onde o workflow se saiu melhor |
+| Juntar as **últimas falas** na busca e no pedido | Olhar só a última mensagem | O pedido costuma vir em partes ("20 questões" e depois "de atos") |
+
+
+### Agente único
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| Laço **ReAct** com todas as ferramentas | Planejar tudo antes de executar | Os pedidos de estudo variam muito e costumam misturar coisas |
+| **Guardas em código** (questão exige busca, gabarito e fonte) | Só instruções no prompt | O prompt sozinho não impedia questão sem busca ou sem fonte |
+| Limite de 2 revisões, 2 avisos e de passos | Refazer até acertar | Evita laço e custo sem fim |
+
+### Multiagente
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| **Supervisor** que delega | Especialistas passando a vez entre si (*handoff*) | Um só ponto de controle, mais fácil de acompanhar e depurar |
+| Especialistas **como ferramentas** do supervisor | Roteador que escolhe um só | O supervisor pode chamar mais de um no mesmo pedido |
+| Cada especialista com **poucas ferramentas** | Todos com tudo | Menor privilégio: o explicador, por exemplo, não grava nem apaga nada |
+| Especialista recebe **só a tarefa**, sem o histórico | Repassar a conversa inteira | Contexto menor. O custo é que ele depende de o supervisor descrever bem a tarefa |
+| No máximo **um elaborador por vez** | Chamadas em paralelo | Dois poderiam abrir duas aprovações de caderno ao mesmo tempo |
+
+
+### Ferramentas e MCP
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| **Servidor MCP próprio** | Funções soltas em cada arquitetura | As três usam exatamente as mesmas ferramentas, o que o trabalho exige para comparar |
+| **Só um MCP externo** (`mcp-server-time`) | Ligar MCPs de busca, arquivos ou banco | Cada servidor de fora aumenta o que um texto malicioso consegue acionar, traz código que não controlamos e mais descrições no contexto. MCPs genéricos de arquivo ou SQL não garantem que cada pessoa veja só os próprios dados. Para data e hora, o risco é quase nenhum |
+| Busca na web dentro do **nosso** servidor | MCP de busca de terceiros | Assim o resultado é envelopado como dado, o CPF é mascarado e há provedor de reserva |
+| Transporte **`stdio`** | Servidor MCP separado, por rede | Sem porta exposta nem container a mais. O custo é abrir os processos a cada turno |
+
+### Dados e interface
+
+| Decisão | Em vez de | Por quê |
+|---|---|---|
+| **ChromaDB** | Banco vetorial gerenciado | Roda embutido, sem custo nem serviço externo, e filtra por dono e arquivo |
+| **SQLite** | PostgreSQL | O volume é pequeno e não há servidor para manter. Obriga a uma réplica só |
+| Lei dividida **por artigo** | Só janelas de tamanho fixo | O artigo não fica cortado, e a pergunta pelo número traz o artigo exato |
+| **Correção e gabarito em código** | Pedir ao modelo para corrigir | Resultado repetível, e a resposta não vaza antes da hora |
+| Questões, Plano e Resumos em **telas próprias** | Tudo pelo chat | Entrada estruturada e uma chamada por geração |
+| **Sem login** | Autenticação | Projeto acadêmico; o isolamento é por identificador anônimo |
+
+
+
+## 6. Como usar a plataforma
 
 Para quem chega pela primeira vez. Abra <https://meuedital.jerb.net>; não precisa de cadastro.
 
