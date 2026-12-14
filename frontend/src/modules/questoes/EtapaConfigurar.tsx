@@ -25,6 +25,7 @@ function rotuloDe<T>(mapa: Record<string, T>, valor: T): string {
 export function EtapaConfigurar({
   inicial,
   disciplinas = [],
+  topicosMaterial = [],
   aoVoltar,
   aoGerar,
   titulo = 'Novo caderno de questões',
@@ -40,6 +41,8 @@ export function EtapaConfigurar({
   ocupado?: boolean;
   /** Disciplinas do edital para escolher tópicos (o aluno ainda pode digitar qualquer assunto). */
   disciplinas?: Disciplina[];
+  /** Tópicos de cada PDF marcado, um grupo por arquivo, no mesmo seletor. */
+  topicosMaterial?: Disciplina[];
   aoVoltar: () => void;
   aoGerar: (configuracao: ConfiguracaoProva) => void;
 }) {
@@ -54,6 +57,9 @@ export function EtapaConfigurar({
   const assuntoLimpo = topicos.join('\n');
   const linhasVisiveis = Math.min(LINHAS_MAXIMAS, Math.max(LINHAS_MINIMAS, assunto.split('\n').length + 1));
   const temEdital = disciplinas.length > 0;
+  const temMaterial = topicosMaterial.length > 0;
+  const grupos = [...disciplinas, ...topicosMaterial];
+  const origem = temEdital && temMaterial ? '' : temEdital ? ' do edital' : ' do material';
 
   return (
     <section className="cartao" aria-labelledby="tituloEtapaConfigurar">
@@ -71,9 +77,9 @@ export function EtapaConfigurar({
             <label className="rotulo-campo" htmlFor="provaAssunto">
               Assunto {topicos.length > 1 && <span className="opcional">({topicos.length} tópicos)</span>}
             </label>
-            {temEdital && (
+            {grupos.length > 0 && (
               <Botao variante="discreto pequeno" icone="livro" onClick={() => setEscolhendo(true)}>
-                Escolher tópicos do edital
+                Escolher tópicos{origem}
               </Botao>
             )}
           </div>
@@ -88,7 +94,8 @@ export function EtapaConfigurar({
           />
           <small className="nota">
             Um tópico por linha; as questões se dividem entre eles.
-            {temEdital && ' Ou escolha direto dos tópicos do edital.'}
+            {temEdital && !temMaterial && ' Ou escolha direto dos tópicos do edital.'}
+            {temMaterial && ' Ou escolha os tópicos do material, até um PDF inteiro.'}
           </small>
         </div>
 
@@ -178,10 +185,12 @@ export function EtapaConfigurar({
         </div>
       </form>
       {/* Fora do <form>: o popup tem o próprio form, e form dentro de form envia os dois. */}
-      {temEdital && (
+      {grupos.length > 0 && (
         <DialogoTopicos
           aberto={escolhendo}
-          disciplinas={disciplinas}
+          disciplinas={grupos}
+          materiais={topicosMaterial.map((g) => g.nome)}
+          titulo={`Tópicos${origem}`}
           selecionados={topicos}
           aoFechar={() => setEscolhendo(false)}
           aoConfirmar={(escolhidos) => {

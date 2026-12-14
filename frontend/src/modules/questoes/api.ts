@@ -8,7 +8,14 @@ import {
   type Resultado,
 } from '../../shared/api/cliente';
 import { chamar, erroDeRede, sinal } from '../../shared/api/requisicao';
-import type { AvaliacaoQuestao, Caderno, Correcao, ReporteQuestao, ResumoCaderno } from '../../shared/api/tipos';
+import type {
+  AvaliacaoQuestao,
+  Caderno,
+  Correcao,
+  Disciplina,
+  ReporteQuestao,
+  ResumoCaderno,
+} from '../../shared/api/tipos';
 import type { BaseConversa } from '../../shared/lib/conversas';
 import type { ConfiguracaoProva } from './prova';
 
@@ -27,6 +34,26 @@ export function useCadernos(usuario: string) {
       );
       if (!r.ok) throw new Error(r.erro);
       return r.dados;
+    },
+  });
+}
+
+/** Títulos de cada PDF marcado, no formato das disciplinas do edital: um grupo por PDF, para o mesmo seletor. */
+export function useTopicosDoMaterial(usuario: string, materiais: string[]) {
+  return useQuery<Disciplina[], Error>({
+    queryKey: ['topicosMaterial', usuario, [...materiais].sort()],
+    enabled: materiais.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const r = await chamar(() =>
+        clienteApi.POST('/cadernos/topicos', {
+          params: { header: cabecalhoUsuario() },
+          body: { materiais },
+          signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+        }),
+      );
+      if (!r.ok) throw new Error(r.erro);
+      return r.dados.map(({ arquivo, topicos }) => ({ nome: arquivo, topicos }));
     },
   });
 }

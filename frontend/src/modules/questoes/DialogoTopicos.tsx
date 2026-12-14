@@ -12,12 +12,23 @@ interface DialogoTopicosProps {
   aberto: boolean;
   disciplinas: Disciplina[];
   selecionados: string[];
+  /** Grupos que são PDFs (e não disciplinas do edital): mudam o rótulo de marcar tudo. */
+  materiais?: string[];
+  titulo?: string;
   aoConfirmar: (topicos: string[]) => void;
   aoFechar: () => void;
 }
 
-/** Escolha de tópicos do edital com caixas de seleção, busca e "marcar a disciplina inteira". */
-export function DialogoTopicos({ aberto, disciplinas, selecionados, aoConfirmar, aoFechar }: DialogoTopicosProps) {
+/** Escolha de tópicos do edital ou dos PDFs, com caixas de seleção, busca e "marcar a disciplina (ou o PDF) inteira". */
+export function DialogoTopicos({
+  aberto,
+  disciplinas,
+  selecionados,
+  materiais = [],
+  titulo = 'Tópicos do edital',
+  aoConfirmar,
+  aoFechar,
+}: DialogoTopicosProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const idBusca = useId();
   const [termo, setTermo] = useState('');
@@ -69,7 +80,7 @@ export function DialogoTopicos({ aberto, disciplinas, selecionados, aoConfirmar,
       >
         <header>
           <h2 id="tituloDialogoTopicos">
-            <Icone nome="livro" /> Tópicos do edital
+            <Icone nome="livro" /> {titulo}
           </h2>
           <p>Marque um ou vários. As questões se dividem entre os tópicos marcados.</p>
         </header>
@@ -92,6 +103,7 @@ export function DialogoTopicos({ aberto, disciplinas, selecionados, aoConfirmar,
           {visiveis.map(({ disciplina, topicos }, posicao) => {
             const marcadosAqui = topicos.filter((t) => marcados.includes(t)).length;
             const todos = topicos.length > 0 && marcadosAqui === topicos.length;
+            const ehPdf = materiais.includes(disciplina.nome);
             return (
               <details
                 key={`${posicao}-${disciplina.nome}`}
@@ -116,7 +128,9 @@ export function DialogoTopicos({ aberto, disciplinas, selecionados, aoConfirmar,
                     }}
                     onChange={(e) => alternarTodos(topicos, e.target.checked)}
                   />
-                  <span>{filtrando ? 'Marcar os encontrados' : 'Marcar a disciplina inteira'}</span>
+                  <span>
+                    {filtrando ? 'Marcar os encontrados' : ehPdf ? 'Marcar o PDF inteiro' : 'Marcar a disciplina inteira'}
+                  </span>
                 </label>
                 {topicos.map((topico, indice) => (
                   <label key={`${indice}-${topico}`} className="opcao-topico">

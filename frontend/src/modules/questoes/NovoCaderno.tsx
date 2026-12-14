@@ -10,7 +10,14 @@ import { Passos } from '../../shared/components/fluxo/EtapaGerando';
 import { Alerta } from '../../shared/components/UI';
 import { comMateriais, type BaseConversa } from '../../shared/lib/conversas';
 import { baseDoPedido, lerPedidoDoPlano } from '../../shared/lib/pedidoDoPlano';
-import { chaveCaderno, chaveCadernos, conferirCobertura, criarCaderno, type Cobertura } from './api';
+import {
+  chaveCaderno,
+  chaveCadernos,
+  conferirCobertura,
+  criarCaderno,
+  useTopicosDoMaterial,
+  type Cobertura,
+} from './api';
 import { AvisoCobertura } from './AvisoCobertura';
 import { EtapaConfigurar } from './EtapaConfigurar';
 import { GerandoQuestoes } from './GerandoQuestoes';
@@ -52,6 +59,7 @@ export function NovoCaderno() {
   // Vindo de um bloco do plano: assunto, PDFs, quantidade e dificuldade já preenchidos.
   const [pedido] = useState(() => lerPedidoDoPlano(busca));
   const [base, setBase] = useState<BaseConversa | null>(() => baseDoPedido(pedido));
+  const { data: topicosMaterial = [] } = useTopicosDoMaterial(usuario, base?.materiais ?? []);
   const [configuracao, setConfiguracao] = useState<ConfiguracaoProva>(() =>
     pedido
       ? {
@@ -188,6 +196,7 @@ export function NovoCaderno() {
           )}
           <EtapaConfigurar
             disciplinas={base.usarEdital ? (edital?.disciplinas ?? []) : []}
+            topicosMaterial={topicosMaterial}
             inicial={configuracao}
             aoVoltar={() => setEtapa('base')}
             aoGerar={(nova) => void gerar(nova)}

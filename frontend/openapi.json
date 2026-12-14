@@ -505,6 +505,63 @@
         }
       }
     },
+    "/cadernos/topicos": {
+      "post": {
+        "tags": [
+          "cadernos"
+        ],
+        "summary": "Topicosdomaterial",
+        "description": "Títulos de página de cada PDF escolhido, para marcar tópicos (ou o PDF inteiro) no novo caderno.",
+        "operationId": "topicosDoMaterial_cadernos_topicos_post",
+        "parameters": [
+          {
+            "name": "X-Usuario",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Usuario"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoTopicos"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TopicosDoMaterial"
+                  },
+                  "title": "Response Topicosdomaterial Cadernos Topicos Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cadernos/{cadernoId}": {
       "get": {
         "tags": [
@@ -3569,6 +3626,24 @@
         "type": "object",
         "title": "PedidoTempoHoje"
       },
+      "PedidoTopicos": {
+        "properties": {
+          "materiais": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Materiais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "materiais"
+        ],
+        "title": "PedidoTopicos"
+      },
       "PedidoUrl": {
         "properties": {
           "url": {
@@ -4411,6 +4486,28 @@
           "texto"
         ],
         "title": "TextoQuestao"
+      },
+      "TopicosDoMaterial": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "title": "Arquivo"
+          },
+          "topicos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topicos",
+            "description": "Títulos do PDF, já dentro dos limites do assunto de um caderno"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo",
+          "topicos"
+        ],
+        "title": "TopicosDoMaterial"
       },
       "ValidationError": {
         "properties": {
