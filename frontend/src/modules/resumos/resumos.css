@@ -35,6 +35,7 @@
 .opcao-estilo span { display: flex; flex-direction: column; gap: .15rem; }
 .opcao-estilo strong { font-size: .92rem; }
 .opcao-estilo small { color: var(--suave); font-size: .8rem; line-height: 1.4; }
+.opcao-pdf-inteiro { margin-bottom: .9rem; }
 
 /* ---------- vista ---------- */
 .cabecalho-resumo { display: flex; flex-direction: column; gap: .45rem; }

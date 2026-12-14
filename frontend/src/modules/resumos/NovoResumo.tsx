@@ -14,6 +14,11 @@ import { ESTILOS, guardarResumo, type EstiloResumo } from './resumos';
 
 type Etapa = 'base' | 'configurar' | 'gerando';
 
+/** Rótulo do resumo do PDF inteiro: o nome dos PDFs marcados, sem a extensão. */
+export function nomeDosPdfs(materiais: string[]): string {
+  return materiais.map((m) => m.replace(/\.pdf$/i, '')).join(' e ').slice(0, 300);
+}
+
 const PASSOS: { etapa: Etapa; rotulo: string }[] = [
   { etapa: 'base', rotulo: 'Base' },
   { etapa: 'configurar', rotulo: 'Configurar' },
@@ -31,18 +36,28 @@ export function NovoResumo() {
   const [base, setBase] = useState<BaseConversa | null>(() => baseDoPedido(pedido));
   const [assunto, setAssunto] = useState(pedido?.assunto ?? '');
   const [estilo, setEstilo] = useState<EstiloResumo>('topicos');
+  const [pdfInteiro, setPdfInteiro] = useState(false);
   const [erro, setErro] = useState('');
   const cancelarRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => cancelarRef.current?.abort(), []);
 
+  const temPdf = (base?.materiais.length ?? 0) > 0;
+  const varios = (base?.materiais.length ?? 0) > 1;
+
   async function gerar(baseUsada: BaseConversa | null = base) {
-    if (cancelarRef.current || !baseUsada || !assunto.trim()) return;
+    const inteiro = pdfInteiro && baseUsada !== null && baseUsada.materiais.length > 0;
+    const assuntoFinal = inteiro && baseUsada ? nomeDosPdfs(baseUsada.materiais) : assunto.trim();
+    if (cancelarRef.current || !baseUsada || !assuntoFinal) return;
     setErro('');
     setEtapa('gerando');
     const controle = new AbortController();
     cancelarRef.current = controle;
-    const resultado = await gerarResumo(baseUsada, { assunto: assunto.trim(), estilo }, controle.signal);
+    const resultado = await gerarResumo(
+      baseUsada,
+      { assunto: assuntoFinal, estilo, pdfInteiro: inteiro },
+      controle.signal,
+    );
     if (controle.signal.aborted) return;
     cancelarRef.current = null;
     if (!resultado.ok) {
@@ -92,7 +107,7 @@ export function NovoResumo() {
             Novo resumo
           </h2>
           {erro && <Alerta tipo="erro">{erro}</Alerta>}
-          {erro && faltouMaterial(erro) && assunto.trim() && (
+          {erro && faltouMaterial(erro) && !pdfInteiro && assunto.trim() && (
             <BuscarNaWeb
               assuntoFixo={assunto.trim()}
               aoAdicionar={(novos) => {
@@ -108,20 +123,34 @@ export function NovoResumo() {
               void gerar();
             }}
           >
-            <div className="grupo-campo">
-              <label className="rotulo-campo" htmlFor="assuntoResumo">
-                Assunto
+            {temPdf && (
+              <label className={`opcao-estilo opcao-pdf-inteiro${pdfInteiro ? ' marcada' : ''}`}>
+                <input type="checkbox" checked={pdfInteiro} onChange={(e) => setPdfInteiro(e.target.checked)} />
+                <span>
+                  <strong>{varios ? 'Resumir os PDFs marcados inteiros' : 'Resumir o PDF inteiro'}</strong>
+                  <small>
+                    Sem assunto: o resumo cobre o material do começo ao fim, na ordem dele, em até 12 seções com a
+                    página de cada uma.
+                  </small>
+                </span>
               </label>
-              <input
-                id="assuntoResumo"
-                className="campo"
-                maxLength={300}
-                placeholder="Ex.: gradiente em redes recorrentes, crase, contratos administrativos"
-                value={assunto}
-                onChange={(e) => setAssunto(e.target.value)}
-                autoFocus
-              />
-            </div>
+            )}
+            {!pdfInteiro && (
+              <div className="grupo-campo">
+                <label className="rotulo-campo" htmlFor="assuntoResumo">
+                  Assunto
+                </label>
+                <input
+                  id="assuntoResumo"
+                  className="campo"
+                  maxLength={300}
+                  placeholder="Ex.: gradiente em redes recorrentes, crase, contratos administrativos"
+                  value={assunto}
+                  onChange={(e) => setAssunto(e.target.value)}
+                  autoFocus
+                />
+              </div>
+            )}
             <fieldset className="grupo-campo estilos-resumo">
               <legend className="rotulo-campo">Estilo</legend>
               {ESTILOS.map((e) => (
@@ -144,7 +173,7 @@ export function NovoResumo() {
               <Botao variante="discreto" onClick={() => setEtapa('base')}>
                 Voltar
               </Botao>
-              <Botao variante="primario" icone="brilho" type="submit" disabled={!assunto.trim()}>
+              <Botao variante="primario" icone="brilho" type="submit" disabled={!pdfInteiro && !assunto.trim()}>
                 Gerar resumo
               </Botao>
             </div>
@@ -155,8 +184,12 @@ export function NovoResumo() {
       {etapa === 'gerando' && (
         <EtapaGerando
           titulo="Escrevendo seu resumo…"
-          etapas={['Buscando no seu material', 'Organizando as seções', 'Conferindo as fontes']}
-          estimadoSegundos={estilo === 'detalhado' ? 30 : 20}
+          etapas={[
+            pdfInteiro ? 'Lendo o PDF inteiro' : 'Buscando no seu material',
+            'Organizando as seções',
+            'Conferindo as fontes',
+          ]}
+          estimadoSegundos={(estilo === 'detalhado' ? 30 : 20) * (pdfInteiro ? 2 : 1)}
           aoCancelar={cancelar}
         />
       )}
