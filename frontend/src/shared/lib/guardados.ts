@@ -2,7 +2,7 @@
  * Resultados guardados no navegador, por usuário (resumos, plano). Falha de leitura vira valor padrão
  * e falha de escrita (cota cheia) devolve false, sem quebrar a tela.
  */
-const chave = (tipo: string, usuario: string) => `meuEdital:${tipo}:${usuario}`;
+const chave = (tipo: string, usuario: string) => `estudia:${tipo}:${usuario}`;
 
 export function lerGuardado<T>(tipo: string, usuario: string, padrao: T): T {
   try {

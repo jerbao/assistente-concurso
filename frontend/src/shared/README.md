@@ -19,9 +19,9 @@ Código **reutilizado por múltiplos módulos** do frontend. Nada aqui deve impo
 - `fluxo/`: etapas comuns dos fluxos em passos (Questões, Resumos, Plano): `EtapaBase` (edital opcional + PDFs), `EtapaGerando` (progresso por etapas e tempo estimado), `Passos` e `fluxo.css`.
 
 ### `lib/` — Utilitários e persistência local
-- `usuario.ts`: leitura e gravação do usuário de teste no `localStorage` (`meuEdital:usuario`).
+- `usuario.ts`: leitura e gravação do usuário de teste no `localStorage` (`estudia:usuario`).
 - `conversas.ts`: tipos (`ModoId`, `BaseConversa`, `MensagemChat`, `FioConversa`), persistência de conversas no `localStorage` (até 200 mensagens por modo/usuário) e `resumoBase`.
-- `guardados.ts`: `lerGuardado`/`gravarGuardado`, resultados por usuário no `localStorage` (`meuEdital:<tipo>:<usuario>`), sem quebrar a tela se o armazenamento falhar.
+- `guardados.ts`: `lerGuardado`/`gravarGuardado`, resultados por usuário no `localStorage` (`estudia:<tipo>:<usuario>`), sem quebrar a tela se o armazenamento falhar.
 - `datas.ts`: `diasAte` (contagem regressiva para a prova) e `formatarData` (ISO → `dd/mm/aaaa`).
 
 ### `styles/`

@@ -1,4 +1,4 @@
-/* Meu Edital: "mesa de estudo" flat (skill UI UX Pro Max: Flat Design, paleta Focus blue,
+/* EstudIA: "mesa de estudo" flat (skill UI UX Pro Max: Flat Design, paleta Focus blue,
    Plus Jakarta Sans). Hierarquia por tamanho, peso e borda; sem sombras pesadas. */
 
 :root {
@@ -57,11 +57,9 @@ svg.ic { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none
   display: inline-flex; align-items: center; gap: .55rem; font-weight: 800;
   font-size: 1.08rem; letter-spacing: -.015em; color: var(--texto); text-decoration: none;
 }
-.marca-selo {
-  width: 32px; height: 32px; border-radius: 9px; background: var(--primaria); color: #fff;
-  display: inline-grid; place-items: center; font-size: .82rem; font-weight: 800;
-}
-.marca-selo.pequeno { width: 24px; height: 24px; border-radius: 6px; font-size: .7rem; }
+.marca-logo { width: 40px; height: 32px; object-fit: contain; display: block; }
+.marca-logo.pequeno { width: 30px; height: 24px; }
+.marca-nome { height: 22px; width: auto; display: block; }
 .marca-beta {
   font-size: .7rem; font-weight: 600; color: var(--suave);
   background: var(--suave-fundo); border: 1px solid var(--borda);
