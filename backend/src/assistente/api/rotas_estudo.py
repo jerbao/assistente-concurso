@@ -52,7 +52,9 @@ def erro422(erro: ErroGeracao) -> HTTPException:
 
 @roteador.post("/resumos", response_model=resumos.Resumo)
 async def gerarResumo(pedido: PedidoResumo, usuarioId: UsuarioId) -> resumos.Resumo:
-    configuracao = resumos.ConfiguracaoResumo(assunto=pedido.assunto, estilo=pedido.estilo)
+    configuracao = resumos.ConfiguracaoResumo(
+        assunto=pedido.assunto, estilo=pedido.estilo, pdfInteiro=pedido.pdfInteiro
+    )
     try:
         return await resumos.gerarResumo(usuarioId, configuracao, nomesDeArquivo(pedido.materiais))
     except ErroGeracao as erro:

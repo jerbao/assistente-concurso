@@ -6,14 +6,14 @@ import type { EstiloResumo } from './resumos';
 
 export function gerarResumo(
   base: BaseConversa,
-  configuracao: { assunto: string; estilo: EstiloResumo },
+  configuracao: { assunto: string; estilo: EstiloResumo; pdfInteiro?: boolean },
   cancelar?: AbortSignal,
 ): Promise<Resultado<Resumo>> {
   return chamar(
     () =>
       clienteApi.POST('/resumos', {
         params: { header: cabecalhoUsuario() },
-        body: { ...configuracao, materiais: base.materiais },
+        body: { ...configuracao, pdfInteiro: configuracao.pdfInteiro ?? false, materiais: base.materiais },
         signal: sinal(cancelar, TIMEOUT_CHAT_MS),
       }),
     cancelar,

@@ -3585,6 +3585,11 @@
             "title": "Estilo",
             "default": "topicos"
           },
+          "pdfInteiro": {
+            "type": "boolean",
+            "title": "Pdfinteiro",
+            "default": false
+          },
           "materiais": {
             "anyOf": [
               {
