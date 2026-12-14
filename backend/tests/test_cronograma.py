@@ -281,3 +281,11 @@ def test_intercala_pdfs_mantendo_a_ordem_dentro_de_cada_um():
     assert ordem[:6] == ["dificil1", "redes1", "otimizacao1", "dificil2", "redes2", "otimizacao2"]
     semFonte = priorizados()[1:]
     assert c.intercalarPorArquivo(semFonte) == semFonte
+
+
+def test_prova_perto_usa_quase_todo_o_tempo_do_dia():
+    # 25 h por semana em 6 dias = 250 min por dia; antes o primeiro dia ficava com 100 min.
+    ctx = contexto(assuntos=assuntosDeTresPdfs(), horasSemana=25, dataProva=HOJE + timedelta(days=4))
+    orcamento = c.orcamentoDoDia(25)
+    for dia in c.montarDias(ctx):
+        assert orcamento - 30 <= dia.totalMinutos <= orcamento, (dia.data, dia.totalMinutos)
