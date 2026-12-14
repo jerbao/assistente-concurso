@@ -2,6 +2,7 @@ import type { components } from './schema';
 
 export type Edital = components['schemas']['Edital'];
 export type Disciplina = components['schemas']['Disciplina'];
+export type TopicosDoMaterial = components['schemas']['TopicosDoMaterial'];
 export type ResumoEdital = components['schemas']['ResumoEdital'];
 export type ResultadoExtracao = components['schemas']['ResultadoExtracao'];
 export type ItemMaterial = components['schemas']['ItemMaterial'];

@@ -9,6 +9,7 @@ from assistente.conhecimento import leis as material_leis
 from assistente.infra import config
 from assistente.seguranca.pii import mascararPII
 
+LIMITE_SEM_AMOSTRA = 100_000  # todos os títulos; a amostra é feita por arquivo
 USUARIO_BASE = "__base__"
 PASTA_LEIS = Path(__file__).with_name("leis_base")
 
@@ -189,6 +190,25 @@ def titulosDosArquivos(usuarioId: str, arquivos: list[str] | None, limite: int =
         return titulos
     passo = len(titulos) / limite
     return [titulos[int(i * passo)] for i in range(limite)]
+
+
+def amostraQueCabe(titulos: list[str], maximo: int, tamanhoMaximo: int) -> list[str]:
+    """Títulos espalhados pelo PDF, do começo ao fim, sem passar de `maximo` nem de `tamanhoMaximo` letras juntos."""
+    for quantidade in range(min(len(titulos), maximo), 0, -1):
+        passo = len(titulos) / quantidade
+        amostra = [titulos[int(i * passo)] for i in range(quantidade)]
+        if len("\n".join(amostra)) <= tamanhoMaximo:
+            return amostra
+    return []
+
+
+def topicosPorArquivo(usuarioId: str, arquivos: list[str], maximo: int, tamanhoMaximo: int) -> list[dict]:
+    """Títulos de cada PDF escolhido, já do tamanho de um assunto de caderno: marcar o PDF inteiro sempre cabe."""
+    porArquivo: dict[str, list[str]] = {}
+    for item in titulosDosArquivos(usuarioId, arquivos, limite=LIMITE_SEM_AMOSTRA):
+        porArquivo.setdefault(item["arquivo"], []).append(item["titulo"])
+    grupos = ({"arquivo": a, "topicos": amostraQueCabe(t, maximo, tamanhoMaximo)} for a, t in porArquivo.items())
+    return [g for g in grupos if g["topicos"]]
 
 
 def inicioDosArquivos(usuarioId: str, arquivos: list[str] | None, partesPorArquivo: int = 2) -> list[Trecho]:
