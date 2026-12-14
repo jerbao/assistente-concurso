@@ -724,19 +724,25 @@ export interface components {
             /** Questoes */
             questoes?: components["schemas"]["QuestaoCaderno"][];
         };
-        /** Cartao */
+        /**
+         * Cartao
+         * @description Atalho para o que o assistente criou. `total`: questões do caderno, seções do resumo ou dias do plano.
+         */
         Cartao: {
             /**
              * Tipo
-             * @constant
+             * @enum {string}
              */
-            tipo: "caderno";
+            tipo: "caderno" | "resumo" | "plano";
             /** Id */
             id: string;
             /** Titulo */
             titulo: string;
             /** Total */
             total: number;
+            resumo?: components["schemas"]["Resumo"] | null;
+            /** Prioridades */
+            prioridades?: string[];
         };
         /** Cobertura */
         Cobertura: {
