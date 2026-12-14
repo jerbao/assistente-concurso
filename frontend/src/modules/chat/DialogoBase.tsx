@@ -4,6 +4,7 @@ import { Icone } from '../../shared/components/Icone';
 import { Alerta, Botao } from '../../shared/components/UI';
 import type { BaseConversa } from '../../shared/lib/conversas';
 import { formatarData } from '../../shared/lib/datas';
+import { PaginasWeb } from '../../shared/components/PaginasWeb';
 import { comWeb, separarMateriais } from '../../shared/lib/fontesWeb';
 
 export function DialogoBase({
@@ -134,24 +135,32 @@ export function DialogoBase({
             </label>
           ))}
           {web.length > 0 && (
-            <label className="opcao-base">
-              <input
-                type="checkbox"
-                checked={webMarcadas === web.length}
-                ref={(el) => {
-                  if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
-                }}
-                onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
+            <>
+              <label className="opcao-base">
+                <input
+                  type="checkbox"
+                  checked={webMarcadas === web.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
+                  }}
+                  onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
+                />
+                <span className="opcao-texto">
+                  <strong>
+                    <Icone nome="globo" /> Fontes da web
+                  </strong>
+                  <small>
+                    {webMarcadas} de {web.length} {web.length === 1 ? 'página buscada' : 'páginas buscadas'} na web
+                  </small>
+                </span>
+              </label>
+              <PaginasWeb
+                web={web}
+                selecionados={selecionados}
+                aoAlternar={alternarMaterial}
+                classeItem="opcao-base"
               />
-              <span className="opcao-texto">
-                <strong>
-                  <Icone nome="globo" /> Fontes da web
-                </strong>
-                <small>
-                  {web.length} {web.length === 1 ? 'página' : 'páginas'} buscadas na web
-                </small>
-              </span>
-            </label>
+            </>
           )}
           {!materiais.length && <p className="vazio-base">Nenhum material enviado.</p>}
         </div>

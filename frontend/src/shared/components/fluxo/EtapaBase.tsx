@@ -5,6 +5,7 @@ import type { BaseConversa } from '../../lib/conversas';
 import { formatarData } from '../../lib/datas';
 import { comWeb, separarMateriais } from '../../lib/fontesWeb';
 import { Icone } from '../Icone';
+import { PaginasWeb } from '../PaginasWeb';
 import { Alerta, Botao } from '../UI';
 import './fluxo.css';
 
@@ -128,22 +129,25 @@ export function EtapaBase({
             {!pdfs.length && <small>Nenhum PDF enviado ainda.</small>}
           </div>
           {web.length > 0 && (
-            <label className="pdf-item item-fontes-web">
-              <input
-                type="checkbox"
-                checked={webMarcadas === web.length}
-                ref={(el) => {
-                  if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
-                }}
-                onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
-              />
-              <span>
-                <Icone nome="globo" /> Fontes da web{' '}
-                <small>
-                  ({web.length} {web.length === 1 ? 'página' : 'páginas'})
-                </small>
-              </span>
-            </label>
+            <>
+              <label className="pdf-item item-fontes-web">
+                <input
+                  type="checkbox"
+                  checked={webMarcadas === web.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = webMarcadas > 0 && webMarcadas < web.length;
+                  }}
+                  onChange={(e) => setSelecionados((lista) => comWeb(lista, web, e.target.checked))}
+                />
+                <span>
+                  <Icone nome="globo" /> Fontes da web{' '}
+                  <small>
+                    ({webMarcadas} de {web.length})
+                  </small>
+                </span>
+              </label>
+              <PaginasWeb web={web} selecionados={selecionados} aoAlternar={alternar} classeItem="pdf-item" />
+            </>
           )}
         </fieldset>
 
