@@ -91,20 +91,40 @@ Os especialistas não veem o histórico: recebem só a tarefa escrita pelo super
 
 ### Ferramentas (MCP)
 
-| Ferramenta | O que faz |
-|---|---|
-| `buscarNoMaterial` | Busca trechos com arquivo e página |
-| `listarTopicosDoMaterial` | Lista os tópicos do material escolhido |
-| `listarTopicos` | Disciplinas, banca e data do edital |
-| `registrarResposta` | Grava acerto ou erro e agenda revisões |
-| `registrarQuestao` | Guarda a questão do chat e devolve sem o gabarito |
-| `corrigirResposta` | Corrige em código e só então revela o gabarito |
-| `consultarDesempenho` | Acerto por tópico |
-| `revisoesDoDia` | Revisões pendentes |
-| `criarCaderno` | Gera um caderno de questões (**pede aprovação**) |
-| `apagarProgresso` | Apaga o histórico (**pede aprovação**) |
-| `pesquisarWeb` | Até 5 resultados de busca, sem abrir os links |
-| `get_current_time`, `convert_time` | Servidor MCP da comunidade |
+O MCP (Model Context Protocol) é o protocolo pelo qual as três arquiteturas chegam às ferramentas. O servidor do projeto é o **servidor das ferramentas de estudo**: por ele o agente consulta os documentos do estudante e também registra o progresso, guarda e corrige questões, cria cadernos e busca na web.
+
+Ou seja, **ele não é apenas um MCP do banco de documentos**:
+
+- **Documentos são uma parte:** `buscarNoMaterial` e `listarTopicosDoMaterial` leem os PDFs e páginas que a pessoa adicionou e, quando ela escolhe, as três leis da base comum, mantidas pelo projeto.
+- **O restante são ações e dados de estudo:** várias ferramentas gravam ou apagam informação, e uma consulta a web.
+
+
+| Servidor | Origem | O que é |
+|---|---|---|
+| `estudo` | Próprio (`FastMCP`, em `ferramentas/`) | Ferramentas sobre documentos, edital, progresso, cadernos e web |
+| `tempo` | Da comunidade (`mcp-server-time`) | Data e hora, para agendar revisões e calcular prazos |
+
+Os dois rodam como subprocessos do backend e conversam por `stdio`, sem porta de rede.
+
+**Ferramentas do servidor `estudo`:**
+
+| Assunto | Onde estão os dados | Ferramenta | O que faz |
+|---|---|---|---|
+| Documentos | PDFs, leis e páginas salvas, no ChromaDB | `buscarNoMaterial` | Busca trechos com arquivo e página |
+| | | `listarTopicosDoMaterial` | Lista os tópicos do material escolhido |
+| Edital | SQLite | `listarTopicos` | Disciplinas, banca, cargo e data da prova |
+| Progresso | SQLite | `registrarResposta` | Grava acerto ou erro e agenda revisões |
+| | | `consultarDesempenho` | Acerto por tópico |
+| | | `revisoesDoDia` | Revisões pendentes |
+| | | `apagarProgresso` | Apaga o histórico (**pede aprovação**) |
+| Questões do chat | SQLite | `registrarQuestao` | Guarda a questão e devolve sem o gabarito |
+| | | `corrigirResposta` | Corrige em código e só então revela o gabarito |
+| Cadernos | SQLite, gerados a partir do material | `criarCaderno` | Gera um caderno de questões (**pede aprovação**) |
+| Web | DuckDuckGo ou Tavily | `pesquisarWeb` | Até 5 resultados, sem abrir os links |
+
+O servidor `tempo` oferece `get_current_time` e `convert_time`.
+
+**Isolamento entre pessoas:** o cliente MCP retira do esquema de cada ferramenta o identificador do usuário e a escolha da base (`usuarioId`, `arquivos`, `usarEdital`, `usarLeis`) e os preenche no servidor. O modelo não vê nem altera esses valores.
 
 ### Memória, planejamento e reflexão
 
