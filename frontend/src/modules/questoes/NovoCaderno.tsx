@@ -59,7 +59,10 @@ export function NovoCaderno() {
   // Vindo de um bloco do plano: assunto, PDFs, quantidade e dificuldade já preenchidos.
   const [pedido] = useState(() => lerPedidoDoPlano(busca));
   const [base, setBase] = useState<BaseConversa | null>(() => baseDoPedido(pedido));
-  const { data: topicosMaterial = [] } = useTopicosDoMaterial(usuario, base?.materiais ?? []);
+  const { data: topicosMaterial = [], isFetching: carregandoTopicos } = useTopicosDoMaterial(
+    usuario,
+    base?.materiais ?? [],
+  );
   const [configuracao, setConfiguracao] = useState<ConfiguracaoProva>(() =>
     pedido
       ? {
@@ -197,6 +200,7 @@ export function NovoCaderno() {
           <EtapaConfigurar
             disciplinas={base.usarEdital ? (edital?.disciplinas ?? []) : []}
             topicosMaterial={topicosMaterial}
+            carregandoTopicos={carregandoTopicos}
             inicial={configuracao}
             aoVoltar={() => setEtapa('base')}
             aoGerar={(nova) => void gerar(nova)}
