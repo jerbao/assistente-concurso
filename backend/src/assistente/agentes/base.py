@@ -12,6 +12,7 @@ from assistente.conhecimento.material import Trecho
 from assistente.estudo.resumos import Resumo
 from assistente.infra import memoria
 from assistente.seguranca import saida
+from assistente.seguranca.aprovacao import RECUSA_ACAO
 
 
 @dataclass
@@ -25,6 +26,8 @@ class Resposta:
     cartoes: list[dict] = field(default_factory=list)
     # De onde veio a informação: {origem, arquivo, pagina, artigo, url}. Só o que o texto cita.
     fontes: list[dict] = field(default_factory=list)
+    # Erros das ferramentas de criação no turno; viram o texto final (fora da API).
+    falhas: list[str] = field(default_factory=list)
 
 
 _MEMORIA_CACHE = None
@@ -189,6 +192,21 @@ def extrairCartoes(mensagens: list[BaseMessage]) -> list[dict]:
     return cartoes
 
 
+def extrairFalhasCriacao(mensagens: list[BaseMessage]) -> list[str]:
+    """O que criarCaderno, criarResumo ou criarPlano devolveu quando não criou nada (fora a recusa do estudante).
+
+    O modelo às vezes diz "criei" mesmo com o erro na mão; o erro da ferramenta é o que vale.
+    """
+    falhas: list[str] = []
+    for mensagem in mensagens:
+        if not isinstance(mensagem, ToolMessage) or mensagem.name not in FERRAMENTAS_COM_CARTAO:
+            continue
+        texto = extrairTexto(mensagem.content).strip()
+        if texto and texto != RECUSA_ACAO and cartaoDoResultado(texto) is None and texto not in falhas:
+            falhas.append(texto)
+    return falhas
+
+
 def fraseDoCartao(cartao: dict) -> str:
     if cartao["tipo"] == "resumo":
         return f"Pronto! Fiz o resumo **{cartao['titulo']}** com {cartao['total']} seções."
@@ -202,9 +220,9 @@ def fraseDoCartao(cartao: dict) -> str:
 def concluirAprovacao(resposta: Resposta) -> Resposta:
     """Algo criado: o texto sai do card, não do modelo, que só conhece a configuração que ele propôs
     e não a que o estudante ajustou no formulário ("você pediu 10, mas gerei 2"), nem reescreve o resumo."""
-    if not resposta.cartoes or resposta.aprovacaoPendente:
+    if not (resposta.cartoes or resposta.falhas) or resposta.aprovacaoPendente:
         return resposta
-    return replace(resposta, texto=" ".join(fraseDoCartao(c) for c in resposta.cartoes))
+    return replace(resposta, texto=" ".join([*(fraseDoCartao(c) for c in resposta.cartoes), *resposta.falhas]))
 
 
 def valorRetomada(aprovado: bool, argumentos: dict | None) -> bool | dict:

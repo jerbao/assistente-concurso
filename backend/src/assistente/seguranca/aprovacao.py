@@ -4,6 +4,7 @@ from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.types import interrupt
 
 FALHA_ACAO = "Não consegui concluir a ação com essa configuração. Confira os valores e peça de novo."
+RECUSA_ACAO = "ação recusada pelo usuário"
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ def exigirAprovacao(ferramenta: BaseTool) -> BaseTool:
             except Exception:
                 logger.exception("Falha ao executar %s depois de aprovada", ferramenta.name)
                 return FALHA_ACAO
-        return "ação recusada pelo usuário"
+        return RECUSA_ACAO
 
     return StructuredTool.from_function(
         coroutine=executarComAprovacao,
