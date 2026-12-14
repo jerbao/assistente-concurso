@@ -149,15 +149,15 @@ const AREAS: { icone: NomeIcone; nome: string; rota: string; resumo: string; qua
 const COMPARATIVO = [
   {
     tradicional: 'Cronograma fixo e genérico do curso',
-    meuEdital: 'Plano montado para as suas horas, prazo e dificuldades'
+    estudia: 'Plano montado para as suas horas, prazo e dificuldades'
   },
   {
     tradicional: 'Só os concursos e cursos que já têm material pronto',
-    meuEdital: 'Qualquer matéria ou edital em PDF — nada pré-definido',
+    estudia: 'Qualquer matéria ou edital em PDF — nada pré-definido',
   },
   {
     tradicional: 'PDFs estáticos sem verificação de fonte',
-    meuEdital: 'Respostas com citação conferida de arquivo e página',
+    estudia: 'Respostas com citação conferida de arquivo e página',
   },
 ];
 
@@ -224,7 +224,7 @@ export function TelaInicio() {
 
           <div
             className={`hero-preview liquid-glass${pausado ? ' pausado' : ''}`}
-            aria-label="Exemplos de uso do Meu Edital"
+            aria-label="Exemplos de uso do EstudIA"
             onMouseEnter={() => setPausado(true)}
             onMouseLeave={() => setPausado(false)}
           >
@@ -356,7 +356,7 @@ export function TelaInicio() {
 
         <div className="secao-titulo espaco-secao">
           <span className="sobre">Diferencial</span>
-          <h2>Por que o Meu Edital é diferente?</h2>
+          <h2>Por que o EstudIA é diferente?</h2>
           <p>Estudo guiado no seu ritmo, em vez de cursos prontos e estáticos.</p>
         </div>
 
@@ -369,8 +369,8 @@ export function TelaInicio() {
                   <span>{linha.tradicional}</span>
                 </div>
                 <div className="comparativo-lado destaque">
-                  <span className="tag-meu">Meu Edital</span>
-                  <span>{linha.meuEdital}</span>
+                  <span className="tag-meu">EstudIA</span>
+                  <span>{linha.estudia}</span>
                 </div>
               </div>
             ))}
