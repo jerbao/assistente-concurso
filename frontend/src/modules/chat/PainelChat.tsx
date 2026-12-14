@@ -8,14 +8,12 @@ import {
 } from '../../shared/api/cliente';
 import { useEdital, useMateriais } from '../../shared/api/hooks';
 import { useApp } from '../../app/AppContext';
-import { Icone } from '../../shared/components/Icone';
 import { Botao } from '../../shared/components/UI';
 import {
   encerrarAprovacao,
   gravarFio,
   lerFio,
   novoFio,
-  resumoBase,
   type BaseConversa,
   type FioConversa,
   type ModoId,
@@ -23,6 +21,9 @@ import {
 import { DialogoBase } from './DialogoBase';
 import { FormularioCaderno, type ConfiguracaoCadernoChat } from './FormularioCaderno';
 import { ResumoAprovacao } from './ResumoAprovacao';
+import { AtalhosCriar, type Atalho } from './AtalhosCriar';
+import { BarraBase } from './BarraBase';
+import { receberCriados } from './criados';
 import { avisoFalhaAmbigua, falhaAmbigua, useTravaUnica } from './aprovacao';
 import { BoasVindas, Digitando, MensagemChat, RespostasRapidas } from './MensagemChat';
 import './chat.css';
@@ -59,6 +60,8 @@ export const PainelChat = forwardRef<
   const [dialogoAberto, setDialogoAberto] = useState(false);
   const [pedidoPendente, setPedidoPendente] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
+  const entradaRef = useRef<HTMLTextAreaElement>(null);
+  const focarEntradaRef = useRef(false);
   const formularioRef = useRef<HTMLDivElement>(null);
   const pedeCaderno = fio.aprovacao?.ferramenta === 'criarCaderno';
 
@@ -116,6 +119,7 @@ export const PainelChat = forwardRef<
         avisar(extrairErro(error, response.status), 'alerta');
         return;
       }
+      const criados = receberCriados(usuario, data.cartoes, queryClient);
       atualizarFio({
         ...fioComUsuario,
         aprovacao: data.aprovacaoPendente ?? null,
@@ -127,12 +131,11 @@ export const PainelChat = forwardRef<
             ferramentas: data.ferramentas,
             agentes: data.agentes,
             bloqueio: data.bloqueio,
-            cartoes: data.cartoes,
+            cartoes: criados,
             fontes: data.fontes,
           },
         ],
       });
-      if (data.cartoes?.length) void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
     } catch (erro) {
       const demorou = erro instanceof Error && erro.name === 'TimeoutError';
       avisar(
@@ -189,6 +192,7 @@ export const PainelChat = forwardRef<
         else avisar(extrairErro(error, response.status), 'alerta');
         return;
       }
+      const criados = receberCriados(usuario, data.cartoes, queryClient);
       atualizarFio({
         ...fio,
         aprovacao: data.aprovacaoPendente ?? null,
@@ -200,12 +204,11 @@ export const PainelChat = forwardRef<
             ferramentas: data.ferramentas,
             agentes: data.agentes,
             bloqueio: data.bloqueio,
-            cartoes: data.cartoes,
+            cartoes: criados,
             fontes: data.fontes,
           },
         ],
       });
-      if (data.cartoes?.length) void queryClient.invalidateQueries({ queryKey: ['cadernos'] });
     } catch (erro) {
       if (aprovado && falhaAmbigua({ erro })) encerrarAprovacaoIncerta();
       else avisar('Não consegui falar com a API. Ela está rodando?', 'alerta');
@@ -232,6 +235,20 @@ export const PainelChat = forwardRef<
     iniciarPedido(texto);
   }
 
+  /** O card escreve o começo do pedido; o cursor fica no fim para o estudante completar o assunto. */
+  function escreverAtalho(atalho: Atalho) {
+    focarEntradaRef.current = true;
+    setTextoEntrada(atalho.pedido);
+  }
+
+  useEffect(() => {
+    const caixa = entradaRef.current;
+    if (!focarEntradaRef.current || !caixa) return;
+    focarEntradaRef.current = false;
+    caixa.focus();
+    caixa.setSelectionRange(caixa.value.length, caixa.value.length);
+  }, [textoEntrada]);
+
   async function copiar(texto: string) {
     try {
       await navigator.clipboard.writeText(texto);
@@ -246,22 +263,14 @@ export const PainelChat = forwardRef<
 
   return (
     <section className="conversa" aria-label="Conversa">
-      <div className="barra-base">
-        <span>
-          <Icone nome="pasta" />{' '}
-          {fio.base ? `Base: ${resumoBase(fio.base)}` : 'Base: ainda não escolhida'}
-        </span>
-        <Botao
-          variante="discreto"
-          icone="editar"
-          onClick={() => {
-            setPedidoPendente(null);
-            setDialogoAberto(true);
-          }}
-        >
-          {fio.base ? 'Trocar base' : 'Escolher base'}
-        </Botao>
-      </div>
+      <BarraBase
+        base={fio.base}
+        materiais={materiais}
+        aoTrocar={() => {
+          setPedidoPendente(null);
+          setDialogoAberto(true);
+        }}
+      />
 
       <div ref={listaRef} className="mensagens" role="log" aria-label="Mensagens">
         {fio.mensagens.length === 0 && <BoasVindas texto={boasVindas} />}
@@ -303,11 +312,16 @@ export const PainelChat = forwardRef<
         </div>
       )}
 
+      {!fio.aprovacao && !textoEntrada.trim() && (
+        <AtalhosCriar temBase={Boolean(fio.base)} desativado={enviando} aoEscolher={escreverAtalho} />
+      )}
+
       <form className="entrada-chat" onSubmit={aoEnviarFormulario}>
         <label className="sr-only" htmlFor={`entrada-${modo}`}>
           Mensagem
         </label>
         <textarea
+          ref={entradaRef}
           id={`entrada-${modo}`}
           rows={1}
           placeholder={placeholder}

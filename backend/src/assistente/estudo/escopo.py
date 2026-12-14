@@ -17,11 +17,11 @@ class Escopo:
             if self.usarLeis:
                 fixos["usarLeis"] = True
             return fixos
-        if nomeFerramenta == "listarTopicosDoMaterial":
+        if nomeFerramenta in ("listarTopicosDoMaterial", "criarResumo"):
             return {"arquivos": list(self.arquivos)} if self.arquivos is not None else {}
         if nomeFerramenta == "listarTopicos" and not self.usarEdital:
             return {"usarEdital": False}
-        if nomeFerramenta == "criarCaderno":
+        if nomeFerramenta in ("criarCaderno", "criarPlano"):
             fixos = {"arquivos": list(self.arquivos)} if self.arquivos is not None else {}
             if not self.usarEdital:
                 fixos["usarEdital"] = False

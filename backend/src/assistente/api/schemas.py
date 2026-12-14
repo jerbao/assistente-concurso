@@ -11,6 +11,7 @@ from assistente.conhecimento.edital.modelos import Edital, ResumoEdital
 from assistente.conhecimento.material import USUARIO_BASE
 from assistente.estudo.escopo import Escopo
 from assistente.estudo.questoes import QUANTIDADE_MAXIMA, Dificuldade, TipoQuestao
+from assistente.estudo.resumos import Resumo
 
 PADRAO_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
@@ -122,10 +123,16 @@ class AprovacaoPendente(BaseModel):
 
 
 class Cartao(BaseModel):
-    tipo: Literal["caderno"]
+    """Atalho para o que o assistente criou. `total`: questões do caderno, seções do resumo ou dias do plano."""
+
+    tipo: Literal["caderno", "resumo", "plano"]
     id: str
     titulo: str
     total: int
+    # Resumo: vai inteiro, porque a tela Resumos guarda os resumos no navegador.
+    resumo: Resumo | None = None
+    # Plano: os primeiros assuntos da fila, para o cartão mostrar o foco.
+    prioridades: list[str] = Field(default_factory=list)
 
 
 class FonteResposta(BaseModel):

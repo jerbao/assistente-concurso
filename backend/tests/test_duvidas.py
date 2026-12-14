@@ -77,4 +77,4 @@ def test_supervisor_delega_duvida_ao_explicador():
     assert "explicador" in multiagente.ESPECIALISTAS
     assert "explicador" in multiagente.PROMPT_SUPERVISOR
     assert "buscarNoMaterial" in multiagente.PROMPT_EXPLICADOR
-    assert multiagente.FERRAMENTAS_EXPLICADOR == {"buscarNoMaterial", "listarTopicosDoMaterial"}
+    assert multiagente.FERRAMENTAS_EXPLICADOR == {"buscarNoMaterial", "listarTopicosDoMaterial", "criarResumo"}

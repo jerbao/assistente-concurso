@@ -200,6 +200,8 @@ CENARIOS = [
     (["questao", "correcao"], [PEDIDO_OCULTO, "B"]),
     (["correcao"], ["B"]),
     (["caderno"], ["gere um caderno"]),
+    (["resumo"], ["faz um resumo de atenção"]),
+    (["criarPlano"], ["monte meu plano com 20h por semana"]),
     (["revisao"], ["revisões de hoje"]),
     (["desempenho"], ["meu desempenho"]),
     (["duvida"], ["o que é habeas corpus?"]),
@@ -214,11 +216,15 @@ async def nomesDoWorkflow(nomesMcp: set[str]) -> set[str]:
     chamadas: list = []
     retornos = {"registrarQuestao": json.dumps({"questaoId": QID}), "corrigirResposta": json.dumps(CORRECAO)}
     retornos["buscarNoMaterial"] = TRECHO
+    retornos["criarResumo"] = "Não achei nada sobre isso no material."
+    retornos["criarPlano"] = "Escolha ao menos um material."
     retornos["criarCaderno"] = '{"caderno": {"id": "' + "c" * 32 + '", "nome": "N", "total": 5}}'
     todas = [ferramenta(n, retornos.get(n, "ok"), chamadas) for n in nomesMcp | {"get_current_time"}]
     for i, (tipos, mensagens) in enumerate(CENARIOS):
         modelo = ModeloFalso(*tipos)
         modelo.porEsquema[workflow.PedidoCaderno] = workflow.PedidoCaderno()
+        modelo.porEsquema[workflow.PedidoResumo] = workflow.PedidoResumo(assunto="atenção")
+        modelo.porEsquema[workflow.PedidoPlano] = workflow.PedidoPlano(horasSemana=20)
         grafo = workflow.construirGrafo(modelo, todas, InMemorySaver())
         for mensagem in mensagens:
             await grafo.ainvoke(entrada(mensagem), config={"configurable": {"thread_id": f"p{i}"}})

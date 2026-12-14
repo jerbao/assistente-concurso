@@ -137,8 +137,7 @@ def test_resposta_do_chat_leva_os_cartoes(monkeypatch):
         "/chat", headers={"X-Usuario": "ana"}, json={"conversaId": "c", "mensagem": "oi"}
     )
 
-    assert resposta.status_code == 200
-    assert resposta.json()["cartoes"] == [cartao]
+    assert resposta.json()["cartoes"] == [{**cartao, "resumo": None, "prioridades": []}]
 
 
 def test_texto_da_aprovacao_do_caderno_e_legivel():

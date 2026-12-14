@@ -19,7 +19,7 @@ from assistente.agentes.base import (
     extrairLinks,
     extrairTexto,
     extrairTrechos,
-    limitarChamada,
+    limitarCriacoes,
     montarFontes,
     obterMemoria,
     textoAprovacao,
@@ -74,6 +74,8 @@ Ajude o estudante utilizando as ferramentas disponíveis conforme a necessidade:
 - revisoesDoDia: lista as revisões pendentes até a data informada.
 - apagarProgresso: apaga todo o progresso e histórico de revisões do estudante.
 - criarCaderno: cria e salva um caderno de questões (várias questões que o estudante resolve na tela Questões).
+- criarResumo: cria e salva um resumo do material (tela Resumos), sobre um assunto ou do PDF inteiro.
+- criarPlano: monta e salva o plano de estudos (tela Plano), no lugar do atual, depois que o estudante confirma.
 - pesquisarWeb: pesquisa na web informações sobre um concurso ou prova (edital, datas, banca).
 - get_current_time: obtém a data e hora atual em um fuso horário.
 - convert_time: converte horários entre fusos horários.
@@ -94,7 +96,10 @@ Regras obrigatórias:
 13. Para dúvida sobre o conteúdo (explicar um conceito, como algo funciona, diferença entre termos), chame buscarNoMaterial com o assunto antes de responder e explique com base nos trechos, citando arquivo e página. Não peça ao estudante para enviar ou indicar o material: a base desta conversa já está definida. Só se a busca não trouxer nada sobre o assunto, diga que o material não trata disso.
 14. Pedido de caderno, simulado ou lista com várias questões: chame criarCaderno logo, sem perguntar nada em texto e sem escrever as questões. Passe o que o estudante já disse (assunto ou tópicos, um por linha, cada um uma frase descritiva com os termos do material, ex.: "mecanismo de atenção e self-attention no Transformer", nunca uma palavra solta como "Transformer", que não acha nada no material; quantidade; tipo multiplaEscolha ou certoErrado; dificuldade facil, medio ou dificil) e use os padrões no resto (quantidade 10, multiplaEscolha, medio). Se o assunto não foi dito ("sobre isso", "sobre esse assunto"), descreva o tema das últimas mensagens com os termos usados nelas; se não houver tema, passe assunto vazio. O sistema mostra um formulário para o estudante conferir, ajustar e confirmar.
 15. Chame criarCaderno uma única vez por pedido. Quando a ferramenta devolver o caderno, diga em uma frase que ele ficou pronto, com o nome e o total de questões, sem falar de formulário nem de ajustes (ou repita o erro devolvido pela ferramenta). Se a ferramenta disser que a ação foi recusada, diga que o caderno não foi gerado.
-16. Pergunta sobre os tópicos, o sumário ou do que trata o material (uma aula, apostila ou PDF): chame listarTopicosDoMaterial e responda com os tópicos em ordem, citando arquivo e página. Só use listarTopicos (edital) se a pergunta for sobre o edital ou a prova."""
+16. Pergunta sobre os tópicos, o sumário ou do que trata o material (uma aula, apostila ou PDF): chame listarTopicosDoMaterial e responda com os tópicos em ordem, citando arquivo e página. Só use listarTopicos (edital) se a pergunta for sobre o edital ou a prova.
+17. Pedido de resumo ("resuma", "faz um resumo", "resumo da aula"): chame criarResumo uma única vez, sem escrever o resumo no texto. Passe o assunto como frase descritiva com os termos do material (ou, se não foi dito, o tema das últimas mensagens), o estilo pedido (esquematico, topicos ou detalhado; padrão topicos) e pdfInteiro true quando o estudante pedir o PDF, a aula ou o material inteiro. Para explicar uma dúvida, continue usando buscarNoMaterial.
+18. Pedido para montar, criar ou refazer o plano de estudos ou o cronograma: chame criarPlano uma única vez, passando só o que o estudante disse (horas por semana, data da prova em AAAA-MM-DD, convertendo datas relativas como "sexta" com get_current_time, dificuldades, como quer o plano); o resto vem do perfil salvo. Não escreva o plano no texto. Pergunta sobre o plano, a prova ou o desempenho (ex.: quantos dias faltam) não cria plano: use as outras ferramentas.
+19. Quando criarResumo ou criarPlano devolverem o resultado, diga em uma frase que ficou pronto (ou repita o erro devolvido). Se a ferramenta disser que a ação foi recusada, diga que o plano não foi gerado."""
 
 
 class EstadoAgente(TypedDict):
@@ -199,7 +204,7 @@ def construirGrafo(
             config=config,
         )
         anteriores = estado["mensagens"][estado["inicioTurno"] :]
-        return {"mensagens": [limitarChamada(resposta, FERRAMENTA_CADERNO, anteriores)]}
+        return {"mensagens": [limitarCriacoes(resposta, anteriores)]}
 
     async def revisar(estado: EstadoAgente):
         mensagensTurno = estado["mensagens"][estado["inicioTurno"] :]
@@ -358,7 +363,7 @@ async def responder(usuarioId: str, conversaId: str, mensagem: str, escopo: Esco
         },
         config=configuracao,
     )
-    return await montarResposta(grafo, configuracao, resultado, usuarioId)
+    return concluirAprovacao(await montarResposta(grafo, configuracao, resultado, usuarioId))
 
 
 async def aprovar(
