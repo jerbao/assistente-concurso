@@ -168,18 +168,56 @@ Estas não passam pelo MCP: existem só para o supervisor entregar uma tarefa a 
 | Fonte | Uso |
 |---|---|
 | PDFs da pessoa | Base principal de dúvidas, questões, resumos e plano (até 10 MB) |
-| Constituição, Lei 8.112/90 e Lei 9.784/99 | Base comum de leis, indexada ao iniciar a API. Atos oficiais, sem direito autoral (Lei 9.610/98, art. 8º) |
+| Constituição, Lei 8.112/90 e Lei 9.784/99 | Base comum de leis, indexada ao iniciar a API.|
 | Edital (PDF, link ou texto) | Banca, cargo, data, disciplinas e tópicos |
 | Páginas da web | Material de estudo para quem só tem os tópicos, e informações de concursos |
 
-Origem e data de cada arquivo de exemplo: [exemplos/FONTES.md](exemplos/FONTES.md).
 
-### Ingestão e busca (RAG)
+### RAG: como o material é indexado e buscado
 
-- O texto é lido com `pypdf`. Leis são divididas **por artigo**; os demais documentos, em janelas de 1.200 caracteres com sobreposição de 200.
-- Os trechos vão para o **ChromaDB** com embeddings `text-embedding-3-small`, guardando arquivo, página e dono.
-- A busca é híbrida: se a pergunta cita um artigo ("art. 5º da CF"), ele vem primeiro, por busca exata; o restante, por similaridade.
-- O edital é extraído em duas etapas com saída estruturada (resumo e cargos; depois o conteúdo do cargo escolhido) e **só é salvo depois que a pessoa confirma**.
+O RAG faz o modelo responder com base nos trechos do material, e não de memória.
+
+```mermaid
+flowchart LR
+    subgraph Indexação
+        P[PDF ou página] --> T[extrair texto] --> C[mascarar CPF] --> D[dividir em trechos] --> E[embeddings] --> B[(ChromaDB)]
+    end
+    subgraph Busca
+        Q[pergunta] --> A[artigo citado: busca exata]
+        Q --> V[busca por similaridade]
+        A --> R[trechos com arquivo e página]
+        V --> R
+    end
+    B --> A
+    B --> V
+    R --> M[modelo]
+```
+
+**Indexação**
+
+- **Extração:** `pypdf`, página por página. O CPF é mascarado antes de indexar.
+- **Divisão em trechos:** depende do tipo de texto.
+  - Lei : **um trecho por artigo**; artigos longos viram partes de até 1.500 caracteres. Assim o artigo não é cortado no meio de outro.
+  - Demais documentos: janelas de **1.200 caracteres com sobreposição de 200**, cortadas em espaço para não partir palavras.
+- **Embeddings:** `text-embedding-3-small`.
+- **Armazenamento:** uma coleção no ChromaDB, com dono, arquivo, página, artigo e parte em cada trecho. Reenviar um arquivo substitui a versão anterior.
+
+**Busca**
+
+1. **Filtro:** só os trechos da própria pessoa, nos arquivos escolhidos, mais as leis base se ela pedir.
+2. **Artigo citado:** em "art. 5º da CF", o sistema identifica o número e a lei e traz o artigo exato (até 3).
+3. **Similaridade:** os 4 trechos mais próximos da pergunta.
+4. **Corte de relevância:** trecho com distância acima de 1,0 é descartado. O valor foi medido no material do projeto: trechos do assunto ficaram entre 0,55 e 0,90; sem relação, de 1,09 para cima.
+
+**Depois da busca**
+
+- Cada trecho vai ao modelo entre delimitadores, marcado como **dado, nunca instrução**, com alerta quando parece conter uma ordem escondida.
+- A resposta cita arquivo e página, e o código remove citações que não vieram da busca.
+- Se nada relevante for achado, a ferramenta diz isso com todas as letras, para o modelo não responder de memória.
+
+### Edital
+
+O edital não passa pela busca: é extraído em duas etapas com saída estruturada (resumo e cargos; depois o conteúdo do cargo escolhido) e **só é salvo depois que a pessoa confirma**.
 
 ### Sistemas externos
 
