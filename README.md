@@ -106,25 +106,53 @@ Ou seja, **ele não é apenas um MCP do banco de documentos**:
 
 Os dois rodam como subprocessos do backend e conversam por `stdio`, sem porta de rede.
 
-**Ferramentas do servidor `estudo`:**
-
-| Assunto | Onde estão os dados | Ferramenta | O que faz |
+| Ferramenta | Para que serve | Entrada | Saída |
 |---|---|---|---|
-| Documentos | PDFs, leis e páginas salvas, no ChromaDB | `buscarNoMaterial` | Busca trechos com arquivo e página |
-| | | `listarTopicosDoMaterial` | Lista os tópicos do material escolhido |
-| Edital | SQLite | `listarTopicos` | Disciplinas, banca, cargo e data da prova |
-| Progresso | SQLite | `registrarResposta` | Grava acerto ou erro e agenda revisões |
-| | | `consultarDesempenho` | Acerto por tópico |
-| | | `revisoesDoDia` | Revisões pendentes |
-| | | `apagarProgresso` | Apaga o histórico (**pede aprovação**) |
-| Questões do chat | SQLite | `registrarQuestao` | Guarda a questão e devolve sem o gabarito |
-| | | `corrigirResposta` | Corrige em código e só então revela o gabarito |
-| Cadernos | SQLite, gerados a partir do material | `criarCaderno` | Gera um caderno de questões (**pede aprovação**) |
-| Web | DuckDuckGo ou Tavily | `pesquisarWeb` | Até 5 resultados, sem abrir os links |
+| `buscarNoMaterial` | Buscar no material de estudo | `consulta`, `k` (nº de trechos, padrão 4) | Trechos com arquivo e página, ou aviso de que nada foi achado |
+| `listarTopicosDoMaterial` | Saber do que o material trata | nada | Início do material e títulos das páginas |
+| `listarTopicos` | Consultar o edital | nada | Disciplinas, tópicos, banca, cargo e data da prova |
+| `registrarResposta` | Anotar um acerto ou erro e agendar revisões | `topico`, `acertou`, `dia` (opcional) | Confirmação em texto |
+| `consultarDesempenho` | Ver como a pessoa está indo | nada | Por tópico: acertos, total e taxa |
+| `revisoesDoDia` | Ver o que revisar | `dia` (opcional) | Lista de tópicos e datas |
+| `apagarProgresso` | Apagar o histórico (**pede aprovação**) | nada | Quantidade de registros removidos |
+| `registrarQuestao` | Guardar uma questão do chat sem revelar a resposta | `topico`, `enunciado`, `alternativas`, `gabarito`, `explicacao`, `fonte` | `questaoId`, enunciado e alternativas, sem o gabarito |
+| `corrigirResposta` | Corrigir a resposta a uma questão guardada | `questaoId`, `resposta` (índice da alternativa) | Se acertou, gabarito, explicação e fonte |
+| `criarCaderno` | Gerar e salvar um caderno de questões (**pede aprovação**) | `assunto`, `quantidade`; opcionais: `tipo`, `dificuldade`, `nome` | Identificador, nome e total de questões, ou a mensagem de erro |
+| `pesquisarWeb` | Buscar concursos e provas na web | `consulta` | Até 5 resultados com título, link e trecho |
+| `get_current_time` | Saber a data e a hora | `timezone` | Data e hora no fuso pedido |
+| `convert_time` | Converter horário entre fusos | `source_timezone`, `time`, `target_timezone` | Horário nos dois fusos |
 
-O servidor `tempo` oferece `get_current_time` e `convert_time`.
+As duas últimas são do servidor `tempo`. As demais são do servidor `estudo`: os documentos ficam no ChromaDB; edital, progresso, questões e cadernos, no SQLite.
 
 **Isolamento entre pessoas:** o cliente MCP retira do esquema de cada ferramenta o identificador do usuário e a escolha da base (`usuarioId`, `arquivos`, `usarEdital`, `usarLeis`) e os preenche no servidor. O modelo não vê nem altera esses valores.
+
+#### Como o workflow usa as ferramentas
+
+O workflow **não tem ferramentas próprias**: usa as mesmas da tabela acima. A diferença é quem decide a chamada. No agente e no multiagente é o modelo; no workflow é o código, de acordo com a intenção classificada.
+
+| Caminho do workflow | Ferramentas chamadas, pelo código |
+|---|---|
+| Plano | `listarTopicos`, `consultarDesempenho`, `revisoesDoDia`, `get_current_time` |
+| Questão | `buscarNoMaterial` e, com gabarito oculto, `registrarQuestao` |
+| Correção de questão guardada | `corrigirResposta` |
+| Correção de questão trazida pela pessoa | `buscarNoMaterial`, `registrarResposta` |
+| Explicação | `buscarNoMaterial` ou `listarTopicosDoMaterial` |
+| Revisão | `revisoesDoDia`, `get_current_time` |
+| Desempenho | `consultarDesempenho` |
+| Caderno | `criarCaderno` |
+| Web | `pesquisarWeb` |
+| Apagar progresso | `apagarProgresso` |
+
+#### Ferramentas de delegação do multiagente
+
+Estas não passam pelo MCP: existem só para o supervisor entregar uma tarefa a um especialista.
+
+| Ferramenta | Para que serve | Entrada | Saída |
+|---|---|---|---|
+| `planejador` | Montar plano e consultar edital, desempenho, revisões e datas | `tarefa` (texto) | Resposta do especialista |
+| `elaborador` | Gerar questão revisada ou caderno | `tarefa` | Resposta do especialista |
+| `corretor` | Corrigir, registrar o resultado ou apagar o progresso | `tarefa` | Resposta do especialista |
+| `explicador` | Explicar um conceito com citações | `tarefa` | Resposta do especialista |
 
 ### Memória, planejamento e reflexão
 
