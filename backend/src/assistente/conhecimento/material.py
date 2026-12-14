@@ -203,13 +203,12 @@ def amostraQueCabe(titulos: list[str], maximo: int, tamanhoMaximo: int) -> list[
     return []
 
 
-def topicosPorArquivo(usuarioId: str, arquivos: list[str], maximo: int, tamanhoMaximo: int) -> list[dict]:
-    """Títulos de cada PDF escolhido, já do tamanho de um assunto de caderno: marcar o PDF inteiro sempre cabe."""
+def titulosAgrupados(usuarioId: str, arquivos: list[str]) -> dict[str, list[str]]:
+    """Todos os títulos de página de cada PDF escolhido, em ordem, sem amostra."""
     porArquivo: dict[str, list[str]] = {}
     for item in titulosDosArquivos(usuarioId, arquivos, limite=LIMITE_SEM_AMOSTRA):
         porArquivo.setdefault(item["arquivo"], []).append(item["titulo"])
-    grupos = ({"arquivo": a, "topicos": amostraQueCabe(t, maximo, tamanhoMaximo)} for a, t in porArquivo.items())
-    return [g for g in grupos if g["topicos"]]
+    return porArquivo
 
 
 def inicioDosArquivos(usuarioId: str, arquivos: list[str] | None, partesPorArquivo: int = 2) -> list[Trecho]:

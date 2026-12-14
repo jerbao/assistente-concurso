@@ -10,8 +10,7 @@ from fastapi import APIRouter, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 
 from assistente.api.schemas import UsuarioId
-from assistente.conhecimento import material
-from assistente.estudo import cadernos, progresso, questoes
+from assistente.estudo import cadernos, progresso, questoes, topicos_material
 
 logger = logging.getLogger(__name__)
 roteador = APIRouter(prefix="/cadernos", tags=["cadernos"])
@@ -41,7 +40,7 @@ class PedidoTopicos(BaseModel):
 
 class TopicosDoMaterial(BaseModel):
     arquivo: str
-    topicos: list[str] = Field(description="Títulos do PDF, já dentro dos limites do assunto de um caderno")
+    topicos: list[str] = Field(description="Assuntos do PDF, já dentro dos limites do assunto de um caderno")
 
 
 class PedidoMaisQuestoes(BaseModel):
@@ -130,16 +129,10 @@ async def conferirCobertura(pedido: PedidoCobertura, usuarioId: UsuarioId) -> Co
 
 @roteador.post("/topicos", response_model=list[TopicosDoMaterial])
 async def topicosDoMaterial(pedido: PedidoTopicos, usuarioId: UsuarioId) -> list[TopicosDoMaterial]:
-    """Títulos de página de cada PDF escolhido, para marcar tópicos (ou o PDF inteiro) no novo caderno."""
+    """Assuntos de cada PDF escolhido (o modelo agrupa os títulos de página, uma vez por PDF), para o novo caderno."""
     arquivos = [PurePath(nome).name for nome in pedido.materiais]
     try:
-        grupos = await asyncio.to_thread(
-            material.topicosPorArquivo,
-            usuarioId,
-            arquivos,
-            questoes.MAX_TOPICOS_ASSUNTO,
-            questoes.TAMANHO_MAXIMO_ASSUNTO,
-        )
+        grupos = await topicos_material.topicosPorArquivo(usuarioId, arquivos)
     except Exception as erro:
         logger.exception("Falha ao listar os tópicos do material")
         raise HTTPException(status_code=503, detail="Não consegui consultar seu material agora.") from erro
