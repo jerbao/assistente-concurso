@@ -211,6 +211,30 @@ def titulosAgrupados(usuarioId: str, arquivos: list[str]) -> dict[str, list[str]
     return porArquivo
 
 
+def trechosEmOrdem(usuarioId: str, arquivos: list[str], limiteCaracteres: int) -> list[Trecho]:
+    """Todos os trechos dos PDFs escolhidos, em ordem de arquivo, página e parte, para resumir o material inteiro.
+
+    Se passarem de `limiteCaracteres`, fica uma amostra espalhada do começo ao fim, ainda em ordem.
+    """
+    resultado = obterColecao().get(where=filtroUsuario(usuarioId, arquivos), include=["documents", "metadatas"])
+    pares = sorted(
+        zip(resultado["metadatas"], resultado["documents"], strict=True),
+        key=lambda par: (par[0]["arquivo"], par[0]["pagina"], par[0].get("parte", 0)),
+    )
+    trechos: list[Trecho] = [{"arquivo": m["arquivo"], "pagina": m["pagina"], "texto": texto} for m, texto in pares]
+    total = sum(len(t["texto"]) for t in trechos)
+    if total <= limiteCaracteres:
+        return trechos
+    quantidade = max(1, len(trechos) * limiteCaracteres // total)
+    while quantidade > 1:
+        passo = len(trechos) / quantidade
+        amostra = [trechos[int(i * passo)] for i in range(quantidade)]
+        if sum(len(t["texto"]) for t in amostra) <= limiteCaracteres:
+            return amostra
+        quantidade -= 1
+    return trechos[:1]
+
+
 def inicioDosArquivos(usuarioId: str, arquivos: list[str] | None, partesPorArquivo: int = 2) -> list[Trecho]:
     """Começo da primeira página de cada PDF: onde apostilas e guias costumam trazer o sumário."""
     resultado = obterColecao().get(

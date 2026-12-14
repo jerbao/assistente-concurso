@@ -1155,6 +1155,11 @@ export interface components {
              * @enum {string}
              */
             estilo: "esquematico" | "topicos" | "detalhado";
+            /**
+             * Pdfinteiro
+             * @default false
+             */
+            pdfInteiro: boolean;
             /** Materiais */
             materiais?: string[] | null;
         };

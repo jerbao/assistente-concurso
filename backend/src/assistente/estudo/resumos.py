@@ -1,9 +1,11 @@
 """Resumo de um assunto em seções, cada uma com fonte (arquivo e página) que veio da busca.
 
-Uma busca no material e uma chamada ao modelo. Seção sem fonte válida é descartada: o resumo
+Uma busca no material (ou, no modo PDF inteiro, os trechos do PDF em ordem) e uma chamada ao modelo. Seção sem fonte válida é descartada: o resumo
 nunca afirma algo que não dá para conferir no PDF.
 """
 
+import asyncio
+import logging
 import re
 import uuid
 from datetime import UTC, datetime
@@ -12,14 +14,21 @@ from typing import Literal
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, field_validator
 
+from assistente.conhecimento import material
 from assistente.estudo.geracao import ErroGeracao, buscarOuErro, chamarEstruturado, linhaSegura
 from assistente.estudo.questoes import Fonte
 from assistente.seguranca.material import envelopar
+
+logger = logging.getLogger(__name__)
 
 EstiloResumo = Literal["esquematico", "topicos", "detalhado"]
 
 TRECHOS_POR_RESUMO = 12
 MAXIMO_SECOES = 8
+# PDF inteiro: o texto da aula em ordem, até caber numa chamada (uns 15 mil tokens), e mais seções.
+CARACTERES_PDF_INTEIRO = 60_000
+MAXIMO_SECOES_PDF_INTEIRO = 12
+FATOR_TOKENS_PDF_INTEIRO = 1.6
 TOKENS_POR_ESTILO: dict[str, int] = {"esquematico": 1400, "topicos": 1800, "detalhado": 2800}
 
 INSTRUCAO_ESTILO = {
@@ -46,6 +55,8 @@ Regras:
 class ConfiguracaoResumo(BaseModel):
     assunto: str = Field(min_length=1, max_length=300)
     estilo: EstiloResumo = "topicos"
+    # Sem busca: resume o PDF escolhido do começo ao fim (o assunto vira só o rótulo, ex.: o nome da aula).
+    pdfInteiro: bool = False
 
     @field_validator("assunto", mode="before")
     @classmethod
@@ -80,10 +91,29 @@ class Resumo(BaseModel):
 
 
 def montarPedido(configuracao: ConfiguracaoResumo, trechos: list) -> str:
+    if configuracao.pdfInteiro:
+        return (
+            f"Faça um resumo {INSTRUCAO_ESTILO[configuracao.estilo]}, do material inteiro, com no máximo "
+            f"{MAXIMO_SECOES_PDF_INTEIRO} seções, cobrindo os temas principais na ordem em que aparecem. "
+            f"Material: {linhaSegura(configuracao.assunto)}\n\n{envelopar(trechos)}"
+        )
     return (
         f"Faça um resumo {INSTRUCAO_ESTILO[configuracao.estilo]}, com no máximo {MAXIMO_SECOES} seções, "
         f"sobre: {linhaSegura(configuracao.assunto)}\n\n{envelopar(trechos)}"
     )
+
+
+async def trechosDoPdfInteiro(usuarioId: str, arquivos: list[str] | None) -> list[material.Trecho]:
+    if not arquivos:
+        raise ErroGeracao("Marque o PDF que você quer resumir inteiro.")
+    try:
+        trechos = await asyncio.to_thread(material.trechosEmOrdem, usuarioId, arquivos, CARACTERES_PDF_INTEIRO)
+    except Exception as erro:
+        logger.exception("Falha ao ler o PDF inteiro")
+        raise ErroGeracao("Não consegui ler seu material agora. Tente de novo em instantes.") from erro
+    if not trechos:
+        raise ErroGeracao("Não encontrei texto no PDF escolhido. Ele pode ser só imagem; envie uma versão com texto.")
+    return trechos
 
 
 # "[aula.pdf, p. 10]" ou "[aula.pdf, p. 8, 10]" que o modelo deixa no meio do texto.
@@ -118,11 +148,19 @@ def normalizarSecao(bruta: SecaoBruta, fontesValidas: set[tuple[str, int]]) -> S
 async def gerarResumo(
     usuarioId: str, configuracao: ConfiguracaoResumo, arquivos: list[str] | None, modelo=None
 ) -> Resumo:
-    trechos = await buscarOuErro(usuarioId, configuracao.assunto, TRECHOS_POR_RESUMO, arquivos)
+    if configuracao.pdfInteiro:
+        trechos = await trechosDoPdfInteiro(usuarioId, arquivos)
+        maximo, tokens = (
+            MAXIMO_SECOES_PDF_INTEIRO,
+            round(TOKENS_POR_ESTILO[configuracao.estilo] * FATOR_TOKENS_PDF_INTEIRO),
+        )
+    else:
+        trechos = await buscarOuErro(usuarioId, configuracao.assunto, TRECHOS_POR_RESUMO, arquivos)
+        maximo, tokens = MAXIMO_SECOES, TOKENS_POR_ESTILO[configuracao.estilo]
     mensagens = [SystemMessage(content=PROMPT), HumanMessage(content=montarPedido(configuracao, trechos))]
-    bruto = await chamarEstruturado(modelo, ResumoBruto, mensagens, TOKENS_POR_ESTILO[configuracao.estilo])
+    bruto = await chamarEstruturado(modelo, ResumoBruto, mensagens, tokens)
     fontesValidas = {(t["arquivo"], t["pagina"]) for t in trechos}
-    secoes = [s for s in (normalizarSecao(b, fontesValidas) for b in bruto.secoes) if s][:MAXIMO_SECOES]
+    secoes = [s for s in (normalizarSecao(b, fontesValidas) for b in bruto.secoes) if s][:maximo]
     if not secoes:
         raise ErroGeracao("O modelo não conseguiu montar um resumo com fonte no seu material. Tente outro assunto.")
     return Resumo(
