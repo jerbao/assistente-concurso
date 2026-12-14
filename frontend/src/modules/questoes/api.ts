@@ -38,18 +38,20 @@ export function useCadernos(usuario: string) {
   });
 }
 
-/** Títulos de cada PDF marcado, no formato das disciplinas do edital: um grupo por PDF, para o mesmo seletor. */
+/** Assuntos de cada PDF marcado, no formato das disciplinas do edital: um grupo por PDF, para o mesmo seletor.
+ *  A primeira vez de cada PDF chama o modelo (até ~1 min); depois vem do cache do servidor. */
 export function useTopicosDoMaterial(usuario: string, materiais: string[]) {
   return useQuery<Disciplina[], Error>({
     queryKey: ['topicosMaterial', usuario, [...materiais].sort()],
     enabled: materiais.length > 0,
     staleTime: 5 * 60_000,
+    retry: false,
     queryFn: async () => {
       const r = await chamar(() =>
         clienteApi.POST('/cadernos/topicos', {
           params: { header: cabecalhoUsuario() },
           body: { materiais },
-          signal: sinal(undefined, TIMEOUT_CONSULTA_MS),
+          signal: sinal(undefined, TIMEOUT_CHAT_MS),
         }),
       );
       if (!r.ok) throw new Error(r.erro);
