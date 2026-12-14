@@ -160,6 +160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cadernos/topicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Topicosdomaterial
+         * @description Títulos de página de cada PDF escolhido, para marcar tópicos (ou o PDF inteiro) no novo caderno.
+         */
+        post: operations["topicosDoMaterial_cadernos_topicos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cadernos/{cadernoId}": {
         parameters: {
             query?: never;
@@ -1143,6 +1163,11 @@ export interface components {
             /** Minutos */
             minutos?: number | null;
         };
+        /** PedidoTopicos */
+        PedidoTopicos: {
+            /** Materiais */
+            materiais: string[];
+        };
         /** PedidoUrl */
         PedidoUrl: {
             /** Url */
@@ -1460,6 +1485,16 @@ export interface components {
         TextoQuestao: {
             /** Texto */
             texto: string;
+        };
+        /** TopicosDoMaterial */
+        TopicosDoMaterial: {
+            /** Arquivo */
+            arquivo: string;
+            /**
+             * Topicos
+             * @description Títulos do PDF, já dentro dos limites do assunto de um caderno
+             */
+            topicos: string[];
         };
         /** ValidationError */
         ValidationError: {
@@ -1808,6 +1843,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Cobertura"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    topicosDoMaterial_cadernos_topicos_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Usuario": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoTopicos"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicosDoMaterial"][];
                 };
             };
             /** @description Validation Error */
