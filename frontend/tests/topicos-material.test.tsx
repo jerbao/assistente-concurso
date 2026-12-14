@@ -58,3 +58,11 @@ describe('tópicos do material no novo caderno', () => {
     expect(screen.getAllByLabelText('Marcar o PDF inteiro')).toHaveLength(2);
   });
 });
+
+describe('enquanto lê os tópicos do material', () => {
+  it('mostra o botão ocupado e não abre o seletor', () => {
+    render(<EtapaConfigurar inicial={INICIAL} carregandoTopicos aoVoltar={vi.fn()} aoGerar={vi.fn()} />);
+    const botao = screen.getByRole('button', { name: /Lendo tópicos do material/ }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+  });
+});

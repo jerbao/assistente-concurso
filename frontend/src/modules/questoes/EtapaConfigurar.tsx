@@ -26,6 +26,7 @@ export function EtapaConfigurar({
   inicial,
   disciplinas = [],
   topicosMaterial = [],
+  carregandoTopicos = false,
   aoVoltar,
   aoGerar,
   titulo = 'Novo caderno de questões',
@@ -43,6 +44,8 @@ export function EtapaConfigurar({
   disciplinas?: Disciplina[];
   /** Tópicos de cada PDF marcado, um grupo por arquivo, no mesmo seletor. */
   topicosMaterial?: Disciplina[];
+  /** Primeira leitura dos PDFs (o modelo agrupa os títulos): mostra o botão ocupado. */
+  carregandoTopicos?: boolean;
   aoVoltar: () => void;
   aoGerar: (configuracao: ConfiguracaoProva) => void;
 }) {
@@ -80,6 +83,11 @@ export function EtapaConfigurar({
             {grupos.length > 0 && (
               <Botao variante="discreto pequeno" icone="livro" onClick={() => setEscolhendo(true)}>
                 Escolher tópicos{origem}
+              </Botao>
+            )}
+            {!temMaterial && carregandoTopicos && (
+              <Botao variante="discreto pequeno" icone="livro" ocupado disabled>
+                Lendo tópicos do material…
               </Botao>
             )}
           </div>
