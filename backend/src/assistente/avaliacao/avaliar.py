@@ -340,6 +340,8 @@ async def avaliarArquitetura(
             break
         registro = await executarCaso(arquitetura, caso, precoEntrada, precoSaida, usarJuiz=usarJuiz)
         registros.append(registro)
+        situacao = "erro" if registro["erro"] is not None else ("acerto" if registro["acerto"] else "falha")
+        print(f"  {arquitetura.NOME} caso {caso['id']}: {situacao}", flush=True)
         custoJuizTotal += registro.get("custoJuiz", 0.0)
         gasto.somar(registro["custo"] + registro.get("custoJuiz", 0.0))
         if registro["acerto"]:
@@ -487,12 +489,17 @@ async def executarAvaliacao(
         for arquitetura in listaArquiteturas:
             if gasto.esgotado():
                 break
-            print(f"Rodada {rodada}/{rodadas}: {arquitetura.NOME}")
+            print(f"Rodada {rodada}/{rodadas}: {arquitetura.NOME}", flush=True)
             porArquitetura[arquitetura.NOME].append(
                 await avaliarArquitetura(
                     arquitetura, listaCasos, precoEntrada, precoSaida, gasto=gasto, usarJuiz=usarJuiz
                 )
             )
+        if rodada < rodadas:
+            # Parcial a cada rodada: dá para olhar os números antes do fim e nada se perde se o processo cair.
+            parciais = [combinarRodadas(lista) for lista in porArquitetura.values() if lista]
+            salvarResultados(parciais, montarTabelaMarkdown(parciais))
+            print(f"Rodada {rodada}/{rodadas} concluída; parcial salvo em {PASTA_RESULTADOS}.", flush=True)
     resultados = [combinarRodadas(lista) for lista in porArquitetura.values() if lista]
     tabelaMarkdown = montarTabelaMarkdown(resultados)
     salvarResultados(resultados, tabelaMarkdown)

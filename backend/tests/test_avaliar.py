@@ -156,3 +156,21 @@ def test_juiz_ve_o_texto_do_pedido_de_aprovacao():
     )
     assert '"Ação pendente de aprovação: apagarProgresso."' in texto
     assert texto.endswith("Progresso apagado.")
+
+
+async def test_salva_parcial_ao_fim_de_cada_rodada(monkeypatch):
+    salvos = []
+
+    async def arquiteturaFalsa(arquitetura, casos, precoEntrada, precoSaida, gasto=None, usarJuiz=True):
+        return resultadoFalso(1, [100], 0.01)
+
+    monkeypatch.setattr(avaliar, "lerPrecos", lambda: (0.0, 0.0))
+    monkeypatch.setattr(avaliar.estado, "prepararBase", lambda usuarioId: None)
+    monkeypatch.setattr(avaliar, "avaliarArquitetura", arquiteturaFalsa)
+    monkeypatch.setattr(avaliar, "salvarResultados", lambda resultados, tabela: salvos.append(resultados))
+
+    await avaliar.executarAvaliacao(
+        casos=CASOS, arquiteturas=[SimpleNamespace(NOME="agente")], usarJuiz=False, rodadas=3
+    )
+
+    assert [item[0]["rodadas"] for item in salvos] == [1, 2, 3]

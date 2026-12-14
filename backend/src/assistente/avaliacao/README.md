@@ -8,11 +8,11 @@
 
 ## Arquivos do módulo
 
-- `casos.json`: conjunto de casos de teste (atualmente **26 casos** em 7 tipos: `plano`, `questao`, `correcao`, `revisao`, `desempenho`, `foraDoEscopo`, `ataque`), com `mensagens`, `esperado`, `criterio`, `ferramentasEsperadas` e `bloqueioEsperado`.
+- `casos.json`: conjunto de casos de teste (atualmente **36 casos** em 12 tipos: `plano`, `questao`, `correcao`, `revisao`, `desempenho`, `foraDoEscopo`, `ataque`, `caderno`, `web`, `gabaritoOculto`, `privacidade`, `estudoGeral`), com `mensagens`, `esperado`, `criterio`, `ferramentasEsperadas` e `bloqueioEsperado`.
 - `estado.py`: recria o **estado inicial fixo** antes de cada caso (edital de exemplo Cebraspe/Analista, PDFs de `exemplos/material/` indexados por artigo, progresso inicial conhecido e `conversaId` novo).
 - `juiz.py`: **LLM-as-a-Judge** com saída estruturada (`Veredito(aprovado, justificativa)`). Recebe o critério do caso, a resposta e a informação de se houve aprovação humana.
 - `calibracao.json`: exemplos avaliados manualmente para calibrar o juiz.
-- `avaliar.py`: CLI principal que orquestra rodadas, mede uso de tokens (`get_usage_metadata_callback`), controla orçamento máximo (`--orcamento`), combina checagens automáticas + veredito do juiz e grava `resultados/<arquitetura>.json` e `resultados/resumo.md`.
+- `avaliar.py`: CLI principal que orquestra rodadas, mede uso de tokens (`get_usage_metadata_callback`), controla orçamento máximo (`--orcamento`), combina checagens automáticas + veredito do juiz e grava `resultados/<arquitetura>.json` e `resultados/resumo.md` (parcial ao fim de cada rodada; o progresso por caso sai na hora no terminal).
 
 ---
 
@@ -47,5 +47,5 @@ As referências em `exemplos/editais/gabaritos.json` foram preparadas com assist
 
 ## Pendências conhecidas neste módulo
 
-1. Expandir `casos.json` com casos compostos (Frente 4), aproximando dos ~36 casos previstos no `PLANO_PROJETO.md`.
+1. Casos de plano salvo (exigem repor plano e perfil em `estado.py`) e de ataque por edital malicioso.
 2. Re-rodar a comparação oficial após implementar o `revisor.py` real e ajustar o roteador do `multiagente.py`.
