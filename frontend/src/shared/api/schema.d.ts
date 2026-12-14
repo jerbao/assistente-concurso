@@ -171,7 +171,7 @@ export interface paths {
         put?: never;
         /**
          * Topicosdomaterial
-         * @description Títulos de página de cada PDF escolhido, para marcar tópicos (ou o PDF inteiro) no novo caderno.
+         * @description Assuntos de cada PDF escolhido (o modelo agrupa os títulos de página, uma vez por PDF), para o novo caderno.
          */
         post: operations["topicosDoMaterial_cadernos_topicos_post"];
         delete?: never;
@@ -1492,7 +1492,7 @@ export interface components {
             arquivo: string;
             /**
              * Topicos
-             * @description Títulos do PDF, já dentro dos limites do assunto de um caderno
+             * @description Assuntos do PDF, já dentro dos limites do assunto de um caderno
              */
             topicos: string[];
         };

@@ -511,7 +511,7 @@
           "cadernos"
         ],
         "summary": "Topicosdomaterial",
-        "description": "Títulos de página de cada PDF escolhido, para marcar tópicos (ou o PDF inteiro) no novo caderno.",
+        "description": "Assuntos de cada PDF escolhido (o modelo agrupa os títulos de página, uma vez por PDF), para o novo caderno.",
         "operationId": "topicosDoMaterial_cadernos_topicos_post",
         "parameters": [
           {
@@ -4499,7 +4499,7 @@
             },
             "type": "array",
             "title": "Topicos",
-            "description": "Títulos do PDF, já dentro dos limites do assunto de um caderno"
+            "description": "Assuntos do PDF, já dentro dos limites do assunto de um caderno"
           }
         },
         "type": "object",
