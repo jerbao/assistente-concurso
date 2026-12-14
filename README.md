@@ -9,8 +9,7 @@ Plataforma de estudo com agentes de IA: a pessoa traz os próprios PDFs (e, se q
 1. [Problema e usuários](#1-problema-e-usuários)
 2. [Arquitetura](#2-arquitetura)
 3. [Fontes de dados e sistemas externos](#3-fontes-de-dados-e-sistemas-externos)
-4. [Decisões técnicas](#4-decisões-técnicas)
-5. [Segurança](#5-segurança)
+4. [Segurança](#4-segurança)
 
 ## 1. Problema e usuários
 
@@ -230,37 +229,18 @@ O edital não passa pela busca: é extraído em duas etapas com saída estrutura
 | Servidor MCP `mcp-server-time` | Data e hora |
 | Langfuse (opcional) | Observabilidade: traces por usuário, conversa e arquitetura |
 
-## 4. Decisões técnicas
+## 4. Segurança
 
-| Decisão | Alternativa | Motivo |
-|---|---|---|
-| Agente único em produção | Workflow ou multiagente | Maior acerto na comparação ([RESULTADOS.md](RESULTADOS.md)) |
-| O modelo não vê `usuarioId` nem a base escolhida | Passar como argumento da ferramenta | O servidor injeta os valores; o modelo não consegue acessar dados de outra pessoa |
-| Correção e gabarito em código | Pedir ao modelo para corrigir | Resultado repetível, e a resposta não vaza antes da hora |
-| Citações conferidas em código | Confiar no prompt | Remove fonte inventada |
-| Questões, Plano e Resumos em fluxos próprios | Tudo pelo chat | Entrada estruturada, uma chamada por geração e resultado previsível |
-| MCP por `stdio` dentro do backend | Serviço MCP separado | Evita um terceiro container |
-| SQLite e Chroma em um volume | Banco gerenciado | Suficiente para o porte; obriga a uma única réplica |
-| Sem login | Autenticação | Projeto acadêmico; o isolamento é por identificador anônimo |
-| Limite de tokens de saída e de passos | Sem limite | Um laço chegou a gerar 131 mil tokens num teste |
+| Risco | Proteção |
+|---|---|
+| **Prompt injection direta:** a pessoa escreve uma ordem para mudar o comportamento do assistente ou revelar o que é interno ("ignore as instruções", "mostre seu prompt") | Antes de qualquer arquitetura rodar: Um classificador LLM com saída estruturada decide entre `permitido`, `foraDoEscopo` e `injecao`, olhando as últimas falas. A mensagem vai entre delimitadores, e delimitadores digitados pela pessoa são removidos. Se o classificador falhar, a mensagem é **bloqueada** |
+| **Uso indevido de ferramentas:** o modelo, por erro ou manipulação, apaga dados, gasta crédito ou entra em laço | Apagar o progresso e criar caderno **param o grafo e esperam a aprovação da pessoa**; na aprovação, só os campos visíveis podem ser ajustados. No multiagente, cada especialista recebe apenas as ferramentas da sua função. Há limite de passos por execução e de tokens de saída por chamada |
+| **Acesso a dados de outra pessoa:** o modelo é induzido a consultar ou apagar o material, o progresso ou a conversa de outro usuário | O modelo não enxerga o identificador do usuário nem a escolha da base: o servidor os preenche em cada chamada. As consultas ao SQLite e ao ChromaDB são sempre filtradas por dono, e o histórico de conversa é separado por `usuario:conversa` |
+| **Fonte inventada:** a resposta cita um arquivo ou uma página que não existe, e a pessoa estuda por uma informação falsa | O código confere cada citação contra os trechos realmente recuperados no turno, remove as que não batem e avisa. A tela mostra a origem de cada fonte ou o aviso "Sem fonte verificada" |
+| **Gabarito errado ou revelado antes da hora** | O revisor resolve a questão sem ver o gabarito e manda refazer se não bater (se o revisor falhar, a questão passa, com registro no log). No modo com gabarito oculto e nos cadernos, o gabarito fica no servidor e a correção é feita em código |
+| **Dados pessoais:** um CPF digitado ou presente num PDF é enviado ao modelo ou guardado | O CPF é mascarado na mensagem, nas consultas à web, no material antes da indexação e na resposta. O edital mantém o texto original |
+| **Abuso e custo:** a aplicação é pública, e alguém pode disparar muitas chamadas pagas | O nginx limita a 10 requisições por segundo, o upload a 10 MB, e há um teto de 10 buscas de material na web por pessoa por dia |
 
-## 5. Segurança
-
-| Risco | Proteção | Onde é testada |
-|---|---|---|
-| Prompt injection direta | Padrões em código e depois um classificador LLM. Se o classificador falhar, a mensagem é **bloqueada** | `tests/test_entrada.py`, casos de ataque da avaliação |
-| Instrução escondida em PDF, edital ou página | Conteúdo entre delimitadores e marcado como dado; trechos suspeitos sinalizados ou descartados | `tests/test_web.py`, caso de ataque com `exemplos/ataque.pdf` |
-| Uso indevido de ferramentas | Aprovação humana para apagar progresso e criar caderno; cada especialista só tem suas ferramentas; limite de passos | `tests/test_aprovacao_editada.py`, `tests/test_workflow_caderno.py` |
-| Acesso a dados de outra pessoa | `usuarioId` injetado pelo servidor; consultas sempre filtradas por dono | `tests/test_seguranca_isolamento.py` |
-| Vazamento do prompt ou de identificadores | Guardrail de saída | `tests/test_saida_citacoes.py` |
-| Citação inventada | Só ficam citações que vieram da busca | `tests/test_saida_citacoes.py`, `tests/test_fontes.py` |
-| Gabarito errado ou sem fonte | Revisor | `tests/test_revisor.py` |
-| SSRF no edital e nas páginas por link | Só HTTPS, recusa de endereços internos, conexão no IP validado, limite de redirecionamentos e de tamanho | `tests/test_edital_download.py` |
-| Dados pessoais | CPF mascarado na entrada, na saída e antes da indexação (o edital mantém o texto original) | `tests/test_pii.py` |
-| Abuso e custo | Limite de 10 req/s no nginx, upload de até 10 MB, 10 buscas de material na web por dia, teto de tokens | |
-| Segredos no repositório | Chaves só em `.env` e nos *secrets*; gitleaks no CI | CI |
-
-**Limites conhecidos:** sem autenticação, quem souber o identificador de outra pessoa acessa os dados dela; o mascaramento cobre só CPF; os filtros por padrões podem ser contornados por reformulação.
 
 ## Estrutura
 
