@@ -2379,7 +2379,11 @@
         "properties": {
           "tipo": {
             "type": "string",
-            "const": "caderno",
+            "enum": [
+              "caderno",
+              "resumo",
+              "plano"
+            ],
             "title": "Tipo"
           },
           "id": {
@@ -2393,6 +2397,23 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resumo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prioridades": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prioridades"
           }
         },
         "type": "object",
@@ -2402,7 +2423,8 @@
           "titulo",
           "total"
         ],
-        "title": "Cartao"
+        "title": "Cartao",
+        "description": "Atalho para o que o assistente criou. `total`: questões do caderno, seções do resumo ou dias do plano."
       },
       "Cobertura": {
         "properties": {
