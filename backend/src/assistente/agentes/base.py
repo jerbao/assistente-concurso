@@ -5,9 +5,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from pydantic import ValidationError
 
 from assistente.conhecimento import material
 from assistente.conhecimento.material import Trecho
+from assistente.estudo.resumos import Resumo
 from assistente.infra import memoria
 from assistente.seguranca import saida
 
@@ -110,43 +112,99 @@ def extrairTrechos(mensagens: list[BaseMessage]) -> list[Trecho]:
 
 
 FERRAMENTA_CADERNO = "criarCaderno"
-PADRAO_ID_CADERNO = re.compile(r"^[0-9a-f]{32}$")
+FERRAMENTA_RESUMO = "criarResumo"
+FERRAMENTA_PLANO = "criarPlano"
+# Ferramentas que criam algo na tela: o resultado vira cartão e cada uma roda no máximo uma vez por turno.
+FERRAMENTAS_COM_CARTAO = (FERRAMENTA_CADERNO, FERRAMENTA_RESUMO, FERRAMENTA_PLANO)
+PADRAO_ID = re.compile(r"^[0-9a-f]{32}$")
+TITULO_PLANO = "Plano de estudos"
+
+
+def idValido(valor) -> bool:
+    return isinstance(valor, str) and bool(PADRAO_ID.fullmatch(valor))
+
+
+def cartaoCaderno(caderno) -> dict | None:
+    if not isinstance(caderno, dict):
+        return None
+    identificador, nome, total = caderno.get("id"), caderno.get("nome"), caderno.get("total")
+    if not idValido(identificador) or not isinstance(nome, str) or not isinstance(total, int):
+        return None
+    return {"tipo": "caderno", "id": identificador, "titulo": nome, "total": total}
+
+
+def cartaoResumo(dados) -> dict | None:
+    try:
+        resumo = Resumo.model_validate(dados)
+    except ValidationError:
+        return None
+    if not idValido(resumo.id):
+        return None
+    return {
+        "tipo": "resumo",
+        "id": resumo.id,
+        "titulo": resumo.titulo,
+        "total": len(resumo.secoes),
+        "resumo": resumo.model_dump(mode="json"),
+    }
+
+
+def cartaoPlano(plano) -> dict | None:
+    if not isinstance(plano, dict) or not idValido(plano.get("id")) or not isinstance(plano.get("dias"), int):
+        return None
+    prioridades = [p for p in plano.get("prioridades") or [] if isinstance(p, str)]
+    return {
+        "tipo": "plano",
+        "id": plano["id"],
+        "titulo": TITULO_PLANO,
+        "total": plano["dias"],
+        "prioridades": prioridades,
+    }
 
 
 def cartaoDoResultado(texto: str) -> dict | None:
-    """Cartão do caderno a partir do que criarCaderno devolveu; texto de erro não vira cartão."""
+    """Cartão do que criarCaderno, criarResumo ou criarPlano devolveu; texto de erro não vira cartão."""
     try:
         dados = json.loads(texto)
     except (TypeError, ValueError):
         return None
-    caderno = dados.get("caderno") if isinstance(dados, dict) else None
-    if not isinstance(caderno, dict):
+    if not isinstance(dados, dict):
         return None
-    identificador, nome, total = caderno.get("id"), caderno.get("nome"), caderno.get("total")
-    if not isinstance(identificador, str) or not PADRAO_ID_CADERNO.fullmatch(identificador):
-        return None
-    if not isinstance(nome, str) or not isinstance(total, int):
-        return None
-    return {"tipo": "caderno", "id": identificador, "titulo": nome, "total": total}
+    if "caderno" in dados:
+        return cartaoCaderno(dados["caderno"])
+    if "resumo" in dados:
+        return cartaoResumo(dados["resumo"])
+    if "plano" in dados:
+        return cartaoPlano(dados["plano"])
+    return None
 
 
 def extrairCartoes(mensagens: list[BaseMessage]) -> list[dict]:
     cartoes: list[dict] = []
     for mensagem in mensagens:
-        if isinstance(mensagem, ToolMessage) and mensagem.name == FERRAMENTA_CADERNO:
+        if isinstance(mensagem, ToolMessage) and mensagem.name in FERRAMENTAS_COM_CARTAO:
             cartao = cartaoDoResultado(extrairTexto(mensagem.content))
             if cartao and cartao not in cartoes:
                 cartoes.append(cartao)
     return cartoes
 
 
+def fraseDoCartao(cartao: dict) -> str:
+    if cartao["tipo"] == "resumo":
+        return f"Pronto! Fiz o resumo **{cartao['titulo']}** com {cartao['total']} seções."
+    if cartao["tipo"] == "plano":
+        prioridades = cartao.get("prioridades") or []
+        foco = f" Prioridades: {', '.join(prioridades)}." if prioridades else ""
+        return f"Pronto! Montei seu plano de estudos com {cartao['total']} dias de estudo.{foco}"
+    return f"Pronto! Criei o caderno **{cartao['titulo']}** com {cartao['total']} questões."
+
+
 def concluirAprovacao(resposta: Resposta) -> Resposta:
-    """Caderno criado: o texto sai do card, não do modelo, que só conhece a configuração que ele propôs
-    e não a que o estudante ajustou no formulário ("você pediu 10, mas gerei 2")."""
+    """Algo criado: o texto sai do card, não do modelo, que só conhece a configuração que ele propôs
+    e não a que o estudante ajustou no formulário ("você pediu 10, mas gerei 2"), nem reescreve o resumo."""
     if not resposta.cartoes or resposta.aprovacaoPendente:
         return resposta
-    frases = [f"Pronto! Criei o caderno **{c['titulo']}** com {c['total']} questões." for c in resposta.cartoes]
-    return replace(resposta, texto=" ".join(frases))
+    return replace(resposta, texto=" ".join(fraseDoCartao(c) for c in resposta.cartoes))
 
 
 def valorRetomada(aprovado: bool, argumentos: dict | None) -> bool | dict:
@@ -159,6 +217,8 @@ def valorRetomada(aprovado: bool, argumentos: dict | None) -> bool | dict:
 def textoAprovacao(aprovacao: dict) -> str:
     if aprovacao.get("ferramenta") == FERRAMENTA_CADERNO:
         return "Montei a configuração do caderno. Confira abaixo e confirme para eu gerar as questões."
+    if aprovacao.get("ferramenta") == FERRAMENTA_PLANO:
+        return "Vou montar um novo plano de estudos no lugar do atual. Confira abaixo e confirme para eu gerar."
     return f"Ação pendente de aprovação: {aprovacao.get('ferramenta')}."
 
 
@@ -193,6 +253,13 @@ def limitarChamada(resposta: BaseMessage, nome: str, anteriores: list[BaseMessag
     # Sem a cópia bruta: o cliente reenviaria as chamadas removidas, que não têm resposta de ferramenta.
     extras = {k: v for k, v in resposta.additional_kwargs.items() if k != "tool_calls"}
     return resposta.model_copy(update={"tool_calls": mantidas, "additional_kwargs": extras})
+
+
+def limitarCriacoes(resposta: BaseMessage, anteriores: list[BaseMessage]) -> BaseMessage:
+    """No máximo um caderno, um resumo e um plano por turno."""
+    for nome in FERRAMENTAS_COM_CARTAO:
+        resposta = limitarChamada(resposta, nome, anteriores)
+    return resposta
 
 
 FERRAMENTA_REGISTRAR_QUESTAO = "registrarQuestao"
